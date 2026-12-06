@@ -1,17 +1,20 @@
 # Mantenedor de Calificaciones Tributarias — nuam
 
-Base ejecutable de la **fase 1** para Proyecto Integrado, Analista Programador, INACAP.
+Proyecto de **fases 1 y 2** para Proyecto Integrado, Analista Programador, INACAP.
 Referencia funcional: [prototipo del grupo](https://giant-weta-skjd52.my.canva.site/).
 
 ## Alcance de esta entrega
 
-Se crean el proyecto Django, las seis apps, Docker Compose, configuración de Oracle,
-conexión MongoDB mediante un repositorio PyMongo, comprobaciones y pruebas básicas.
-La única ruta HTTP implementada es `GET /health/live/`.
+La fase 1 incluye Django, seis apps, Docker Compose, configuración de Oracle,
+conexión MongoDB mediante un repositorio PyMongo y comprobaciones.
+La fase 2 incorpora usuarios, roles, sesiones y el contexto de corredor.
+El inicio redirige al acceso de usuario. Consultar [FASE_2.md](FASE_2.md) para la
+matriz de permisos, aprovisionamiento y estado de las pruebas Oracle.
 
-**Todavía no existen** pantallas del prototipo, modelos de negocio, roles, aislamiento
-por corredor, cálculo tributario, importación CSV ni auditoría de operaciones.
-Las apps están preparadas para construirlos en fases posteriores. No se reemplazó
+**Todavía no existen** las pantallas tributarias del prototipo, calificaciones,
+cálculo tributario, importación CSV ni auditoría de operaciones.
+El aislamiento de esta fase cubre el contexto de sesión y las rutas de cuenta;
+los futuros módulos deben aplicar el mismo filtro de corredor. No se reemplazó
 ninguna tabla existente: el grupo partió de informes y prototipo, sin código previo.
 
 ## Arquitectura y decisiones
@@ -34,7 +37,7 @@ El driver Oracle funciona en modo Thin, sin instalar Oracle Instant Client.
 
 Las versiones directas están en `requirements.in`; `requirements.txt` fija también
 las dependencias transitivas. Las imágenes de Python y MongoDB incluyen versión y digest.
-La imagen de aplicación se construye localmente como `nuam-web:0.1.0`.
+La imagen de aplicación se construye localmente como `nuam-web:0.2.0`.
 
 ## Requisitos
 
@@ -83,7 +86,7 @@ docker compose exec web python manage.py check_connections --database mongo
 docker compose exec web python manage.py check_connections --database oracle
 ```
 
-La ruta de salud devuelve `{"status":"ok","phase":1}`. **Solo comprueba Django**:
+La ruta de salud devuelve `{"status":"ok","phase":2}`. **Solo comprueba Django**:
 no representa que Oracle esté disponible ni que las funciones tributarias existan.
 El arranque permite comprobar Django y MongoDB aunque todavía no se haya configurado
 Oracle. `check_connections` informará `not_configured` para Oracle en ese caso.
@@ -98,7 +101,7 @@ Resultados posibles: `ok`, `not_configured`, `unavailable`. Si cualquiera falla,
 comando termina con código distinto de cero. No imprime contraseñas, DSN ni excepciones
 del driver. Realiza solo `SELECT 1 FROM DUAL` y `ping`, sin escrituras.
 
-## Pruebas de fase 1
+## Pruebas sin base de datos
 
 Dentro del contenedor:
 
@@ -117,9 +120,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe manage.py test tests --settings=tests.settings -v 2
 ```
 
-Las pruebas son `SimpleTestCase`: no crean bases ni ejecutan SQL real. Verifican
-la ruta de salud, configuración estricta, cierre de conexiones, errores de sondeos,
-ausencia de detalles sensibles y generación de secretos sin sobrescritura.
+Las pruebas de `tests` son `SimpleTestCase`: no crean bases ni ejecutan SQL real.
+Verifican la salud, configuración, conexiones simuladas, secretos, sesiones simuladas,
+roles y alcance de corredor. Los nueve casos de `oracle_tests` requieren un esquema
+temporal Oracle y permisos específicos; sus instrucciones están en FASE_2.md.
 Las conexiones simuladas **no sustituyen** las comprobaciones reales anteriores.
 `python scripts/check_compose.py` puede ejecutarse con Docker CLI instalado aunque el
 motor no esté iniciado; valida la configuración usando secretos efímeros en memoria.
@@ -148,8 +152,10 @@ docker compose exec web python manage.py migrate --plan
 docker compose exec web python manage.py migrate
 ```
 
-Esta fase solo tiene las migraciones incorporadas de autenticación, sesiones y tipos
-de contenido de Django. El arranque no ejecuta migraciones automáticamente.
+Se incluyen las migraciones incorporadas de Django y la migración inicial de
+`cuentas.Corredor` / `cuentas.Usuario`. Antes de migrar, confirmar que el esquema
+es nuevo: cambiar AUTH_USER_MODEL sobre una instalación previa requiere un plan de
+migración específico. El arranque no ejecuta migraciones automáticamente.
 Los privilegios requeridos para migrar deben acordarse con el administrador de Oracle.
 
 ## Detener y diagnosticar
@@ -177,7 +183,7 @@ monitoreo, despliegue remoto y endurecimiento de producción se definen en otra 
 ## Reglas que deben respetar las siguientes fases
 
 - El corredor se obtiene siempre de la sesión autenticada, nunca de parámetros enviados.
-- Los roles serán OPERADOR, REVISION y ADMIN; falta resolver permisos de actualización CSV.
+- Los roles implementados son OPERADOR, REVISION y ADMIN; falta resolver permisos de actualización CSV.
 - Calificación y LogOperacion se confirman en una misma transacción Oracle; si falla
   la auditoría, se revierte también la modificación. El log será de solo inserción.
 - Cada fila confirmada de una carga tendrá su propia transacción Oracle.
@@ -200,6 +206,12 @@ monitoreo, despliegue remoto y endurecimiento de producción se definen en otra 
 | Repositorio | Clase que concentra el acceso a una fuente de datos. |
 | Liveness | Señal de que el proceso web responde. |
 | Fuente de verdad | Almacenamiento definitivo que prevalece ante discrepancias. |
+
+## Trabajo del grupo
+
+Consultar [COLABORACION.md](COLABORACION.md) para clonar, invitar integrantes y trabajar
+mediante ramas y pull requests. La conexión Oracle se configura en cada equipo;
+las credenciales no se publican en GitHub.
 
 ## Referencias técnicas
 

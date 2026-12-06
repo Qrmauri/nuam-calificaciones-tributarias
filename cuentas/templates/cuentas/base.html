@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Acceso al mantenedor{% endblock %} · nuam</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f5f7; color: #172b3a; font: 1rem/1.5 system-ui, sans-serif; }
+    header { background: #172b3a; color: white; padding: 1rem 1.5rem; }
+    header strong { font-size: 1.5rem; margin-right: 1rem; }
+    main { max-width: 38rem; margin: 3rem auto; padding: 2rem; background: white; border-radius: .5rem; }
+    h1 { margin-top: 0; line-height: 1.2; }
+    label { display: block; font-weight: 600; }
+    input { width: 100%; padding: .75rem; border: 1px solid #647785; border-radius: .25rem; font: inherit; }
+    button { padding: .75rem 1.25rem; background: #164d61; color: white; border: 0; border-radius: .25rem; font: inherit; cursor: pointer; }
+    a { color: #164d61; }
+    :focus-visible { outline: 3px solid #b85a17; outline-offset: 3px; }
+    .errorlist { color: #9b2323; }
+    dt { font-weight: 600; } dd { margin: 0 0 1rem; }
+    .muted { color: #4e606d; }
+    @media (max-width: 42rem) { main { margin: 1rem; padding: 1.5rem; } }
+  </style>
+</head>
+<body>
+  <header><strong>nuam</strong> Mantenedor de Calificaciones Tributarias</header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

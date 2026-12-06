@@ -1,5 +1,10 @@
-from django.urls import path
+from django.urls import include, path
+from django.views.generic import RedirectView
 
 from config.views import live
 
-urlpatterns = [path("health/live/", live, name="health-live")]
+urlpatterns = [
+    path("", RedirectView.as_view(pattern_name="cuentas:cuenta", permanent=False)),
+    path("health/live/", live, name="health-live"),
+    path("cuenta/", include("cuentas.urls")),
+]

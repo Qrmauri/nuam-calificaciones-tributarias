@@ -1,4 +1,4 @@
-"""Base local de fase 1. Oracle es la única base del ORM."""
+"""Configuración local. Oracle es la única base del ORM de la aplicación."""
 
 import os
 from pathlib import Path
@@ -35,6 +35,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "cuentas.middleware.ContextoCorredorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -89,6 +90,12 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+AUTH_USER_MODEL = "cuentas.Usuario"
+LOGIN_URL = "cuentas:ingresar"
+LOGIN_REDIRECT_URL = "cuentas:cuenta"
+LOGOUT_REDIRECT_URL = "cuentas:ingresar"
+SESSION_COOKIE_AGE = 1800
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 X_FRAME_OPTIONS = "DENY"
