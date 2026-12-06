@@ -1,8 +1,9 @@
 # Trabajo del grupo en GitHub
 
-Destino solicitado: repositorio privado bajo la cuenta `Qrmauri`.
-La URL final se confirma una vez creado y publicado; este documento no acredita una
-publicación que todavía no se haya verificado.
+Repositorio privado: <https://github.com/Qrmauri/nuam-calificaciones-tributarias>.
+La fase 1 está en `main`. El avance de fase 2 está en
+[`feature/usuarios-roles-corredor`](https://github.com/Qrmauri/nuam-calificaciones-tributarias/tree/feature/usuarios-roles-corredor)
+para revisión y posterior comprobación con Oracle.
 
 ## Compartir con los integrantes
 
@@ -21,6 +22,13 @@ No se invita automáticamente a personas sin que el propietario indique sus cuen
 
 Cada integrante genera sus secretos locales. No enviar `.env`, contraseñas, wallets de
 Oracle, certificados privados ni datos tributarios reales al repositorio o al chat.
+
+Para revisar el avance de fase 2 después de clonar:
+
+```powershell
+git fetch origin
+git switch --track origin/feature/usuarios-roles-corredor
+```
 
 ## Flujo de cambios
 
