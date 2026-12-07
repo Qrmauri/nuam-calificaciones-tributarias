@@ -1,0 +1,57 @@
+# Perfil local optativo: no publica Oracle y no sustituye ninguna instancia existente.
+services:
+  web:
+    environment:
+      ORACLE_DSN: oracle:1521/FREEPDB1
+      ORACLE_USER: ${ORACLE_LOCAL_USER:-nuam_app}
+      ORACLE_PASSWORD: ${ORACLE_LOCAL_PASSWORD:?Ejecuta python scripts/init_oracle_env.py}
+      ORACLE_LOCAL_DEVELOPMENT: "true"
+    depends_on:
+      oracle:
+        condition: service_healthy
+
+  oracle:
+    image: gvenzl/oracle-free:23.26.4-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844
+    profiles: [oracle-local, oracle-tests]
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_ADMIN_PASSWORD:?Ejecuta python scripts/init_oracle_env.py}
+      APP_USER: ${ORACLE_LOCAL_USER:-nuam_app}
+      APP_USER_PASSWORD: ${ORACLE_LOCAL_PASSWORD:?Ejecuta python scripts/init_oracle_env.py}
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+    networks:
+      - datos
+    shm_size: 1gb
+    healthcheck:
+      test: [CMD, healthcheck.sh]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 36
+
+  oracle-tests:
+    image: nuam-web:0.3.1
+    build: .
+    profiles: [oracle-tests]
+    command: [python, manage.py, test, oracle_tests, --settings=tests.oracle_settings, --noinput, -v, "1"]
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Falta .env local}
+      ORACLE_DSN: oracle:1521/FREEPDB1
+      # SYSTEM solo aprovisiona el esquema temporal del runner aislado.
+      ORACLE_USER: system
+      ORACLE_PASSWORD: ${ORACLE_ADMIN_PASSWORD:?Ejecuta python scripts/init_oracle_env.py}
+      ORACLE_LOCAL_DEVELOPMENT: "true"
+    depends_on:
+      oracle:
+        condition: service_healthy
+    networks:
+      - datos
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  oracle_data:

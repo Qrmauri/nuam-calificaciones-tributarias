@@ -8,6 +8,11 @@ La fase 3 está en `feature/calculo-factores`, construida sobre la rama de fase 
 Su revisión debe comparar contra esa rama para mostrar únicamente cálculo y validaciones.
 Oracle y la validación de la homologación siguen pendientes.
 
+Actualización: la rama `feature/oracle-desarrollo` integra Oracle Free local y permite
+que cada integrante genere sus propias credenciales; ver [ORACLE_LOCAL.md](ORACLE_LOCAL.md).
+La homologación tributaria sigue pendiente. No compartir el archivo de contraseñas
+en GitHub ni reutilizar las contraseñas de otro equipo.
+
 ## Compartir con los integrantes
 
 En GitHub, abrir el repositorio y entrar a **Settings → Collaborators → Add people**.

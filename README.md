@@ -3,6 +3,10 @@
 Proyecto de **fases 1, 2 y 3** para Proyecto Integrado, Analista Programador, INACAP.
 Referencia funcional: [prototipo del grupo](https://giant-weta-skjd52.my.canva.site/).
 
+**Oracle local ya integrado:** seguir [ORACLE_LOCAL.md](ORACLE_LOCAL.md) para levantar
+la base aislada, crear cuentas de desarrollo y ejecutar las pruebas reales. Las
+instrucciones de Oracle externo de este README siguen disponibles como alternativa.
+
 ## Alcance de esta entrega
 
 La fase 1 incluye Django, seis apps, Docker Compose, configuración de Oracle,
@@ -26,13 +30,13 @@ ninguna tabla existente: el grupo partió de informes y prototipo, sin código p
 | Parte | Responsabilidad |
 | --- | --- |
 | Django | Monolito con apps `calificaciones`, `calculo`, `cargas`, `auditoria`, `cuentas`, `catalogo`. |
-| Oracle externo | Única base del ORM; será la fuente de verdad de usuarios, calificaciones, factores, cabecera CARGA y auditoría. |
+| Oracle | Única base del ORM; instancia externa o perfil local Free. Fuente de verdad de usuarios y sesiones; alojará calificaciones, factores, CARGA y auditoría. |
 | MongoDB | Conexión preparada para informes de validación; almacenamiento y consultas de informes todavía pendientes. |
 | Compose | Ejecuta Django y MongoDB; publica solo la aplicación en `127.0.0.1:8000`. |
 
-Oracle se configura como servicio externo porque el grupo no proporcionó una instancia
-ni credenciales. No se instala Oracle ni se crea automáticamente un esquema. Esto evita
-elegir una distribución de Oracle sin acuerdo del grupo. No hay sustitución por SQLite.
+La configuración base permite conectar una instancia Oracle externa. El perfil
+optativo de [ORACLE_LOCAL.md](ORACLE_LOCAL.md), autorizado posteriormente por el grupo,
+crea una instancia Free aislada y un esquema propio. Ninguna opción utiliza SQLite.
 
 MongoDB está en una red interna y no publica puertos al host. Django está además
 en una red con salida para conectarse al Oracle configurado. La aplicación usa un usuario
@@ -41,7 +45,7 @@ El driver Oracle funciona en modo Thin, sin instalar Oracle Instant Client.
 
 Las versiones directas están en `requirements.in`; `requirements.txt` fija también
 las dependencias transitivas. Las imágenes de Python y MongoDB incluyen versión y digest.
-La imagen de aplicación se construye localmente como `nuam-web:0.3.0`.
+La imagen de aplicación se construye localmente como `nuam-web:0.3.1`.
 
 ## Requisitos
 

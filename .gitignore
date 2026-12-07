@@ -1,6 +1,8 @@
 .env
 .env.*
 !.env.example
+!.env.oracle.example
+.secrets/
 .venv/
 venv/
 __pycache__/

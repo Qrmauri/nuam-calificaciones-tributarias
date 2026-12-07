@@ -1,5 +1,9 @@
 # Fase 2: usuarios, roles y aislamiento por corredor
 
+Actualización del 7 de diciembre de 2026: la integración Oracle pendiente de esta
+entrega se completó en la instancia local aislada; ver [ORACLE_LOCAL.md](ORACLE_LOCAL.md).
+El resto de este registro conserva el estado de la entrega original.
+
 Estado: implementación preparada y 43 pruebas sin base de datos aprobadas tanto en
 Windows como en el contenedor Linux `nuam-web:0.2.0`. La pantalla de ingreso se revisó
 en el navegador y el servicio quedó saludable.

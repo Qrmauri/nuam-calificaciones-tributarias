@@ -1,5 +1,9 @@
 # Fase 3: cálculo de factores y validaciones
 
+Actualización del 7 de diciembre de 2026: ya se integró Oracle local y se ejecutaron
+las pruebas de cuentas y sesiones; ver [ORACLE_LOCAL.md](ORACLE_LOCAL.md). La validación
+de las reglas tributarias y la homologación por nuam continúan pendientes.
+
 Alcance acordado el 7 de diciembre de 2026: servicio de cálculo con Decimal,
 validaciones y demostración por consola. Oracle sigue siendo la base definitiva.
 Esta fase no consulta ni modifica datos persistidos y no requiere SQLite.

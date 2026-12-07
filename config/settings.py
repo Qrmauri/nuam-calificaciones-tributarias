@@ -56,6 +56,7 @@ TEMPLATES = [
 ]
 WSGI_APPLICATION = "config.wsgi.application"
 
+ORACLE_LOCAL_DEVELOPMENT = env_bool("ORACLE_LOCAL_DEVELOPMENT")
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.oracle",
