@@ -10,3 +10,5 @@ __pycache__/
 htmlcov/
 .idea/
 .vscode/
+staticfiles/
+local.sqlite3

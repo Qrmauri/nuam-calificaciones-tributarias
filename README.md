@@ -188,6 +188,47 @@ monitoreo, despliegue remoto y endurecimiento de producción se definen en otra 
 - Las reglas de redondeo, factores obligatorios, reintentos y estados deben validarse
   antes de programar cargas. Esta fase no decide esas reglas.
 
+## Fase 2 — Primera parte: ingreso con cálculo de factores
+
+| Pantalla / función | Archivo | Requisitos |
+| --- | --- | --- |
+El ingreso manual es igual al prototipo (`NUAM/NUAM/7.png` a `10.png`).
+
+| Pantalla / función | Archivo | Requisitos |
+| --- | --- | --- |
+| Ingreso manual: Ejercicio, Mercado, Instrumento | `calificaciones/forms.py`, `templates/calificaciones/ingreso.html` | RF01, HU02 |
+| Pestaña «Por montos» (total, afecto, exento) + «Calcular» | `calculo/servicios.py` (`calcular_simple`) | RF02, HU03, RN01 |
+| Pestaña «Factores directos» (afecto, exento) + «Guardar calificación» | `calculo/servicios.py` (`validar_simple`) | RF01, HU04, RN02 |
+| Grabado en una transacción con su log | `calificaciones/servicios.py`, `auditoria/servicios.py` | RN05, RN06, RN08 |
+| Calificaciones (grilla factor afecto/exento, filtros, origen) | `calificaciones/views.py` | HU01, HU10, RN03 |
+| Catálogo de factores 8–37 (se guardan sin dato por ahora) | `catalogo/factores.py`, migración `catalogo/0002` | D02, D08, N01–N07 |
+
+Reglas: factor afecto = monto afecto / monto total y factor exento = monto exento / monto total,
+HALF_UP a 8 decimales (1.000.000 / 522.774 / 477.226 → 0,52277400 / 0,47722600); monto afecto +
+monto exento = monto total; factor afecto + factor exento = 1 (con factores calculados se coteja con
+los cocientes exactos); monto total en cero bloquea el guardado; solo el rol OPERADOR ingresa.
+Mercado usa las opciones del prototipo: «Renta variable» (RV) y «Fondos» (FON). Fecha de pago,
+descripción y valor histórico no se piden: toman hoy, el instrumento y 0.
+
+Para ver solo la página sin Oracle (SQLite local, no para pruebas):
+
+```powershell
+.\.venv\Scripts\python.exe manage.py migrate --settings=config.settings_local
+.\.venv\Scripts\python.exe manage.py runserver --settings=config.settings_local
+```
+
+```powershell
+# Pruebas sin base de datos (cálculo, validaciones, formato, formulario)
+.\.venv\Scripts\python.exe manage.py test tests --settings=tests.settings --exclude-tag=oracle
+# Con Oracle configurado en .env:
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py cargar_demo        # muestra contraseñas aleatorias una vez
+.\.venv\Scripts\python.exe manage.py test tests.integracion --settings=tests.settings --tag=oracle
+.\.venv\Scripts\python.exe manage.py runserver           # http://127.0.0.1:8000/ (requiere DJANGO_DEBUG=true para servir CSS)
+```
+
+La fuente DM Sans (licencia OFL, `static/fonts/OFL-DMSans.txt`) se sirve localmente.
+
 ## Glosario breve
 
 | Término | Explicación para la exposición |
