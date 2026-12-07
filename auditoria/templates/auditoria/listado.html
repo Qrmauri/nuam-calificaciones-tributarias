@@ -1,0 +1,12 @@
+{% extends "cuentas/base.html" %}
+{% load l10n %}
+{% block title %}Auditoría{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1>Auditoría {% if request.user.rol == 'ADMIN' %}global{% else %}de mi corredor{% endif %}</h1>
+<p>Operaciones confirmadas. Los registros solo se consultan.</p>
+{% if pagina.object_list %}<div class="table-scroll" role="region" aria-label="Operaciones auditadas" tabindex="0"><table><caption>Registro de operaciones</caption><thead><tr><th scope="col">Fecha</th><th scope="col">Usuario</th><th scope="col">Corredor</th><th scope="col">Operación</th><th scope="col">Instrumento</th><th scope="col">Secuencia</th></tr></thead><tbody>
+{% for item in pagina %}<tr><td><a href="{% url 'auditoria:detalle' item.pk %}">{{ item.fecha|date:'Y-m-d H:i:s' }}</a></td><td>{{ item.usuario.username }}</td><td>{{ item.corredor.nombre }}</td><td>{{ item.operacion }}</td><td>{{ item.calificacion.instrumento }}</td><td>{{ item.calificacion.secuencia|unlocalize }}</td></tr>{% endfor %}
+</tbody></table></div><nav aria-label="Páginas">{% if pagina.has_previous %}<a href="?page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}<span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>{% if pagina.has_next %}<a href="?page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}</nav>
+{% else %}<p>Todavía no hay operaciones para consultar.</p>{% endif %}
+{% endblock %}

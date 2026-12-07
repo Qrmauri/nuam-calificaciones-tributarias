@@ -1,6 +1,6 @@
 # Mantenedor de Calificaciones Tributarias — nuam
 
-Proyecto de **fases 1, 2 y 3** para Proyecto Integrado, Analista Programador, INACAP.
+Proyecto de **fases 1 a 4** para Proyecto Integrado, Analista Programador, INACAP.
 Referencia funcional: [prototipo del grupo](https://giant-weta-skjd52.my.canva.site/).
 
 **Oracle local ya integrado:** seguir [ORACLE_LOCAL.md](ORACLE_LOCAL.md) para levantar
@@ -18,19 +18,19 @@ La fase 3 agrega el servicio de cálculo por monto/base y validaciones con Decim
 con reglas explícitas y política provisional. Ver [FASE_3.md](FASE_3.md) para usarlo,
 estudiarlo y conocer qué reglas aún requieren validación con nuam.
 
-**Todavía no existen** las pantallas tributarias del prototipo, calificaciones
-persistidas, importación CSV ni auditoría de operaciones. El servicio de cálculo
-está implementado con configuración explícita, sin una homologación completa aprobada.
-El aislamiento de esta fase cubre el contexto de sesión y las rutas de cuenta;
-los futuros módulos deben aplicar el mismo filtro de corredor. No se reemplazó
-ninguna tabla existente: el grupo partió de informes y prototipo, sin código previo.
+La fase 4 incorpora ingreso manual por montos o factores, previsualización,
+confirmación, consulta del corredor y auditoría local/global. La calificación,
+sus 26 factores habilitados y su log se guardan en una misma transacción Oracle.
+Ver [FASE_4.md](FASE_4.md) para probar, estudiar y revisar los pendientes.
+CSV, modificaciones, anulaciones y sincronización con Bolsa todavía no se implementan.
+Las reglas tributarias siguen siendo provisionales, pendientes de validar con nuam.
 
 ## Arquitectura y decisiones
 
 | Parte | Responsabilidad |
 | --- | --- |
 | Django | Monolito con apps `calificaciones`, `calculo`, `cargas`, `auditoria`, `cuentas`, `catalogo`. |
-| Oracle | Única base del ORM; instancia externa o perfil local Free. Fuente de verdad de usuarios y sesiones; alojará calificaciones, factores, CARGA y auditoría. |
+| Oracle | Única base del ORM; fuente de verdad de usuarios, sesiones, calificaciones, factores y auditoría. CARGA queda para la fase CSV. |
 | MongoDB | Conexión preparada para informes de validación; almacenamiento y consultas de informes todavía pendientes. |
 | Compose | Ejecuta Django y MongoDB; publica solo la aplicación en `127.0.0.1:8000`. |
 
@@ -45,7 +45,7 @@ El driver Oracle funciona en modo Thin, sin instalar Oracle Instant Client.
 
 Las versiones directas están en `requirements.in`; `requirements.txt` fija también
 las dependencias transitivas. Las imágenes de Python y MongoDB incluyen versión y digest.
-La imagen de aplicación se construye localmente como `nuam-web:0.3.1`.
+La imagen de aplicación se construye localmente como `nuam-web:0.4.0`.
 
 ## Requisitos
 
@@ -94,8 +94,8 @@ docker compose exec web python manage.py check_connections --database mongo
 docker compose exec web python manage.py check_connections --database oracle
 ```
 
-La ruta de salud devuelve `{"status":"ok","phase":3}`. **Solo comprueba Django**:
-no representa que Oracle esté disponible ni que las funciones tributarias existan.
+La ruta de salud devuelve `{"status":"ok","phase":4}`. **Solo comprueba Django**:
+no representa que Oracle esté disponible ni que las funciones tributarias estén aprobadas.
 El arranque permite comprobar Django y MongoDB aunque todavía no se haya configurado
 Oracle. `check_connections` informará `not_configured` para Oracle en ese caso.
 
@@ -131,8 +131,9 @@ python -m venv .venv
 
 Las pruebas de `tests` son `SimpleTestCase`: no crean bases ni ejecutan SQL real.
 Verifican la salud, configuración, conexiones simuladas, secretos, sesiones simuladas,
-roles y alcance de corredor. Los nueve casos de `oracle_tests` requieren un esquema
-temporal Oracle y permisos específicos; sus instrucciones están en FASE_2.md.
+roles, alcance de corredor y validación del ingreso manual. Los 25 casos de
+`oracle_tests` requieren un esquema temporal Oracle y permisos específicos;
+seguir `scripts/oracle_local.ps1 -Action test` y [ORACLE_LOCAL.md](ORACLE_LOCAL.md).
 La suite incluye además 27 casos de cálculo decimal y validación de factores.
 Las conexiones simuladas **no sustituyen** las comprobaciones reales anteriores.
 `python scripts/check_compose.py` puede ejecutarse con Docker CLI instalado aunque el
@@ -162,8 +163,9 @@ docker compose exec web python manage.py migrate --plan
 docker compose exec web python manage.py migrate
 ```
 
-Se incluyen las migraciones incorporadas de Django y la migración inicial de
-`cuentas.Corredor` / `cuentas.Usuario`. Antes de migrar, confirmar que el esquema
+Se incluyen las migraciones de Django, cuentas, calificaciones, factores y auditoría,
+una secuencia Oracle para altas manuales y un trigger de inmutabilidad del log.
+Antes de migrar una instalación ajena al perfil local, confirmar que el esquema
 es nuevo: cambiar AUTH_USER_MODEL sobre una instalación previa requiere un plan de
 migración específico. El arranque no ejecuta migraciones automáticamente.
 Los privilegios requeridos para migrar deben acordarse con el administrador de Oracle.
@@ -195,7 +197,7 @@ monitoreo, despliegue remoto y endurecimiento de producción se definen en otra 
 - El corredor se obtiene siempre de la sesión autenticada, nunca de parámetros enviados.
 - Los roles implementados son OPERADOR, REVISION y ADMIN; falta resolver permisos de actualización CSV.
 - Calificación y LogOperacion se confirman en una misma transacción Oracle; si falla
-  la auditoría, se revierte también la modificación. El log será de solo inserción.
+  la auditoría, se revierte también la modificación. El log es de solo inserción.
 - Cada fila confirmada de una carga tendrá su propia transacción Oracle.
 - Oracle conserva CARGA, totales y hash; MongoDB reemplazará el detalle diseñado como
   CARGA_FILA/CARGA_ERROR. No habrá una transacción compartida entre ambas bases.

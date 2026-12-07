@@ -6,12 +6,17 @@ La fase 1 está en `main`. El avance de fase 2 está en
 para revisión y posterior comprobación con Oracle.
 La fase 3 está en `feature/calculo-factores`, construida sobre la rama de fase 2.
 Su revisión debe comparar contra esa rama para mostrar únicamente cálculo y validaciones.
-Oracle y la validación de la homologación siguen pendientes.
+La validación de la homologación sigue pendiente de nuam.
 
 Actualización: la rama `feature/oracle-desarrollo` integra Oracle Free local y permite
 que cada integrante genere sus propias credenciales; ver [ORACLE_LOCAL.md](ORACLE_LOCAL.md).
 La homologación tributaria sigue pendiente. No compartir el archivo de contraseñas
 en GitHub ni reutilizar las contraseñas de otro equipo.
+
+La fase 4 está en `feature/ingreso-consulta-calificaciones`, sobre
+`feature/oracle-desarrollo`. Incluye ingreso manual, consulta y auditoría en Oracle.
+Comparar su revisión contra esa rama y seguir [FASE_4.md](FASE_4.md).
+Las revisiones siguen separadas, sin fusionar automáticamente a `main`.
 
 ## Compartir con los integrantes
 
@@ -31,11 +36,11 @@ No se invita automáticamente a personas sin que el propietario indique sus cuen
 Cada integrante genera sus secretos locales. No enviar `.env`, contraseñas, wallets de
 Oracle, certificados privados ni datos tributarios reales al repositorio o al chat.
 
-Para revisar el avance de fase 2 después de clonar:
+Para revisar el avance más reciente después de clonar:
 
 ```powershell
 git fetch origin
-git switch --track origin/feature/usuarios-roles-corredor
+git switch --track origin/feature/ingreso-consulta-calificaciones
 ```
 
 ## Flujo de cambios
@@ -55,6 +60,7 @@ git push -u origin feature/nombre-de-la-tarea
 Abrir un pull request hacia `main`, explicar qué cambió y qué se probó, y pedir
 revisión a otro integrante. No usar push forzado sobre ramas compartidas.
 
-La fase 2 permanece identificada en `feature/usuarios-roles-corredor` hasta completar
-la comprobación de Oracle y la revisión del grupo. No confundir pruebas unitarias
-aprobadas con una validación integrada en Oracle.
+Las ramas anteriores se conservan para revisar cada fase. Las pruebas de cuentas y
+calificaciones ya se ejecutaron contra Oracle Free local; queda la revisión del grupo
+y la validación funcional de nuam. Esas comprobaciones no equivalen a una certificación
+de las fórmulas tributarias ni a un despliegue de producción.

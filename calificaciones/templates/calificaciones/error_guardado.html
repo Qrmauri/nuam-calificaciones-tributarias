@@ -1,0 +1,8 @@
+{% extends "cuentas/base.html" %}
+{% block title %}Guardado no completado{% endblock %}
+{% block content %}
+<h1>No se pudo completar el guardado</h1>
+<p>La calificación y su auditoría se confirman juntas. Puedes reintentar la misma confirmación sin duplicarla.</p>
+<form method="post" action="{% url 'calificaciones:confirmar' %}">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><button type="submit">Reintentar confirmación</button></form>
+<p><a href="{% url 'calificaciones:listado' %}">Volver a la consulta</a></p>
+{% endblock %}

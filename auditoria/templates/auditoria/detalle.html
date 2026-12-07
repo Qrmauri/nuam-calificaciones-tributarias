@@ -1,0 +1,19 @@
+{% extends "cuentas/base.html" %}
+{% load l10n decimales %}
+{% block title %}Operación auditada{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<p><a href="{% url 'auditoria:listado' %}">Volver a auditoría</a></p>
+<h1>Alta manual</h1>
+<p>{{ item.fecha|date:'Y-m-d H:i:s' }} · {{ item.usuario.username }} · {{ item.corredor.nombre }}</p>
+<dl class="summary">
+  <div><dt>Instrumento</dt><dd>{{ snapshot.campos.instrumento }}</dd></div><div><dt>Fecha de pago</dt><dd>{{ snapshot.campos.fecha_pago }}</dd></div><div><dt>Ejercicio</dt><dd>{{ snapshot.campos.ejercicio|unlocalize }}</dd></div>
+  <div><dt>Mercado</dt><dd>{{ snapshot.campos.mercado }}</dd></div><div><dt>Secuencia</dt><dd>{{ snapshot.secuencia|unlocalize }}</dd></div><div><dt>Forma de ingreso</dt><dd>{{ snapshot.metodo }}</dd></div>
+  <div><dt>Descripción</dt><dd>{{ snapshot.campos.descripcion }}</dd></div><div><dt>Valor histórico</dt><dd>{{ snapshot.campos.valor_historico|unlocalize }}</dd></div><div><dt>Versión de reglas</dt><dd>{{ snapshot.version_reglas }}</dd></div>
+</dl>
+<h2>Cambio registrado</h2><p>Antes del alta no existía esta calificación. Los factores siguientes corresponden al momento de confirmación.</p>
+<div class="table-scroll" role="region" aria-label="Factores auditados" tabindex="0"><table><caption>Valores confirmados</caption><thead><tr><th scope="col">Factor</th><th scope="col">Concepto provisional</th><th scope="col">Valor</th></tr></thead><tbody>
+{% for factor in factores %}<tr><th scope="row">F{{ factor.numero }}</th><td>{{ factor.concepto }}</td><td class="number">{% if factor.valor is None %}Pendiente{% else %}{{ factor.valor|factor8 }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+<details><summary>Ver registro completo de auditoría</summary><h2>Antes</h2><pre>{{ antes }}</pre><h2>Después</h2><pre>{{ despues }}</pre></details>
+{% endblock %}
