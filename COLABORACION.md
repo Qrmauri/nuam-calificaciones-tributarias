@@ -4,6 +4,9 @@ Repositorio privado: <https://github.com/Qrmauri/nuam-calificaciones-tributarias
 La fase 1 está en `main`. El avance de fase 2 está en
 [`feature/usuarios-roles-corredor`](https://github.com/Qrmauri/nuam-calificaciones-tributarias/tree/feature/usuarios-roles-corredor)
 para revisión y posterior comprobación con Oracle.
+La fase 3 está en `feature/calculo-factores`, construida sobre la rama de fase 2.
+Su revisión debe comparar contra esa rama para mostrar únicamente cálculo y validaciones.
+Oracle y la validación de la homologación siguen pendientes.
 
 ## Compartir con los integrantes
 

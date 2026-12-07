@@ -1,6 +1,6 @@
 # Mantenedor de Calificaciones Tributarias — nuam
 
-Proyecto de **fases 1 y 2** para Proyecto Integrado, Analista Programador, INACAP.
+Proyecto de **fases 1, 2 y 3** para Proyecto Integrado, Analista Programador, INACAP.
 Referencia funcional: [prototipo del grupo](https://giant-weta-skjd52.my.canva.site/).
 
 ## Alcance de esta entrega
@@ -10,9 +10,13 @@ conexión MongoDB mediante un repositorio PyMongo y comprobaciones.
 La fase 2 incorpora usuarios, roles, sesiones y el contexto de corredor.
 El inicio redirige al acceso de usuario. Consultar [FASE_2.md](FASE_2.md) para la
 matriz de permisos, aprovisionamiento y estado de las pruebas Oracle.
+La fase 3 agrega el servicio de cálculo por monto/base y validaciones con Decimal,
+con reglas explícitas y política provisional. Ver [FASE_3.md](FASE_3.md) para usarlo,
+estudiarlo y conocer qué reglas aún requieren validación con nuam.
 
-**Todavía no existen** las pantallas tributarias del prototipo, calificaciones,
-cálculo tributario, importación CSV ni auditoría de operaciones.
+**Todavía no existen** las pantallas tributarias del prototipo, calificaciones
+persistidas, importación CSV ni auditoría de operaciones. El servicio de cálculo
+está implementado con configuración explícita, sin una homologación completa aprobada.
 El aislamiento de esta fase cubre el contexto de sesión y las rutas de cuenta;
 los futuros módulos deben aplicar el mismo filtro de corredor. No se reemplazó
 ninguna tabla existente: el grupo partió de informes y prototipo, sin código previo.
@@ -37,7 +41,7 @@ El driver Oracle funciona en modo Thin, sin instalar Oracle Instant Client.
 
 Las versiones directas están en `requirements.in`; `requirements.txt` fija también
 las dependencias transitivas. Las imágenes de Python y MongoDB incluyen versión y digest.
-La imagen de aplicación se construye localmente como `nuam-web:0.2.0`.
+La imagen de aplicación se construye localmente como `nuam-web:0.3.0`.
 
 ## Requisitos
 
@@ -86,7 +90,7 @@ docker compose exec web python manage.py check_connections --database mongo
 docker compose exec web python manage.py check_connections --database oracle
 ```
 
-La ruta de salud devuelve `{"status":"ok","phase":2}`. **Solo comprueba Django**:
+La ruta de salud devuelve `{"status":"ok","phase":3}`. **Solo comprueba Django**:
 no representa que Oracle esté disponible ni que las funciones tributarias existan.
 El arranque permite comprobar Django y MongoDB aunque todavía no se haya configurado
 Oracle. `check_connections` informará `not_configured` para Oracle en ese caso.
@@ -108,6 +112,7 @@ Dentro del contenedor:
 ```powershell
 docker compose exec web python manage.py check
 docker compose exec web python manage.py test tests --settings=tests.settings -v 2
+docker compose exec web python manage.py demostrar_calculo
 ```
 
 O usando únicamente Python, sin Docker ni conexiones reales:
@@ -124,6 +129,7 @@ Las pruebas de `tests` son `SimpleTestCase`: no crean bases ni ejecutan SQL real
 Verifican la salud, configuración, conexiones simuladas, secretos, sesiones simuladas,
 roles y alcance de corredor. Los nueve casos de `oracle_tests` requieren un esquema
 temporal Oracle y permisos específicos; sus instrucciones están en FASE_2.md.
+La suite incluye además 27 casos de cálculo decimal y validación de factores.
 Las conexiones simuladas **no sustituyen** las comprobaciones reales anteriores.
 `python scripts/check_compose.py` puede ejecutarse con Docker CLI instalado aunque el
 motor no esté iniciado; valida la configuración usando secretos efímeros en memoria.
