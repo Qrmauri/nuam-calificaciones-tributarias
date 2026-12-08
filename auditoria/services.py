@@ -5,6 +5,22 @@ from auditoria.models import LogOperacion
 
 class AuditoriaService:
     @staticmethod
+    def registrar_administrativa(*, usuario_id, entidad, objetivo_id, operacion, antes, despues):
+        if not connections["default"].in_atomic_block:
+            raise RuntimeError("El cambio administrativo y su log requieren la misma transacción.")
+        permitidos = {
+            "USUARIO": {"id", "usuario", "rol", "corredor_id", "corredor_nombre", "activo", "version", "credencial"},
+            "CORREDOR": {"id", "nombre", "version"},
+            "CONTEXTO": {"corredor_id", "corredor_nombre"},
+        }
+        for snapshot in (antes, despues):
+            if (entidad not in permitidos or not isinstance(snapshot, dict) or set(snapshot) - permitidos[entidad]
+                    or any(value is not None and type(value) not in {str, int, bool} for value in snapshot.values())):
+                raise ValueError("Snapshot administrativo no permitido; nunca registrar contraseñas, hashes o tokens.")
+        return LogOperacion.objects.using("default").create(usuario_id=usuario_id, entidad=entidad,
+            objetivo_id=objetivo_id, operacion=operacion, antes=antes, despues=despues)
+
+    @staticmethod
     def registrar_csv(*, calificacion, usuario_id, carga, fila, antes, despues):
         if not connections["default"].in_atomic_block or calificacion.corredor_id != carga.corredor_id:
             raise RuntimeError("La fila y su auditoría requieren la misma transacción y corredor.")

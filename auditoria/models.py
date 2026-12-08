@@ -19,12 +19,26 @@ class LogOperacion(models.Model):
         ALTA_MANUAL = "ALTA_MANUAL", "Alta manual"
         ALTA_CSV = "ALTA_CSV", "Alta por archivo"
         ACTUALIZA_CSV = "ACTUALIZA_CSV", "Actualización por archivo"
+        ALTA_USUARIO = "ALTA_USUARIO", "Creación de usuario"
+        ACTUALIZA_USUARIO = "ACTUALIZA_USUARIO", "Cambio de usuario o permisos"
+        CLAVE_USUARIO = "CLAVE_USUARIO", "Restablecimiento de contraseña"
+        ALTA_CORREDOR = "ALTA_CORREDOR", "Creación de corredor"
+        ACTUALIZA_CORREDOR = "ACTUALIZA_CORREDOR", "Cambio de corredor"
+        CONTEXTO_ADMIN = "CONTEXTO_ADMIN", "Selección de corredor de operación"
+
+    class Entidad(models.TextChoices):
+        CALIFICACION = "CALIFICACION", "Calificación"
+        USUARIO = "USUARIO", "Usuario"
+        CORREDOR = "CORREDOR", "Corredor"
+        CONTEXTO = "CONTEXTO", "Contexto de operación"
 
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
-    corredor = models.ForeignKey("cuentas.Corredor", on_delete=models.PROTECT)
-    calificacion = models.ForeignKey("calificaciones.Calificacion", on_delete=models.PROTECT)
+    corredor = models.ForeignKey("cuentas.Corredor", on_delete=models.PROTECT, null=True)
+    calificacion = models.ForeignKey("calificaciones.Calificacion", on_delete=models.PROTECT, null=True)
     fecha = models.DateTimeField(auto_now_add=True)
-    operacion = models.CharField(max_length=16, choices=Operacion.choices, default=Operacion.ALTA_MANUAL)
+    operacion = models.CharField(max_length=24, choices=Operacion.choices, default=Operacion.ALTA_MANUAL)
+    entidad = models.CharField(max_length=16, choices=Entidad.choices, default=Entidad.CALIFICACION)
+    objetivo_id = models.PositiveBigIntegerField(null=True)
     carga = models.ForeignKey("cargas.Carga", on_delete=models.PROTECT, null=True)
     fila_carga = models.PositiveIntegerField(null=True)
     antes = models.JSONField(default=dict)
@@ -39,7 +53,19 @@ class LogOperacion(models.Model):
             models.UniqueConstraint(fields=["carga", "fila_carga"], name="log_carga_fila_uk"),
             models.CheckConstraint(condition=(models.Q(carga__isnull=True, fila_carga__isnull=True, operacion="ALTA_MANUAL")
                                               | models.Q(carga__isnull=False, fila_carga__gte=2, fila_carga__isnull=False,
-                                                         operacion__in=["ALTA_CSV", "ACTUALIZA_CSV"])), name="log_carga_fila_ck"),
+                                                         operacion__in=["ALTA_CSV", "ACTUALIZA_CSV"])
+                                              | models.Q(entidad__in=["USUARIO", "CORREDOR", "CONTEXTO"], carga__isnull=True,
+                                                         fila_carga__isnull=True)), name="log_carga_fila_ck"),
+            models.CheckConstraint(condition=(
+                models.Q(entidad="CALIFICACION", corredor__isnull=False, calificacion__isnull=False, objetivo_id__isnull=True,
+                         operacion__in=["ALTA_MANUAL", "ALTA_CSV", "ACTUALIZA_CSV"])
+                | models.Q(entidad="USUARIO", corredor__isnull=True, calificacion__isnull=True, objetivo_id__isnull=False,
+                           operacion__in=["ALTA_USUARIO", "ACTUALIZA_USUARIO", "CLAVE_USUARIO"])
+                | models.Q(entidad="CORREDOR", corredor__isnull=True, calificacion__isnull=True, objetivo_id__isnull=False,
+                           operacion__in=["ALTA_CORREDOR", "ACTUALIZA_CORREDOR"])
+                | models.Q(entidad="CONTEXTO", corredor__isnull=True, calificacion__isnull=True, objetivo_id__isnull=False,
+                           operacion="CONTEXTO_ADMIN")
+            ), name="log_entidad_ck"),
         ]
 
     def save(self, *args, **kwargs):

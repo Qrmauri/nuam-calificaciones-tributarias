@@ -10,8 +10,7 @@ from calificaciones.forms import IngresoManualForm
 from calificaciones.models import Calificacion, FactorCalificacion
 from calificaciones.snapshots import snapshot_calificacion
 from catalogo.factores import ACTIVOS, VERSION_REGLAS
-from cuentas.access import Accion, contexto_de_sesion
-from cuentas.models import Usuario
+from cuentas.access import Accion, actor_operativo_bloqueado, contexto_de_sesion
 
 SALT = "calificaciones.alta-manual.v1"
 VIGENCIA_PREVIA = 1800
@@ -55,9 +54,7 @@ def confirmar_ingreso(request, token):
     resultado = form.resultado
     with transaction.atomic(using="default"):
         # Serializa las altas del mismo usuario y comprueba cambios de rol/corredor.
-        actor = Usuario.objects.using("default").select_for_update().get(pk=contexto.usuario_id)
-        if not actor.is_active or actor.rol != Usuario.Rol.OPERADOR or actor.corredor_id != contexto.corredor_id:
-            raise PermissionDenied("La cuenta cambió. Inicia sesión nuevamente.")
+        actor_operativo_bloqueado(request, Accion.INGRESAR)
         existente = Calificacion.objects.using("default").filter(solicitud_id=solicitud_id, corredor_id=contexto.corredor_id).first()
         if existente:
             return existente, False

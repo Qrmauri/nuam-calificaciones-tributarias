@@ -1,10 +1,12 @@
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils.crypto import salted_hmac
 
 
 class Corredor(models.Model):
     nombre = models.CharField(max_length=100)
+    version = models.PositiveIntegerField(default=1)
 
     class Meta:
         db_table = "CORREDOR"
@@ -29,9 +31,10 @@ class Usuario(AbstractUser):
     class Rol(models.TextChoices):
         OPERADOR = "OPERADOR", "Operador"
         REVISION = "REVISION", "Revisión"
-        ADMIN = "ADMIN", "Administrador de auditoría"
+        ADMIN = "ADMIN", "Administrador del sistema"
 
     rol = models.CharField(max_length=8, choices=Rol.choices, default=Rol.OPERADOR)
+    version_acceso = models.PositiveIntegerField(default=1)
     corredor = models.ForeignKey(
         Corredor, on_delete=models.PROTECT, null=True, blank=True, related_name="usuarios"
     )
@@ -57,3 +60,8 @@ class Usuario(AbstractUser):
             raise ValidationError({"corredor": "El administrador global no tiene corredor."})
         if self.rol != self.Rol.ADMIN and self.corredor_id is None:
             raise ValidationError({"corredor": "El operador y revisión requieren corredor."})
+
+    def _get_session_auth_hash(self, secret=None):
+        # Una modificación de permisos incrementa la versión e invalida sesiones antiguas.
+        return salted_hmac("cuentas.Usuario.sesion", f"{self.password}:{self.version_acceso}",
+                           secret=secret, algorithm="sha256").hexdigest()
