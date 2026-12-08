@@ -20,7 +20,7 @@ from cuentas.access import Accion, contexto_de_sesion
 
 class InformeNoDisponible(ValidationError):
     def __init__(self):
-        super().__init__("El informe no está disponible. Los cambios confirmados en Oracle se conservan; vuelve a intentarlo cuando MongoDB esté disponible.")
+        super().__init__("El informe no está disponible. Las filas ya confirmadas se conservan; consulta los totales y vuelve a intentarlo más tarde.")
 
 
 def hash_informe(validacion):

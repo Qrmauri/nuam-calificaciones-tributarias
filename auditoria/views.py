@@ -11,10 +11,15 @@ from auditoria.models import LogOperacion
 from catalogo.factores import CATALOGO
 from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
 
+ETIQUETAS = {"ejercicio": "Ejercicio", "mercado": "Mercado", "instrumento": "Instrumento",
+             "fecha_pago": "Fecha de pago", "valor_historico": "Valor histórico", "descripcion": "Descripción",
+             "numero_dividendo": "Número de dividendo", "factor_actualizacion": "Factor de actualización",
+             "acogido_isfut": "Acogido a ISFUT", "tipo_sociedad": "Tipo de sociedad"}
+
 
 def logs_autorizados(request):
     contexto = contexto_de_sesion(request)
-    queryset = LogOperacion.objects.select_related("usuario", "corredor", "calificacion")
+    queryset = LogOperacion.objects.select_related("usuario", "corredor", "calificacion", "carga")
     if contexto.permite(Accion.LOG_GLOBAL):
         return queryset
     contexto.exigir(Accion.LOG_LOCAL)
@@ -35,11 +40,16 @@ def listado(request):
 def detalle(request, pk):
     item = get_object_or_404(logs_autorizados(request), pk=pk)
     valores = item.despues.get("factores", {})
+    anteriores = item.antes.get("factores", {})
     factores = [{"numero": n, "concepto": concepto,
-                 "valor": Decimal(valores[str(n)]) if str(n) in valores else None}
+                 "valor": Decimal(valores[str(n)]) if str(n) in valores else None,
+                 "anterior": Decimal(anteriores[str(n)]) if str(n) in anteriores else None}
                 for n, concepto in CATALOGO]
     return render(request, "auditoria/detalle.html", {
         "item": item, "antes": json.dumps(item.antes, ensure_ascii=False, indent=2),
         "despues": json.dumps(item.despues, ensure_ascii=False, indent=2),
         "snapshot": item.despues, "factores": factores,
+        "cambios": [{"campo": ETIQUETAS.get(campo, campo), "antes": item.antes.get("campos", {}).get(campo), "despues": valor}
+                    for campo, valor in item.despues.get("campos", {}).items()
+                    if item.antes and item.antes.get("campos", {}).get(campo) != valor],
     })

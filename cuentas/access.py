@@ -21,7 +21,7 @@ class Accion(StrEnum):
     LOG_GLOBAL = "log_global"
 
 
-# La actualización por CSV sigue pendiente de decisión; no hay cargas en fase 2.
+# Fase 5: CARGAR incluye crear/actualizar CSV del propio corredor, autorizado por el usuario.
 PERMISOS = {
     Usuario.Rol.OPERADOR: frozenset({Accion.CONSULTAR, Accion.INGRESAR, Accion.CARGAR}),
     Usuario.Rol.REVISION: frozenset(

@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from threading import Event
+from threading import Barrier, Event
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
@@ -32,8 +32,37 @@ class OracleCargaTransactionTests(TransactionTestCase):
         return request
 
     def tearDown(self):
+        ids = [str(pk) for pk in Carga.objects.filter(corredor=self.corredor).values_list("pk", flat=True)]
         with MongoValidationReportRepository() as repo:
-            repo._database["informes_validacion"].delete_one({"corredor_id": self.corredor.pk, "carga_id": str(self.carga.pk)})
+            repo._database["informes_validacion"].delete_many({"corredor_id": self.corredor.pk, "carga_id": {"$in": ids}})
+
+    def test_two_loads_reviewed_at_same_version_cannot_both_update_the_record(self):
+        confirmar_carga(self.request, self.carga.pk)
+        carga_a = preparar_carga(self.request, contenido=archivo_csv(fila_csv(instrumento="FILA-UNO", f8="0.5", f9="0.5")),
+                                tipo="FACTORES", nombre_archivo="cambio-a.csv")
+        usuario_b = Usuario.objects.create_user(username="concurrente_b", rol="OPERADOR", corredor=self.corredor)
+        request_b = RequestFactory().post("/cargas/")
+        request_b.user, request_b.session = usuario_b, {"corredor_id": self.corredor.pk}
+        carga_b = preparar_carga(request_b, contenido=archivo_csv(fila_csv(instrumento="FILA-UNO", f8="0.4", f9="0.6")),
+                                tipo="FACTORES", nombre_archivo="cambio-b.csv")
+        from cargas.processing import _confirmar_fila
+        barrier = Barrier(2, timeout=15)
+        def sincronizar(*args, **kwargs):
+            barrier.wait()
+            return _confirmar_fila(*args, **kwargs)
+        def worker(request, carga_id):
+            try:
+                carga = confirmar_carga(request, carga_id)
+                return carga.total_actualizadas, carga.total_rechazadas
+            finally:
+                connections.close_all()
+        with patch("cargas.processing._confirmar_fila", side_effect=sincronizar), ThreadPoolExecutor(max_workers=2) as pool:
+            a = pool.submit(worker, self.request_for(), carga_a.pk)
+            b = pool.submit(worker, request_b, carga_b.pk)
+            resultados = [a.result(timeout=25), b.result(timeout=25)]
+        self.assertCountEqual(resultados, [(1, 0), (0, 1)])
+        self.assertEqual(Calificacion.objects.get(instrumento="FILA-UNO").version, 2)
+        self.assertEqual(LogOperacion.objects.filter(operacion="ACTUALIZA_CSV").count(), 1)
 
     def test_real_commit_failure_on_deferred_log_fk_rolls_back_only_that_row(self):
         original = AuditoriaService.registrar_csv

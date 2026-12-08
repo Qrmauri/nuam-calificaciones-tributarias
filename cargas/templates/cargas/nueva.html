@@ -1,0 +1,21 @@
+{% extends 'cuentas/base.html' %}
+{% block title %}Nueva carga CSV{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1>Nueva carga CSV</h1>
+<p>Valida el archivo, revisa cada fila y confirma las que cumplen las reglas. Antes de confirmar no se incorporan calificaciones.</p>
+<p class="notice">Plantilla de desarrollo pendiente de validar con nuam. F8–F33 requieren valores explícitos; F34–F37 deben quedar vacíos.</p>
+<h2>Preparar el archivo</h2>
+<div class="actions"><a href="{% url 'cargas:plantilla' 'FACTORES' %}">Descargar plantilla de factores</a><a href="{% url 'cargas:plantilla' 'MONTOS' %}">Descargar plantilla de montos</a></div>
+<p>UTF-8 · separador punto y coma (;) · punto decimal · fecha DD-MM-AAAA · máximo 1 MiB y 500 filas.</p>
+<p>Tipo de sociedad: A o C. ISFUT: 0 o 1. La secuencia viene del archivo, hasta 10 dígitos. El corredor se asigna desde tu sesión.</p>
+<p>En montos, base = suma M8–M19 y cada factor F8–F33 = monto / base. En factores directos, cada valor debe estar entre 0 y 1, con hasta 8 decimales. La suma F8–F19 no puede superar 1.</p>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if form.errors %}<div class="errors" role="alert"><p>No se pudo preparar la carga. Revisa los campos y selecciona nuevamente el archivo.</p>{{ form.non_field_errors }}</div>{% endif %}
+  <fieldset><legend>Subir y validar</legend>
+    {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}<div class="errors">{{ field.errors }}</div>{% if field.help_text %}<p class="muted" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}</div>{% endfor %}
+  </fieldset>
+  <div class="actions"><button type="submit">Validar y previsualizar</button><a href="{% url 'cargas:listado' %}">Volver a cargas</a></div>
+</form>
+{% endblock %}

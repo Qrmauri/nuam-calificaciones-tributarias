@@ -4,12 +4,14 @@
 {% block main_class %}wide{% endblock %}
 {% block content %}
 <p><a href="{% url 'calificaciones:listado' %}">Volver a calificaciones</a></p>
-<h1>{{ item.instrumento }}</h1><p>Secuencia {{ item.secuencia|unlocalize }} · Corredor · Vigente</p>
+<h1>{{ item.instrumento }}</h1><p>Secuencia {{ item.secuencia|unlocalize }} · Corredor · {{ item.get_canal_ingreso_display }} · Vigente</p>
 <dl class="summary">
   <div><dt>Fecha de pago</dt><dd>{{ item.fecha_pago|date:'Y-m-d' }}</dd></div><div><dt>Ejercicio</dt><dd>{{ item.ejercicio|unlocalize }}</dd></div><div><dt>Mercado</dt><dd>{{ item.get_mercado_display }}</dd></div>
   <div><dt>Descripción</dt><dd>{{ item.descripcion }}</dd></div><div><dt>Valor histórico</dt><dd>{{ item.valor_historico|unlocalize }}</dd></div><div><dt>Dividendo</dt><dd>{{ item.numero_dividendo|unlocalize }}</dd></div>
   <div><dt>ISFUT</dt><dd>{{ item.acogido_isfut|yesno:'Sí,No' }}</dd></div><div><dt>Factor de actualización</dt><dd>{{ item.factor_actualizacion|factor8 }}</dd></div><div><dt>Ingreso</dt><dd>{{ item.get_metodo_ingreso_display }}</dd></div>
   <div><dt>Base de cálculo</dt><dd>{{ item.base_calculo|default_if_none:'No aplica'|unlocalize }}</dd></div><div><dt>Suma F8–F19</dt><dd>{{ item.suma_f8_f19|factor8 }}</dd></div><div><dt>Regla provisional</dt><dd>{{ item.version_reglas }}</dd></div>
+  <div><dt>Tipo de sociedad</dt><dd>{{ item.tipo_sociedad|default_if_none:'No informado' }}</dd></div><div><dt>Versión del registro</dt><dd>{{ item.version|unlocalize }}</dd></div>
+  {% if item.ultima_carga_id %}<div><dt>Última carga</dt><dd><a href="{% url 'cargas:detalle' item.ultima_carga_id %}">Consultar carga de origen</a></dd></div>{% endif %}
 </dl>
 <div class="table-scroll" role="region" aria-label="Factores guardados" tabindex="0"><table><caption>Factores de la calificación</caption><thead><tr><th scope="col">Factor</th><th scope="col">Concepto provisional</th><th scope="col">Monto ingresado</th><th scope="col">Factor guardado</th></tr></thead><tbody>
 {% for fila in factores %}<tr><th scope="row">F{{ fila.numero }}</th><td>{{ fila.concepto }}</td><td class="number">{{ fila.factor.monto|default_if_none:'—'|unlocalize }}</td><td class="number">{% if fila.factor %}{{ fila.factor.valor|factor8 }}{% else %}Pendiente{% endif %}</td></tr>{% endfor %}

@@ -159,7 +159,7 @@ def confirmar_carga(request, carga_id):
                         log = _log_de_fila(request, carga.pk, fila["fila"])
                     except DatabaseError as error:
                         raise InformeNoDisponible() from error
-                    resultado = _resultado_log(log) if log else _rechazo("Oracle no confirmó esta fila; su cambio y auditoría fueron revertidos.")
+                    resultado = _resultado_log(log) if log else _rechazo("No se confirmó esta fila; su cambio y auditoría fueron revertidos.")
                 try:
                     repo.registrar_resultado(request, carga.pk, fila["fila"], resultado)
                 except (PyMongoError, ValidationError) as error:

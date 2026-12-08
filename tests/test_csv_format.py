@@ -69,7 +69,7 @@ class CsvFormatTests(SimpleTestCase):
     def test_strict_date_boolean_society_sequence_and_numbers(self):
         for cambios in ({"fecha_pago": "2026-12-08"}, {"fecha_pago": "31-02-2026"}, {"tipo_sociedad": "B"},
                         {"secuencia": "1.0"}, {"secuencia": "10000000000"}, {"secuencia": "-1"},
-                        {"acogido_isfut": "false"}, {"f8": "0,6"}, {"f8": "6e-1"}):
+                        {"acogido_isfut": "false"}, {"ejercicio": "02026"}, {"f8": "0,6"}, {"f8": "6e-1"}):
             with self.subTest(cambios=cambios):
                 row = leer_csv(archivo_csv(fila_csv(**cambios)), "FACTORES")["filas"][0]
                 self.assertEqual(row["validacion"], "RECHAZADA")

@@ -40,7 +40,11 @@ class Carga(models.Model):
 
     @property
     def pendientes(self):
-        return self.total_leidas - self.total_creadas - self.total_actualizadas - self.total_rechazadas
+        return self.total_leidas - self.total_creadas - self.total_actualizadas - self.total_rechazadas - self.canceladas
+
+    @property
+    def canceladas(self):
+        return self.total_validas if self.estado == self.Estado.CANCELADA else 0
 
     class Meta:
         db_table = "CARGA"

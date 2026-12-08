@@ -4,7 +4,7 @@
 {% block main_class %}wide{% endblock %}
 {% block content %}
 <h1>Calificaciones de mi corredor</h1>
-<p>Ingresos manuales guardados en este corredor. Origen: Corredor · Estado: Vigente.</p>
+<p>Calificaciones guardadas en este corredor por ingreso manual o archivo. Origen: Corredor · Estado: Vigente.</p>
 {% if puede_ingresar %}<p><a class="button" href="{% url 'calificaciones:nuevo' %}">Nueva calificación</a></p>{% endif %}
 <form method="get"><div class="grid">{% for field in form %}{% include 'calificaciones/_field.html' %}{% endfor %}</div><div class="actions"><button type="submit">Buscar</button><a href="{% url 'calificaciones:listado' %}">Limpiar filtros</a></div></form>
 {% if pagina.object_list %}

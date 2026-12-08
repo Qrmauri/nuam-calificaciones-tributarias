@@ -50,6 +50,7 @@
     .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; }
     .summary dd { overflow-wrap: anywhere; }
     pre { overflow: auto; background: #f3f5f7; padding: 1rem; }
+    code, h1 { overflow-wrap: anywhere; }
     .skip { position: absolute; left: -10000px; }
     .skip:focus { left: 1rem; top: 1rem; background: white; padding: .75rem; z-index: 10; }
     @media (max-width: 65rem) { .grid, .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } main.wide { margin: 1rem; } }
@@ -64,6 +65,7 @@
   <nav aria-label="Principal">
     <a href="{% url 'cuentas:cuenta' %}">Mi cuenta</a>
     {% if request.user.rol != 'ADMIN' %}<a href="{% url 'calificaciones:listado' %}">Calificaciones</a>{% endif %}
+    {% if request.user.rol != 'ADMIN' %}<a href="{% url 'cargas:listado' %}">Cargas CSV</a>{% endif %}
     {% if request.user.rol == 'OPERADOR' %}<a href="{% url 'calificaciones:nuevo' %}">Ingreso manual</a>{% endif %}
     {% if request.user.rol != 'OPERADOR' %}<a href="{% url 'auditoria:listado' %}">Auditoría</a>{% endif %}
   </nav>

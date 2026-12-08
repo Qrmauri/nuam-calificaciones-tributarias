@@ -18,7 +18,7 @@ from cuentas.models import Corredor, Usuario
 from tests.test_csv_format import archivo_csv, fila_csv
 
 
-class OracleMongoCargasTests(TestCase):
+class CargasFixtureMixin:
     def setUp(self):
         self.a = Corredor.objects.create(nombre="A ficticio cargas")
         self.b = Corredor.objects.create(nombre="B ficticio cargas")
@@ -42,6 +42,8 @@ class OracleMongoCargasTests(TestCase):
         with MongoValidationReportRepository() as repo:
             repo._database["informes_validacion"].delete_many({"carga_id": {"$in": ids}})
 
+
+class OracleMongoCargasTests(CargasFixtureMixin, TestCase):
     def test_preview_reports_all_rows_without_writing_definitive_data_and_cancel(self):
         carga = self.preparar(fila_csv(), fila_csv(f8="ABC"), fila_csv())
         self.assertEqual((carga.total_leidas, carga.total_validas, carga.total_rechazadas), (3, 1, 2))
@@ -52,6 +54,7 @@ class OracleMongoCargasTests(TestCase):
             self.assertEqual(len(repo.obtener(self.request, carga.pk)["validacion"]["filas"]), 3)
         carga = cancelar_carga(self.request, carga.pk)
         self.assertEqual(carga.estado, "CANCELADA")
+        self.assertEqual((carga.canceladas, carga.pendientes), (1, 0))
         with self.assertRaises(ValidationError):
             confirmar_carga(self.request, carga.pk)
         self.assertFalse(Calificacion.objects.exists())

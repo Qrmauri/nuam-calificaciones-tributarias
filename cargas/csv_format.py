@@ -29,6 +29,8 @@ def encabezados(tipo):
 def validar_fila(datos, tipo):
     """Reutiliza las validaciones manuales, sumando los campos propios del CSV."""
     errores = []
+    if re.fullmatch(r"[0-9]{4}", datos.get("ejercicio", "")) is None:
+        errores.append({"campo": "ejercicio", "motivo": "El ejercicio debe tener cuatro dígitos."})
     for campo in ENTEROS:
         value = datos.get(campo, "")
         if campo == "numero_dividendo" and value == "":
