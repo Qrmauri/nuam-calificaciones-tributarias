@@ -1,6 +1,6 @@
 # Mantenedor de Calificaciones Tributarias — nuam
 
-Proyecto de **fases 1 a 4** para Proyecto Integrado, Analista Programador, INACAP.
+Proyecto de **fases 1 a 5** para Proyecto Integrado, Analista Programador, INACAP.
 Referencia funcional: [prototipo del grupo](https://giant-weta-skjd52.my.canva.site/).
 
 **Oracle local ya integrado:** seguir [ORACLE_LOCAL.md](ORACLE_LOCAL.md) para levantar
@@ -22,7 +22,10 @@ La fase 4 incorpora ingreso manual por montos o factores, previsualización,
 confirmación, consulta del corredor y auditoría local/global. La calificación,
 sus 26 factores habilitados y su log se guardan en una misma transacción Oracle.
 Ver [FASE_4.md](FASE_4.md) para probar, estudiar y revisar los pendientes.
-CSV, modificaciones, anulaciones y sincronización con Bolsa todavía no se implementan.
+La fase 5 incorpora CSV de montos y factores, informes en MongoDB, creación y
+actualización por llave con MERGE y una transacción Oracle independiente por fila.
+Ver [FASE_5.md](FASE_5.md) para plantillas, permisos, reanudación y evidencia.
+Modificación manual, anulación y sincronización con Bolsa todavía no se implementan.
 Las reglas tributarias siguen siendo provisionales, pendientes de validar con nuam.
 
 ## Arquitectura y decisiones
@@ -30,8 +33,8 @@ Las reglas tributarias siguen siendo provisionales, pendientes de validar con nu
 | Parte | Responsabilidad |
 | --- | --- |
 | Django | Monolito con apps `calificaciones`, `calculo`, `cargas`, `auditoria`, `cuentas`, `catalogo`. |
-| Oracle | Única base del ORM; fuente de verdad de usuarios, sesiones, calificaciones, factores y auditoría. CARGA queda para la fase CSV. |
-| MongoDB | Conexión preparada para informes de validación; almacenamiento y consultas de informes todavía pendientes. |
+| Oracle | Única base del ORM; fuente de verdad de usuarios, sesiones, calificaciones, factores, CARGA con totales/hash y auditoría. |
+| MongoDB | Informes CSV con filas válidas/rechazadas, errores y resultados recuperables, limitados por corredor. |
 | Compose | Ejecuta Django y MongoDB; publica solo la aplicación en `127.0.0.1:8000`. |
 
 La configuración base permite conectar una instancia Oracle externa. El perfil
@@ -45,7 +48,7 @@ El driver Oracle funciona en modo Thin, sin instalar Oracle Instant Client.
 
 Las versiones directas están en `requirements.in`; `requirements.txt` fija también
 las dependencias transitivas. Las imágenes de Python y MongoDB incluyen versión y digest.
-La imagen de aplicación se construye localmente como `nuam-web:0.4.0`.
+La imagen de aplicación se construye localmente como `nuam-web:0.5.0`.
 
 ## Requisitos
 
@@ -94,7 +97,7 @@ docker compose exec web python manage.py check_connections --database mongo
 docker compose exec web python manage.py check_connections --database oracle
 ```
 
-La ruta de salud devuelve `{"status":"ok","phase":4}`. **Solo comprueba Django**:
+La ruta de salud devuelve `{"status":"ok","phase":5}`. **Solo comprueba Django**:
 no representa que Oracle esté disponible ni que las funciones tributarias estén aprobadas.
 El arranque permite comprobar Django y MongoDB aunque todavía no se haya configurado
 Oracle. `check_connections` informará `not_configured` para Oracle en ese caso.
@@ -131,8 +134,8 @@ python -m venv .venv
 
 Las pruebas de `tests` son `SimpleTestCase`: no crean bases ni ejecutan SQL real.
 Verifican la salud, configuración, conexiones simuladas, secretos, sesiones simuladas,
-roles, alcance de corredor y validación del ingreso manual. Los 25 casos de
-`oracle_tests` requieren un esquema temporal Oracle y permisos específicos;
+roles, alcance de corredor, ingreso manual, lector CSV y filtros del repositorio Mongo.
+Los 51 casos de `oracle_tests` requieren un esquema temporal Oracle y MongoDB real;
 seguir `scripts/oracle_local.ps1 -Action test` y [ORACLE_LOCAL.md](ORACLE_LOCAL.md).
 La suite incluye además 27 casos de cálculo decimal y validación de factores.
 Las conexiones simuladas **no sustituyen** las comprobaciones reales anteriores.
@@ -195,16 +198,17 @@ monitoreo, despliegue remoto y endurecimiento de producción se definen en otra 
 ## Reglas que deben respetar las siguientes fases
 
 - El corredor se obtiene siempre de la sesión autenticada, nunca de parámetros enviados.
-- Los roles implementados son OPERADOR, REVISION y ADMIN; falta resolver permisos de actualización CSV.
+- Los roles son OPERADOR, REVISION y ADMIN. OPERADOR puede crear/actualizar por CSV
+  registros de su corredor; la confirmación/cancelación de una carga queda ligada a su autor.
 - Calificación y LogOperacion se confirman en una misma transacción Oracle; si falla
   la auditoría, se revierte también la modificación. El log es de solo inserción.
 - Cada fila confirmada de una carga tendrá su propia transacción Oracle.
-- Oracle conserva CARGA, totales y hash; MongoDB reemplazará el detalle diseñado como
-  CARGA_FILA/CARGA_ERROR. No habrá una transacción compartida entre ambas bases.
-- Los informes requerirán filtro obligatorio por corredor, tratamiento de fallos de
-  MongoDB, límites de tamaño y conversión decimal sin usar `float`.
+- Oracle conserva CARGA, totales y hash; MongoDB guarda el detalle diseñado como
+  CARGA_FILA/CARGA_ERROR. No existe una transacción compartida entre ambas bases.
+- Los informes usan filtro obligatorio por corredor, manejo de fallos de MongoDB,
+  límites de tamaño y decimales como texto, sin `float`.
 - Las reglas de redondeo, factores obligatorios, reintentos y estados deben validarse
-  antes de programar cargas. Esta fase no decide esas reglas.
+  con nuam; fase 5 usa las propuestas de desarrollo autorizadas y documentadas.
 
 ## Glosario breve
 

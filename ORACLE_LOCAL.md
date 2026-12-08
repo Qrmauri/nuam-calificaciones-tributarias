@@ -81,13 +81,18 @@ solo para crearlo y eliminarlo. Django se conecta después al usuario temporal d
 las pruebas. No se elevan los permisos del esquema NUAM_APP de la aplicación.
 No ejecutar este runner contra una base compartida o productiva.
 
+Desde fase 5, el runner usa también el usuario de aplicación de MongoDB para
+probar informes reales. Crea documentos ficticios con UUID propios en la base
+MongoDB local y elimina solo esos documentos al terminar cada prueba; no vacía
+colecciones ni usa las credenciales administrativas de MongoDB.
+
 Para las pruebas sin base de datos, con el perfil local activo:
 
 ```text
 docker compose --env-file .env --env-file .env.oracle.local -f compose.yaml -f compose.oracle.yaml --profile oracle-local exec web python manage.py test tests --settings=tests.settings
 ```
 
-## Verificaciones realizadas
+## Verificación inicial de cuentas — 2026-12-07
 
 - Conexión Oracle y MongoDB reales: `ok`.
 - Migraciones de contenttypes, auth, cuentas y sesiones aplicadas a NUAM_APP.
@@ -99,8 +104,10 @@ docker compose --env-file .env --env-file .env.oracle.local -f compose.yaml -f c
 - Tras reiniciar únicamente Oracle, las cinco cuentas conservan sus contraseñas y
   vuelven a superar la comprobación HTTP de acceso y aislamiento.
 
-El resultado prueba las cuentas y sesiones de estas fases; calificaciones, cargas,
-informes persistidos MongoDB y LogOperacion todavía no están implementados.
+Ese resultado corresponde a la integración inicial de cuentas y sesiones.
+Las fases 4 y 5 añadieron calificaciones, auditoría, cargas e informes MongoDB.
+La evidencia vigente está en [FASE_5.md](FASE_5.md): 97 pruebas sin SQL y
+51 pruebas de integración con Oracle/MongoDB, incluidas transacciones y concurrencia.
 
 ## Persistencia y parada
 

@@ -18,6 +18,10 @@ La fase 4 está en `feature/ingreso-consulta-calificaciones`, sobre
 Comparar su revisión contra esa rama y seguir [FASE_4.md](FASE_4.md).
 Las revisiones siguen separadas, sin fusionar automáticamente a `main`.
 
+La fase 5 está en `feature/cargas-csv-mongodb`, sobre
+`feature/ingreso-consulta-calificaciones`. Agrega CSV de montos/factores, informes
+MongoDB y MERGE con auditoría por fila en Oracle. Ver [FASE_5.md](FASE_5.md).
+
 ## Compartir con los integrantes
 
 En GitHub, abrir el repositorio y entrar a **Settings → Collaborators → Add people**.
@@ -30,8 +34,9 @@ No se invita automáticamente a personas sin que el propietario indique sus cuen
 
 1. Aceptar la invitación y clonar la URL HTTPS que muestra GitHub en **Code**.
 2. Ejecutar `python scripts/init_env.py` desde la carpeta del proyecto.
-3. Configurar la conexión Oracle de desarrollo localmente en `.env`.
-4. Seguir los comandos del README y de FASE_2.md.
+3. Seguir ORACLE_LOCAL.md para generar secretos propios y preparar Oracle Free local,
+   o configurar una instancia externa autorizada.
+4. Revisar FASE_5.md para actualizar las migraciones y ejecutar las pruebas.
 
 Cada integrante genera sus secretos locales. No enviar `.env`, contraseñas, wallets de
 Oracle, certificados privados ni datos tributarios reales al repositorio o al chat.
@@ -40,7 +45,7 @@ Para revisar el avance más reciente después de clonar:
 
 ```powershell
 git fetch origin
-git switch --track origin/feature/ingreso-consulta-calificaciones
+git switch --track origin/feature/cargas-csv-mongodb
 ```
 
 ## Flujo de cambios
