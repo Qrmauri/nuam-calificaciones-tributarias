@@ -64,11 +64,13 @@
   {% if request.user.is_authenticated %}
   <nav aria-label="Principal">
     <a href="{% url 'cuentas:cuenta' %}">Mi cuenta</a>
-    {% if request.user.rol != 'ADMIN' %}<a href="{% url 'calificaciones:listado' %}">Calificaciones</a>{% endif %}
-    {% if request.user.rol != 'ADMIN' %}<a href="{% url 'cargas:listado' %}">Cargas CSV</a>{% endif %}
-    {% if request.user.rol == 'OPERADOR' %}<a href="{% url 'calificaciones:nuevo' %}">Ingreso manual</a>{% endif %}
+    <a href="{% url 'calificaciones:listado' %}">Calificaciones</a>
+    <a href="{% url 'cargas:listado' %}">Cargas CSV</a>
+    {% if request.user.rol == 'OPERADOR' or request.user.rol == 'ADMIN' %}<a href="{% url 'calificaciones:nuevo' %}">Ingreso manual</a>{% endif %}
+    {% if admin_contexto %}<a href="{% url 'cuentas:administracion' %}">Administración</a>{% endif %}
     {% if request.user.rol != 'OPERADOR' %}<a href="{% url 'auditoria:listado' %}">Auditoría</a>{% endif %}
   </nav>
+  {% if admin_contexto %}<aside class="notice" aria-label="Contexto del administrador">{% if corredor_admin %}<strong>Corredor activo: {{ corredor_admin.nombre }} (#{{ corredor_admin.pk }})</strong>{% else %}<strong>Administración global</strong> · Selecciona un corredor para operar.{% endif %} · <a href="{% url 'cuentas:seleccionar-corredor' %}">Cambiar corredor</a></aside>{% endif %}
   {% endif %}
   <main id="contenido" class="{% block main_class %}{% endblock %}">
     {% if messages %}<ul class="messages" role="status">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}

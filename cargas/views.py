@@ -24,6 +24,7 @@ from cargas.repositories.mongo import MongoValidationReportRepository
 from cargas.validation import InformeNoDisponible, cancelar_carga, informe_validado, preparar_carga
 from catalogo.factores import CATALOGO
 from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
+from cuentas.decorators import requiere_corredor
 
 
 def _informe(request, carga):
@@ -58,6 +59,7 @@ def _filas(request, carga, doc):
 @login_required
 @require_GET
 @never_cache
+@requiere_corredor("cargas:listado")
 def listado(request):
     contexto = contexto_de_sesion(request)
     contexto.exigir(Accion.CONSULTAR)
@@ -69,6 +71,7 @@ def listado(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 @never_cache
+@requiere_corredor("cargas:nueva")
 def nueva(request):
     contexto_de_sesion(request).exigir(Accion.CARGAR)
     form = SubirCsvForm(request.POST or None, request.FILES or None)
@@ -105,6 +108,7 @@ def descargar_plantilla(request, tipo):
 @login_required
 @require_GET
 @never_cache
+@requiere_corredor("cargas:listado")
 def detalle(request, carga_id):
     carga = carga_de_sesion(request, carga_id)
     contexto = contexto_de_sesion(request)
@@ -113,7 +117,7 @@ def detalle(request, carga_id):
         filas = _filas(request, carga, _informe(request, carga))
     except ValidationError as issue:
         error = issue.messages[0]
-    propietario = contexto.permite(Accion.CARGAR) and carga.usuario_id == contexto.usuario_id
+    propietario = contexto.permite(Accion.CARGAR) and (carga.usuario_id == contexto.usuario_id or contexto.rol == "ADMIN")
     procesando = carga.estado == "PROCESANDO" and carga.bloqueo_hasta and carga.bloqueo_hasta > timezone.now()
     return render(request, "cargas/detalle.html", {
         "carga": carga, "pagina": Paginator(filas, 25).get_page(request.GET.get("page")), "error_informe": error,
@@ -126,6 +130,7 @@ def detalle(request, carga_id):
 @login_required
 @require_GET
 @never_cache
+@requiere_corredor("cargas:listado")
 def fila_detalle(request, carga_id, numero):
     carga = carga_de_sesion(request, carga_id)
     try:
@@ -174,6 +179,7 @@ def cancelar(request, carga_id):
 @login_required
 @require_GET
 @never_cache
+@requiere_corredor("cargas:listado")
 def rechazos(request, carga_id):
     carga = carga_de_sesion(request, carga_id)
     try:

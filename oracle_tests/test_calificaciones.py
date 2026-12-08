@@ -176,7 +176,7 @@ class OracleCalificacionesTests(TestCase):
         self.assertNotContains(response, "SOLO-B")
         self.assertEqual(self.client.get(reverse("auditoria:detalle", args=[foreign_log.pk])).status_code, 404)
         self.sesion("auditor")
-        self.assertEqual(self.client.get(reverse("calificaciones:listado")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("calificaciones:listado")).status_code, 302)
         response = self.client.get(reverse("auditoria:listado"))
         self.assertContains(response, "SOLO-A")
         self.assertContains(response, "SOLO-B")

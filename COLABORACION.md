@@ -22,6 +22,10 @@ La fase 5 está en `feature/cargas-csv-mongodb`, sobre
 `feature/ingreso-consulta-calificaciones`. Agrega CSV de montos/factores, informes
 MongoDB y MERGE con auditoría por fila en Oracle. Ver [FASE_5.md](FASE_5.md).
 
+La ampliación de ADMIN está en `feature/administrador-completo`, sobre
+`feature/cargas-csv-mongodb`: gestión de usuarios/corredores y operación tributaria
+por contexto explícito de sesión. Consultar [ADMINISTRACION.md](ADMINISTRACION.md).
+
 ## Compartir con los integrantes
 
 En GitHub, abrir el repositorio y entrar a **Settings → Collaborators → Add people**.
@@ -36,7 +40,7 @@ No se invita automáticamente a personas sin que el propietario indique sus cuen
 2. Ejecutar `python scripts/init_env.py` desde la carpeta del proyecto.
 3. Seguir ORACLE_LOCAL.md para generar secretos propios y preparar Oracle Free local,
    o configurar una instancia externa autorizada.
-4. Revisar FASE_5.md para actualizar las migraciones y ejecutar las pruebas.
+4. Revisar ADMINISTRACION.md para actualizar las migraciones y ejecutar las pruebas.
 
 Cada integrante genera sus secretos locales. No enviar `.env`, contraseñas, wallets de
 Oracle, certificados privados ni datos tributarios reales al repositorio o al chat.
@@ -45,7 +49,7 @@ Para revisar el avance más reciente después de clonar:
 
 ```powershell
 git fetch origin
-git switch --track origin/feature/cargas-csv-mongodb
+git switch --track origin/feature/administrador-completo
 ```
 
 ## Flujo de cambios

@@ -1,5 +1,9 @@
 # Fase 5: cargas CSV e informes MongoDB
 
+Actualización posterior de permisos: [ADMINISTRACION.md](ADMINISTRACION.md) describe
+la ampliación autorizada de ADMIN. Las referencias de esta guía a ADMIN limitado a
+auditoría documentan la entrega inicial de fase 5 y quedan reemplazadas por esa matriz.
+
 ## Alcance autorizado — 2026-12-08
 
 CSV de montos y factores; UTF-8 (BOM opcional), separador `;`, punto decimal,
@@ -184,7 +188,7 @@ el fallo de MongoDB se inyectó en código usando ambas bases reales para los de
 ## Pendientes
 
 Validación de nuam del formato, homologación y redondeo; F34–F37; modificación manual,
-anulación e integración con Bolsa; ampliación de ADMIN por decisión del grupo; políticas
+anulación e integración con Bolsa; políticas
 de retención, respaldos/restauración, trabajo asíncrono para cargas mayores, HTTPS y
 separación de propietario/migrador/usuario de aplicación en producción.
 

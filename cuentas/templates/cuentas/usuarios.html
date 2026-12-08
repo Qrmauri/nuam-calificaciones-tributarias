@@ -1,0 +1,8 @@
+{% extends "cuentas/base.html" %}
+{% block title %}Usuarios{% endblock %}{% block main_class %}wide{% endblock %}
+{% block content %}<p><a href="{% url 'cuentas:administracion' %}">Volver a administración</a></p><h1>Usuarios</h1>
+<a class="button" href="{% url 'cuentas:usuario-nuevo' %}">Crear usuario</a>
+<p>Los cambios de rol, corredor o estado invalidan las sesiones anteriores de la cuenta.</p>
+<div class="table-scroll" role="region" aria-label="Usuarios del sistema" tabindex="0"><table><caption>Cuentas y acceso</caption><thead><tr><th scope="col">Usuario</th><th scope="col">Rol</th><th scope="col">Corredor asignado</th><th scope="col">Estado</th><th scope="col">Gestión</th></tr></thead><tbody>
+{% for item in pagina %}<tr><th scope="row">{{ item.username }}</th><td>{{ item.get_rol_display }}</td><td>{{ item.corredor.nombre|default:'Global' }}</td><td>{{ item.is_active|yesno:'Activa,Inactiva' }}</td><td><a href="{% url 'cuentas:usuario-editar' item.pk %}">Editar {{ item.username }}</a><br><a href="{% url 'cuentas:usuario-clave' item.pk %}">Restablecer contraseña de {{ item.username }}</a></td></tr>{% endfor %}
+</tbody></table></div>{% include "cuentas/paginacion.html" %}{% endblock %}

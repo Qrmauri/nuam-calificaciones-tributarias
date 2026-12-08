@@ -30,7 +30,7 @@ services:
       retries: 36
 
   oracle-tests:
-    image: nuam-web:0.5.0
+    image: nuam-web:0.5.1
     build: .
     profiles: [oracle-tests]
     command: [python, manage.py, test, oracle_tests, --settings=tests.oracle_settings, --noinput, -v, "1"]

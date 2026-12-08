@@ -64,12 +64,12 @@ class OracleMongoCargasHttpTests(CargasFixtureMixin, TestCase):
         self.login(self.revision)
         self.assertEqual(self.client.get(reverse("cargas:nueva")).status_code, 403)
 
-    def test_admin_can_audit_csv_changes_but_has_no_load_screen(self):
+    def test_admin_can_audit_globally_and_load_screen_requires_session_selection(self):
         carga = confirmar_carga(self.request, self.preparar().pk)
         change = confirmar_carga(self.request, self.preparar(fila_csv(f8="0.5", f9="0.5")).pk)
         admin = Usuario.objects.create_user(username="csv_admin", rol="ADMIN")
         self.login(admin)
-        self.assertEqual(self.client.get(reverse("cargas:listado")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("cargas:listado")).status_code, 302)
         log = LogOperacion.objects.get(carga=change)
         response = self.client.get(reverse("auditoria:detalle", args=[log.pk]))
         self.assertContains(response, "Actualización por archivo")

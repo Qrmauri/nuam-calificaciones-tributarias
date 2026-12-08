@@ -1,0 +1,12 @@
+{% extends "cuentas/base.html" %}
+{% block title %}Administración del sistema{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1>Administración del sistema</h1>
+<p>Gestiona el acceso del equipo, los corredores y las operaciones tributarias.</p>
+<dl class="summary"><div><dt>Usuarios</dt><dd>{{ usuarios }}</dd></div><div><dt>Cuentas activas</dt><dd>{{ activos }}</dd></div><div><dt>Corredores</dt><dd>{{ corredores }}</dd></div></dl>
+<div class="actions"><a class="button" href="{% url 'cuentas:usuarios' %}">Gestionar usuarios</a><a class="button" href="{% url 'cuentas:corredores' %}">Gestionar corredores</a><a class="button secondary" href="{% url 'auditoria:listado' %}">Consultar auditoría global</a></div>
+<h2>Operación tributaria</h2><p>Selecciona un corredor para consultar calificaciones, hacer ingresos manuales o validar y confirmar cargas CSV. La auditoría global siempre abarca el sistema completo.</p>
+<div class="actions"><a class="button" href="{% url 'cuentas:seleccionar-corredor' %}">Seleccionar corredor</a><a href="{% url 'calificaciones:listado' %}">Calificaciones</a><a href="{% url 'calificaciones:nuevo' %}">Ingreso manual</a><a href="{% url 'cargas:listado' %}">Cargas CSV</a></div>
+<p class="muted">Los registros de auditoría son inmutables. Para retirar el acceso de una persona, desactiva su cuenta y conserva su historial.</p>
+{% endblock %}

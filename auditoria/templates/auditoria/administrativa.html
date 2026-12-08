@@ -1,0 +1,10 @@
+{% extends "cuentas/base.html" %}
+{% block title %}Operación administrativa{% endblock %}{% block main_class %}wide{% endblock %}
+{% block content %}<p><a href="{% url 'auditoria:listado' %}">Volver a auditoría</a></p>
+<h1>{{ item.get_operacion_display }}</h1>
+<p>{{ item.fecha|date:'Y-m-d H:i:s' }} · Realizada por {{ item.usuario.username }}</p>
+<p>{{ item.get_entidad_display }}: {{ objetivo }} · Referencia #{{ item.objetivo_id }}</p>
+<p>Registro de solo consulta. Se conservan los cambios administrativos y su responsable.</p>
+<div class="table-scroll" role="region" aria-label="Cambio administrativo auditado" tabindex="0"><table><caption>Cambios registrados</caption><thead><tr><th scope="col">Campo</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead><tbody>
+{% for cambio in cambios %}<tr><th scope="row">{{ cambio.campo }}</th><td>{{ cambio.antes|default_if_none:'—' }}</td><td>{{ cambio.despues|default_if_none:'—' }}</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

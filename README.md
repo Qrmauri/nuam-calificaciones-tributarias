@@ -25,6 +25,9 @@ Ver [FASE_4.md](FASE_4.md) para probar, estudiar y revisar los pendientes.
 La fase 5 incorpora CSV de montos y factores, informes en MongoDB, creación y
 actualización por llave con MERGE y una transacción Oracle independiente por fila.
 Ver [FASE_5.md](FASE_5.md) para plantillas, permisos, reanudación y evidencia.
+ADMIN ahora permite gestionar usuarios/corredores, consultar auditoría global y
+operar calificaciones/CSV dentro de un corredor seleccionado explícitamente en sesión.
+Ver [ADMINISTRACION.md](ADMINISTRACION.md) para la matriz vigente y cómo actualizar.
 Modificación manual, anulación y sincronización con Bolsa todavía no se implementan.
 Las reglas tributarias siguen siendo provisionales, pendientes de validar con nuam.
 
@@ -48,7 +51,7 @@ El driver Oracle funciona en modo Thin, sin instalar Oracle Instant Client.
 
 Las versiones directas están en `requirements.in`; `requirements.txt` fija también
 las dependencias transitivas. Las imágenes de Python y MongoDB incluyen versión y digest.
-La imagen de aplicación se construye localmente como `nuam-web:0.5.0`.
+La imagen de aplicación se construye localmente como `nuam-web:0.5.1`.
 
 ## Requisitos
 
@@ -135,7 +138,7 @@ python -m venv .venv
 Las pruebas de `tests` son `SimpleTestCase`: no crean bases ni ejecutan SQL real.
 Verifican la salud, configuración, conexiones simuladas, secretos, sesiones simuladas,
 roles, alcance de corredor, ingreso manual, lector CSV y filtros del repositorio Mongo.
-Los 51 casos de `oracle_tests` requieren un esquema temporal Oracle y MongoDB real;
+Los casos de `oracle_tests` requieren un esquema temporal Oracle y MongoDB real;
 seguir `scripts/oracle_local.ps1 -Action test` y [ORACLE_LOCAL.md](ORACLE_LOCAL.md).
 La suite incluye además 27 casos de cálculo decimal y validación de factores.
 Las conexiones simuladas **no sustituyen** las comprobaciones reales anteriores.
@@ -200,6 +203,7 @@ monitoreo, despliegue remoto y endurecimiento de producción se definen en otra 
 - El corredor se obtiene siempre de la sesión autenticada, nunca de parámetros enviados.
 - Los roles son OPERADOR, REVISION y ADMIN. OPERADOR puede crear/actualizar por CSV
   registros de su corredor; la confirmación/cancelación de una carga queda ligada a su autor.
+  ADMIN puede gestionar cargas de cualquier autor dentro del corredor seleccionado en sesión.
 - Calificación y LogOperacion se confirman en una misma transacción Oracle; si falla
   la auditoría, se revierte también la modificación. El log es de solo inserción.
 - Cada fila confirmada de una carga tendrá su propia transacción Oracle.

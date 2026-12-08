@@ -14,6 +14,7 @@ from calificaciones.models import Calificacion
 from calificaciones.services import confirmar_ingreso, leer_previa, preparar_ingreso
 from catalogo.factores import CATALOGO, PENDIENTES
 from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
+from cuentas.decorators import requiere_corredor
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ def filas_factores(calificacion):
 @login_required
 @require_GET
 @never_cache
+@requiere_corredor("calificaciones:listado")
 def listado(request):
     contexto = contexto_de_sesion(request)
     contexto.exigir(Accion.CONSULTAR)
@@ -52,6 +54,7 @@ def listado(request):
 @login_required
 @require_GET
 @never_cache
+@requiere_corredor("calificaciones:listado")
 def detalle(request, pk):
     contexto_de_sesion(request).exigir(Accion.CONSULTAR)
     item = get_object_or_404(filtrar_por_corredor(Calificacion.objects.prefetch_related("factores"), request), pk=pk)
@@ -61,6 +64,7 @@ def detalle(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 @never_cache
+@requiere_corredor("calificaciones:nuevo")
 def nuevo(request):
     contexto_de_sesion(request).exigir(Accion.INGRESAR)
     modo = "FACTORES" if request.GET.get("modo") == "FACTORES" else "MONTOS"

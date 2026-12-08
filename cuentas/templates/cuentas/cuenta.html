@@ -5,9 +5,10 @@
 <dl>
   <dt>Usuario</dt><dd>{{ request.user.username }}</dd>
   <dt>Rol</dt><dd>{{ request.user.get_rol_display }}</dd>
-  <dt>Corredor</dt><dd>{% if corredor %}{{ corredor.nombre }}{% else %}Auditoría global{% endif %}</dd>
+  <dt>Corredor de operación</dt><dd>{% if corredor %}{{ corredor.nombre }}{% else %}Administración global{% endif %}</dd>
 </dl>
 <h2>Alcance del rol</h2>
+{% if admin_contexto %}<p><a class="button" href="{% url 'cuentas:administracion' %}">Abrir administración</a></p>{% endif %}
 <ul>{% for accion in acciones %}<li>{{ accion }}</li>{% endfor %}</ul>
 {% if corredor %}<p><a href="{% url 'cuentas:mi-corredor' %}">Consultar mi corredor</a></p>{% endif %}
 <form method="post" action="{% url 'cuentas:salir' %}">
