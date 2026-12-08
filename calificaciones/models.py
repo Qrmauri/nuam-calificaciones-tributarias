@@ -21,6 +21,10 @@ class Calificacion(models.Model):
     acogido_isfut = models.BooleanField(default=False)
     factor_actualizacion = models.DecimalField(max_digits=18, decimal_places=8, default=0)
     metodo_ingreso = models.CharField(max_length=8, choices=Metodo.choices)
+    canal_ingreso = models.CharField(max_length=7, choices=(("MANUAL", "Manual"), ("ARCHIVO", "Archivo")), default="MANUAL")
+    tipo_sociedad = models.CharField(max_length=1, choices=(("A", "A"), ("C", "C")), blank=True, null=True)
+    version = models.PositiveIntegerField(default=1)
+    ultima_carga = models.ForeignKey("cargas.Carga", on_delete=models.PROTECT, null=True)
     base_calculo = models.DecimalField(max_digits=18, decimal_places=2, null=True)
     suma_f8_f19 = models.DecimalField(max_digits=9, decimal_places=8)
     version_reglas = models.CharField(max_length=32)
@@ -36,12 +40,16 @@ class Calificacion(models.Model):
             ),
             models.CheckConstraint(condition=models.Q(ejercicio__gte=1000, ejercicio__lte=9999), name="calif_ejercicio_ck"),
             models.CheckConstraint(condition=models.Q(mercado__in=["ACC", "CFI", "FMU"]), name="calif_mercado_ck"),
-            models.CheckConstraint(condition=models.Q(secuencia__gt=10000, secuencia__lte=9999999999), name="calif_secuencia_ck"),
+            models.CheckConstraint(
+                condition=(models.Q(canal_ingreso="MANUAL", secuencia__gt=10000, secuencia__lte=9999999999)
+                           | models.Q(canal_ingreso="ARCHIVO", secuencia__lte=9999999999)), name="calif_secuencia_ck"),
+            models.CheckConstraint(condition=models.Q(tipo_sociedad__isnull=True) | models.Q(tipo_sociedad__in=["A", "C"]), name="calif_sociedad_ck"),
+            models.CheckConstraint(condition=models.Q(version__gte=1, version__lte=999999), name="calif_version_ck"),
             models.CheckConstraint(condition=models.Q(valor_historico__lte=9999999999, numero_dividendo__lte=9999999999), name="calif_enteros_ck"),
             models.CheckConstraint(condition=models.Q(factor_actualizacion__gte=0), name="calif_actualizacion_ck"),
             models.CheckConstraint(condition=models.Q(suma_f8_f19__gte=0, suma_f8_f19__lte=1), name="calif_suma_ck"),
             models.CheckConstraint(
-                condition=(models.Q(metodo_ingreso="MONTOS", base_calculo__gt=0)
+                condition=(models.Q(metodo_ingreso="MONTOS", base_calculo__isnull=False, base_calculo__gt=0)
                            | models.Q(metodo_ingreso="FACTORES", base_calculo__isnull=True)),
                 name="calif_metodo_base_ck",
             ),

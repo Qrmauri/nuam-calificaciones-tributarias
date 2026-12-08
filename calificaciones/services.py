@@ -8,6 +8,7 @@ from django.db import connections, transaction
 from auditoria.services import AuditoriaService
 from calificaciones.forms import IngresoManualForm
 from calificaciones.models import Calificacion, FactorCalificacion
+from calificaciones.snapshots import snapshot_calificacion
 from catalogo.factores import ACTIVOS, VERSION_REGLAS
 from cuentas.access import Accion, contexto_de_sesion
 from cuentas.models import Usuario
@@ -77,15 +78,6 @@ def confirmar_ingreso(request, token):
                                monto=data[f"f{numero}"] if data["modo"] == "MONTOS" else None)
             for numero in ACTIVOS
         ])
-        snapshot = {
-            "id": calificacion.pk, "corredor_id": contexto.corredor_id,
-            "secuencia": secuencia, "origen": "CORREDOR", "estado": "VIGENTE",
-            "metodo": data["modo"], "version_reglas": VERSION_REGLAS,
-            "campos": {name: value if isinstance(value, (bool, int)) else str(value) for name, value in campos.items()},
-            "base_calculo": str(resultado.base_calculo) if resultado.base_calculo is not None else None,
-            "suma_f8_f19": str(resultado.suma_f8_f19),
-            "factores": {str(n): str(resultado.factores[n]) for n in ACTIVOS},
-            "montos": {str(n): str(data[f"f{n}"]) for n in ACTIVOS} if data["modo"] == "MONTOS" else {},
-        }
-        AuditoriaService.registrar_alta(calificacion=calificacion, usuario_id=contexto.usuario_id, snapshot=snapshot)
+        AuditoriaService.registrar_alta(calificacion=calificacion, usuario_id=contexto.usuario_id,
+                                       snapshot=snapshot_calificacion(calificacion))
         return calificacion, True

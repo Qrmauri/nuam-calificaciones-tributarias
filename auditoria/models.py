@@ -15,11 +15,18 @@ class SoloInsercionQuerySet(models.QuerySet):
 
 
 class LogOperacion(models.Model):
+    class Operacion(models.TextChoices):
+        ALTA_MANUAL = "ALTA_MANUAL", "Alta manual"
+        ALTA_CSV = "ALTA_CSV", "Alta por archivo"
+        ACTUALIZA_CSV = "ACTUALIZA_CSV", "Actualización por archivo"
+
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     corredor = models.ForeignKey("cuentas.Corredor", on_delete=models.PROTECT)
     calificacion = models.ForeignKey("calificaciones.Calificacion", on_delete=models.PROTECT)
     fecha = models.DateTimeField(auto_now_add=True)
-    operacion = models.CharField(max_length=16, default="ALTA_MANUAL")
+    operacion = models.CharField(max_length=16, choices=Operacion.choices, default=Operacion.ALTA_MANUAL)
+    carga = models.ForeignKey("cargas.Carga", on_delete=models.PROTECT, null=True)
+    fila_carga = models.PositiveIntegerField(null=True)
     antes = models.JSONField(default=dict)
     despues = models.JSONField()
     objects = SoloInsercionQuerySet.as_manager()
@@ -28,6 +35,12 @@ class LogOperacion(models.Model):
         db_table = "LOG_OPERACION"
         ordering = ["-fecha", "-pk"]
         indexes = [models.Index(fields=["corredor", "fecha"], name="log_corredor_fecha_ix")]
+        constraints = [
+            models.UniqueConstraint(fields=["carga", "fila_carga"], name="log_carga_fila_uk"),
+            models.CheckConstraint(condition=(models.Q(carga__isnull=True, fila_carga__isnull=True, operacion="ALTA_MANUAL")
+                                              | models.Q(carga__isnull=False, fila_carga__gte=2, fila_carga__isnull=False,
+                                                         operacion__in=["ALTA_CSV", "ACTUALIZA_CSV"])), name="log_carga_fila_ck"),
+        ]
 
     def save(self, *args, **kwargs):
         if not self._state.adding:

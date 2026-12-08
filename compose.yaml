@@ -3,7 +3,7 @@ name: nuam-fase1
 services:
   web:
     build: .
-    image: nuam-web:0.4.0
+    image: nuam-web:0.5.0
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Ejecuta python scripts/init_env.py}
       DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
