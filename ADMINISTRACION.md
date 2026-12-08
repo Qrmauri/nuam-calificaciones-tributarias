@@ -103,6 +103,26 @@ usan un esquema Oracle temporal separado y documentos MongoDB identificados como
 pruebas. No se utiliza SQLite. La aplicación local de este equipo está en
 <http://127.0.0.1:18000/cuenta/ingresar/>; cada integrante configura WEB_PORT.
 
+## Evidencia ejecutada — 2026-12-08
+
+- **103 pruebas sin SQL** y **79 pruebas de integración** aprobadas con Oracle Free
+  y MongoDB reales. Incluyen acceso por rol, CSRF, aislamiento de informes y datos,
+  invalidación de sesiones, formularios vencidos y revalidación del actor al escribir.
+- Se comprobó rollback de un usuario por fallo real de FK diferida del log en COMMIT.
+  Dos administradores intentando desactivarse mutuamente dejan uno activo y un solo log.
+- Migraciones aplicadas al entorno local: se comparó el contenido anterior/posterior
+  de cinco cuentas y sus contraseñas, dos corredores, cinco calificaciones, 130 factores,
+  cinco cargas y seis logs; se conservaron intactos. No hay migraciones faltantes.
+- Navegador real: gestión de usuarios/roles/corredores, restablecimiento de contraseña,
+  sesiones invalidadas, selección de contexto, ingreso manual y CSV de otro autor como
+  ADMIN. Aislamiento al cambiar de corredor; auditoría global inaccesible a REVISION local.
+  Formularios y tablas revisados a 320/768/1024/1440 px, sin desborde de página.
+- Las demostraciones son ficticias; la cuenta nueva de prueba quedó desactivada.
+  Se comprobaron ambas conexiones y Compose sin publicar puertos de bases ni secretos.
+
+No se probaron producción, carga sostenida, restauración de respaldo ni un corte real
+de red durante COMMIT. Los fallos inyectados y las FK reales se distinguen en las pruebas.
+
 ## Glosario para exponer
 
 | Término | Explicación |
