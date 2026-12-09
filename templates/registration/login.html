@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Ingreso{% endblock %}
+{% block contenido %}
+<section class="tarjeta angosta">
+  <h1>Ingreso</h1>
+  {% if form.errors %}<p class="mensaje error">Usuario o contraseña incorrectos, o cuenta bloqueada temporalmente por intentos fallidos.</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <label>Usuario {{ form.username }}</label>
+    <label>Contraseña {{ form.password }}</label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="primario">Ingresar</button>
+  </form>
+</section>
+{% endblock %}

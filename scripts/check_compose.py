@@ -15,6 +15,25 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
+def check_oracle_profile(project, environment):
+    result = subprocess.run(
+        ["docker", "compose", "--env-file", ".env.example", "-f", "compose.yaml",
+         "--profile", "oracle-local", "config", "--format", "json"],
+        cwd=project,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    require(result.returncode == 0, "Compose no pudo validar el perfil oracle-local.")
+    oracle = json.loads(result.stdout)["services"]["oracle"]
+    require(not oracle.get("ports"), "Oracle local no debe publicar puertos.")
+    require(set(oracle["networks"]) == {"datos"}, "Oracle local debe permanecer en red interna.")
+    require(any(m["type"] == "volume" and m["target"] == "/opt/oracle/oradata" for m in oracle["volumes"]),
+            "Falta persistencia de Oracle local.")
+
+
 def main():
     project = Path(__file__).resolve().parent.parent
     environment = os.environ.copy()
@@ -50,6 +69,7 @@ def main():
     mounts = services["mongo"]["volumes"]
     require(any(mount["type"] == "volume" and mount["target"] == "/data/db" for mount in mounts),
             "Falta persistencia MongoDB.")
+    check_oracle_profile(project, environment)
     print("Compose válido: puertos, red interna, secretos, persistencia e imágenes comprobados.")
 
 

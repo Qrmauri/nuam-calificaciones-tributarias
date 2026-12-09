@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<h1>{{ titulo }}</h1>
+{% if calificacion and not calificacion.es_local %}
+  <p class="mensaje info">Es una calificación de Bolsa. Al grabar se crea una versión local para su corredor; la de Bolsa no cambia.</p>
+{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.version }}
+  {% if form.non_field_errors %}<div class="mensaje error">{{ form.non_field_errors }}</div>{% endif %}
+  <fieldset class="basicos">
+    <legend>Datos básicos</legend>
+    {% for campo in form.campos_basicos %}
+      <label>{{ campo.label }} {{ campo }} {{ campo.errors }}</label>
+    {% endfor %}
+  </fieldset>
+  <fieldset>
+    <legend>Forma de ingreso</legend>
+    {{ form.metodo }}
+    <p class="nota">Por montos: ingrese los montos del certificado y presione «Calcular». Puede ajustar un factor calculado; quedará marcado como editado. Decimales con coma o punto, sin separador de miles.</p>
+  </fieldset>
+  <table class="factores">
+    <thead><tr><th>Factor</th><th>Concepto</th><th>Monto</th><th>Factor (0 a 1, 8 decimales)</th></tr></thead>
+    <tbody>
+    {% for fila in form.filas_factores %}
+      <tr>
+        <td>F{{ fila.n }}{% if fila.opcional %} <small>(opcional)</small>{% endif %}</td>
+        <td>{{ fila.nombre }}</td>
+        <td>{{ fila.monto }} {{ fila.monto.errors }}</td>
+        <td>{{ fila.factor }} {{ fila.factor.errors }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if form.pide_confirmacion %}<label><input type="checkbox" name="confirmar_recalculo" value="1"> Confirmar reemplazo de factores editados</label>{% endif %}
+  <div class="botones">
+    <button name="accion" value="calcular">Calcular</button>
+    <button class="primario" name="accion" value="grabar">Grabar</button>
+    <a class="boton" href="{% url 'calificaciones:consulta' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

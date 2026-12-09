@@ -9,6 +9,10 @@ RUN python -m pip install --no-cache-dir -r requirements.txt \
     && groupadd --gid 10001 nuam \
     && useradd --uid 10001 --gid nuam --no-create-home nuam
 COPY --chown=10001:10001 . .
+# Clave de un solo uso: settings exige SECRET_KEY, pero collectstatic no firma nada.
+RUN DJANGO_SECRET_KEY="collectstatic-solo-construccion-$(python -c 'import secrets; print(secrets.token_urlsafe(48))')" \
+    python manage.py collectstatic --noinput \
+    && chown -R 10001:10001 staticfiles
 USER 10001:10001
 EXPOSE 8000
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "--error-logfile", "-"]

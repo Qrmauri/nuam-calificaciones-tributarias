@@ -3,16 +3,63 @@
 Base ejecutable de la **fase 1** para Proyecto Integrado, Analista Programador, INACAP.
 Referencia funcional: [prototipo del grupo](https://giant-weta-skjd52.my.canva.site/).
 
-## Alcance de esta entrega
+## Alcance actual
 
-Se crean el proyecto Django, las seis apps, Docker Compose, configuración de Oracle,
-conexión MongoDB mediante un repositorio PyMongo, comprobaciones y pruebas básicas.
-La única ruta HTTP implementada es `GET /health/live/`.
+Fase 1 dejó la infraestructura (Django, Docker Compose, Oracle, MongoDB). Sobre ella
+está construido el flujo principal del Sprint 2 según el informe de la Evaluación 2:
 
-**Todavía no existen** pantallas del prototipo, modelos de negocio, roles, aislamiento
-por corredor, cálculo tributario, importación CSV ni auditoría de operaciones.
-Las apps están preparadas para construirlos en fases posteriores. No se reemplazó
-ninguna tabla existente: el grupo partió de informes y prototipo, sin código previo.
+| Pantalla | Ruta | Roles | Historias |
+| --- | --- | --- | --- |
+| Ingreso | `/login/` | todos | sección 5.3 |
+| Consulta con filtros, Buscar y Limpiar | `/calificaciones/` | OPERADOR, REVISION | HU01, HU10 |
+| Ingresar por montos (Calcular) o factores | `/calificaciones/ingresar/` | OPERADOR | HU02–HU04, HU12 |
+| Modificar (crea versión local si es de Bolsa) | `/calificaciones/<id>/modificar/` | REVISION | HU05 |
+| Anular (sin borrado físico) | `/calificaciones/<id>/anular/` | REVISION | HU06 |
+| Historial de un registro | `/calificaciones/<id>/historial/` | OPERADOR, REVISION | HU13 esc. 2 |
+| Registro de cambios | `/log/` | REVISION (su corredor), ADMIN (todos) | HU11 |
+| Carga masiva de factores (CSV) con previsualización | `/cargas/` | OPERADOR | HU07, HU09 |
+| Administración técnica | `/admin/` | superusuario | corredores, usuarios, factores |
+
+Reglas implementadas: el corredor sale siempre de la sesión; un corredor no ve ni
+altera datos de otro (respuesta 404 y aviso en el log `nuam.seguridad`); cada cambio
+y su `LogOperacion` se confirman en la misma transacción; el log es de solo inserción;
+las filas de Bolsa no se modifican; control optimista con `version`; aritmética
+`Decimal` a 8 decimales; suma de F8–F19 ≤ 1; secuencia manual > 10.000.
+
+**MongoDB (base no relacional):** guarda el informe de validación de cada carga
+(colección `informes_carga`: filas, errores por campo y resultado), que reemplaza a
+CARGA_FILA/CARGA_ERROR. Oracle conserva la cabecera CARGA con totales y hash. Cada
+lectura filtra por corredor además del id. Si MongoDB no responde, la carga no se
+crea y el usuario ve un mensaje genérico.
+
+**Seguridad de ingreso:** bloqueo de 15 minutos tras 5 intentos fallidos
+(`LOGIN_MAX_INTENTOS`, `LOGIN_BLOQUEO_MINUTOS`), sesión de 30 minutos.
+
+**Todavía no existe:** carga de montos DJ1948 (HU08) y la consulta por ejercicio
+separada de HU13 (se usa el filtro Período). Resultados del plan de pruebas en
+[docs/RESULTADOS_PRUEBAS.md](docs/RESULTADOS_PRUEBAS.md).
+
+**Supuestos que el grupo debe confirmar** (están marcados en el código):
+
+- Fórmula de RN01: `factor = monto / suma de montos 8 a 19`, redondeo `ROUND_HALF_UP`
+  (`calculo/servicio.py`). Falta probarla con el ejemplo del Informe de Diagnóstico
+  (base 368.745.318) en `tests/test_calculo.py`.
+- Factores 34 a 37 opcionales y el resto obligatorios (tomado de PF-01).
+- Códigos de mercado `ACC`, `CFI`, `FMU`.
+- Nombres de los factores: provisionales; se editan en `/admin/` con la homologación del HDU.
+- Matriz de permisos de la sección 5.1 (D05 pendiente) en `cuentas/models.py`.
+
+### Primer uso
+
+```powershell
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py createsuperuser
+docker compose exec web python manage.py datos_demo --confirmar
+```
+
+`datos_demo` crea los corredores A y B, cinco usuarios (`operador_a`, `revision_a`,
+`operador_b`, `revision_b`, `auditor`) y tres calificaciones ficticias de Bolsa.
+Imprime las contraseñas una sola vez. No usarlo con datos reales.
 
 ## Arquitectura y decisiones
 
@@ -62,6 +109,23 @@ los valores y se niega a sobrescribir `.env`. Completar localmente:
 - `ORACLE_DSN`: `host:puerto/nombre_servicio` indicado por quien administra Oracle.
 - `ORACLE_USER`: usuario del esquema de desarrollo.
 - `ORACLE_PASSWORD`: contraseña de ese usuario.
+
+### Oracle local opcional
+
+Si el grupo aún no tiene una instancia Oracle, Compose puede levantar Oracle Free
+(imagen `gvenzl/oracle-free:23-slim`) solo en la red interna, sin publicar puertos.
+En `.env` usar `ORACLE_DSN=oracle:1521/FREEPDB1` y elegir `ORACLE_USER` y
+`ORACLE_PASSWORD` (máximo 30 caracteres, solo letras y números): el esquema se crea
+con esas credenciales al iniciar un volumen nuevo. Necesita unos 2 GB de RAM en Docker
+y tarda varios minutos la primera vez.
+
+```powershell
+docker compose --profile oracle-local up -d --build --wait --wait-timeout 600
+docker compose exec web python manage.py check_connections --database oracle
+```
+
+Si `.env` se generó antes de este cambio, agregar a mano
+`ORACLE_ADMIN_PASSWORD=` con un valor de hasta 30 letras y números que empiece con letra.
 
 Desde Docker Desktop, `host.docker.internal` permite alcanzar un Oracle que ya esté
 instalado en el equipo anfitrión. Si Oracle está en otro servidor, utilizar su nombre
@@ -117,7 +181,8 @@ python -m venv .venv
 .\.venv\Scripts\python.exe manage.py test tests --settings=tests.settings -v 2
 ```
 
-Las pruebas son `SimpleTestCase`: no crean bases ni ejecutan SQL real. Verifican
+Las pruebas de configuración son `SimpleTestCase`; las de servicios y pantallas usan
+SQLite en memoria, así que no prueban particularidades de Oracle. Verifican
 la ruta de salud, configuración estricta, cierre de conexiones, errores de sondeos,
 ausencia de detalles sensibles y generación de secretos sin sobrescritura.
 Las conexiones simuladas **no sustituyen** las comprobaciones reales anteriores.
@@ -148,8 +213,11 @@ docker compose exec web python manage.py migrate --plan
 docker compose exec web python manage.py migrate
 ```
 
-Esta fase solo tiene las migraciones incorporadas de autenticación, sesiones y tipos
-de contenido de Django. El arranque no ejecuta migraciones automáticamente.
+El usuario del sistema es `cuentas.Usuario` (`AUTH_USER_MODEL`), con `rol`
+(OPERADOR, REVISION, ADMIN) y `corredor`. Solo ADMIN puede no tener corredor; la base
+lo garantiza con una restricción. Se definió antes del primer `migrate` a propósito:
+cambiar el modelo de usuario después obliga a rehacer el esquema. Además de las
+migraciones de Django existe `cuentas/0001_initial` (Corredor y Usuario). El arranque no ejecuta migraciones automáticamente.
 Los privilegios requeridos para migrar deben acordarse con el administrador de Oracle.
 
 ## Detener y diagnosticar
@@ -158,6 +226,11 @@ Los privilegios requeridos para migrar deben acordarse con el administrador de O
 docker compose logs --tail 50 web mongo
 docker compose down
 ```
+
+Los errores no controlados (HTTP 500) se escriben en la consola del contenedor
+aunque `DEBUG=false`; el nivel se ajusta con `DJANGO_LOG_LEVEL` (por defecto `INFO`).
+Los archivos estáticos se reúnen con `collectstatic` al construir la imagen y los
+sirve WhiteNoise, sin servidor web adicional.
 
 `down` conserva los volúmenes. No usar `down -v` si se necesitan los datos.
 Los scripts de inicialización de MongoDB solo se ejecutan con un volumen nuevo;

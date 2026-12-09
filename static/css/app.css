@@ -1,0 +1,61 @@
+:root { --azul: #0b3d91; --gris: #f3f5f8; --borde: #d0d6de; --rojo: #b3261e; --verde: #1e7b34; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #1c1f24; background: #fff; }
+.marco { display: flex; gap: 1rem; align-items: center; padding: .6rem 1rem; background: var(--azul); color: #fff; }
+.logo { font-weight: 700; font-size: 1.3rem; letter-spacing: .05em; }
+.sesion { margin-left: auto; font-size: .9rem; }
+.cuerpo { display: flex; min-height: calc(100vh - 48px); }
+.menu { width: 220px; background: var(--gris); padding: 1rem; display: flex; flex-direction: column; gap: .5rem; }
+.menu a { color: var(--azul); text-decoration: none; }
+main { flex: 1; padding: 1rem 1.5rem; min-width: 0; }
+h1 { font-size: 1.4rem; margin-top: 0; }
+.filtros { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+label { display: flex; flex-direction: column; font-size: .85rem; gap: .2rem; }
+input, select { padding: .35rem .5rem; border: 1px solid var(--borde); border-radius: 4px; font: inherit; }
+button, .boton { padding: .45rem .9rem; border: 1px solid var(--borde); border-radius: 4px; background: #fff; cursor: pointer; font: inherit; color: inherit; text-decoration: none; display: inline-block; }
+.primario { background: var(--azul); color: #fff; border-color: var(--azul); }
+.peligro { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+.enlace { background: none; border: 0; color: #fff; text-decoration: underline; padding: 0; }
+.en-linea { display: inline; }
+.mensaje { padding: .6rem .8rem; border-radius: 4px; background: var(--gris); }
+.mensaje.error, .errorlist { color: var(--rojo); }
+.mensaje.success { color: var(--verde); }
+.errorlist { list-style: none; padding: 0; margin: .2rem 0; font-size: .8rem; }
+.vacio, .nota { color: #5a6270; }
+.grilla-contenedor { overflow-x: auto; border: 1px solid var(--borde); }
+.grilla { border-collapse: collapse; font-size: .82rem; white-space: nowrap; width: 100%; }
+.grilla th, .grilla td { padding: .35rem .5rem; border-bottom: 1px solid var(--borde); text-align: left; }
+.grilla th { background: var(--gris); position: sticky; top: 0; }
+.grilla .num { text-align: right; font-variant-numeric: tabular-nums; }
+/* HU01 esc. 6: Instrumento y Fecha de pago fijos al desplazarse. */
+.grilla .fija1 { position: sticky; left: 0; background: #fff; z-index: 1; min-width: 10rem; }
+.grilla .fija2 { position: sticky; left: 10rem; background: #fff; z-index: 1; }
+.grilla th.fija1, .grilla th.fija2 { background: var(--gris); z-index: 2; }
+.acciones a { margin-right: .5rem; }
+.basicos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .75rem; }
+fieldset { border: 1px solid var(--borde); border-radius: 4px; margin-bottom: 1rem; }
+.factores td { padding: .2rem .4rem; }
+.factores input { width: 12rem; }
+.botones { display: flex; gap: .5rem; margin-top: 1rem; }
+.tarjeta { border: 1px solid var(--borde); border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
+.angosta { max-width: 420px; }
+.angosta form { display: flex; flex-direction: column; gap: .75rem; }
+.columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+pre { white-space: pre-wrap; font-size: .8rem; background: var(--gris); padding: .5rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
+dt { font-weight: 600; }
+label:has(> input[type=radio]), label:has(> input[type=checkbox]) { flex-direction: row; align-items: center; gap: .4rem; }
+#id_metodo { display: flex; gap: 1.5rem; }
+
+/* Pantallas angostas (tablet y móvil): menú arriba y formularios en una columna. */
+@media (max-width: 800px) {
+  .marco { flex-wrap: wrap; }
+  .sesion { margin-left: 0; width: 100%; }
+  .cuerpo { flex-direction: column; }
+  .menu { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 1rem; }
+  main { padding: 1rem; }
+  .filtros > * { flex: 1 1 100%; }
+  .columnas { grid-template-columns: 1fr; }
+  .factores input { width: 100%; }
+}
+.rechazada { color: var(--rojo); font-weight: 600; }

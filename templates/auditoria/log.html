@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Registro de cambios{% endblock %}
+{% block contenido %}
+<h1>Registro de cambios{% if global %} (todos los corredores){% endif %}</h1>
+<form method="get" class="filtros">
+  {% for campo in form %}<label>{{ campo.label }} {{ campo }}</label>{% endfor %}
+  <button class="primario">Filtrar</button>
+  <a class="boton" href="{% url 'auditoria:log' %}">Limpiar</a>
+</form>
+<table class="grilla">
+  <thead><tr><th>Fecha y hora</th><th>Usuario</th>{% if global %}<th>Corredor</th>{% endif %}<th>Operación</th><th>Forma</th><th>Instrumento</th><th>Llave</th></tr></thead>
+  <tbody>
+  {% for r in pagina %}
+    <tr>
+      <td>{{ r.fecha_hora|date:"d-m-Y H:i:s" }}</td><td>{{ r.usuario.username }}</td>
+      {% if global %}<td>{{ r.corredor|default:"—" }}</td>{% endif %}
+      <td>{{ r.get_operacion_display }}</td><td>{{ r.metodo_ingreso }}</td>
+      <td>{{ r.calificacion.instrumento }}</td>
+      <td><small>{{ r.llave.ejercicio }} · {{ r.llave.mercado }} · {{ r.llave.fecha_pago }} · #{{ r.llave.secuencia }}</small></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="vacio">Sin registros.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if pagina.has_other_pages %}
+<p class="paginas">
+  {% if pagina.has_previous %}<a href="?{{ parametros }}&amp;pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+  Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+  {% if pagina.has_next %}<a href="?{{ parametros }}&amp;pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

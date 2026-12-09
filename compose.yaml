@@ -24,6 +24,10 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      # Solo aplica con --profile oracle-local; con Oracle externo se ignora.
+      oracle:
+        condition: service_healthy
+        required: false
     networks:
       - app
       - datos
@@ -71,6 +75,31 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Oracle local opcional para desarrollo: docker compose --profile oracle-local up -d
+  # Usar ORACLE_DSN=oracle:1521/FREEPDB1 en .env. Requiere ~2 GB de RAM libres en Docker.
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    profiles:
+      - oracle-local
+    environment:
+      # Contraseña de SYS/SYSTEM: solo para administración, Django no la recibe.
+      ORACLE_PASSWORD: ${ORACLE_ADMIN_PASSWORD:-}
+      # Crea el esquema de la aplicación en FREEPDB1 con las credenciales de Django.
+      APP_USER: ${ORACLE_USER:-}
+      APP_USER_PASSWORD: ${ORACLE_PASSWORD:-}
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+    networks:
+      - datos
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 120s
+    security_opt:
+      - no-new-privileges:true
+
 networks:
   app:
   datos:
@@ -79,3 +108,4 @@ networks:
 volumes:
   mongo_data:
   mongo_config:
+  oracle_data:
