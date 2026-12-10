@@ -1,43 +1,104 @@
 {% extends "base.html" %}
-{% block titulo %}{{ titulo }}{% endblock %}
+{% block titulo %}{% if calificacion %}{{ titulo }}{% else %}Ingreso manual{% endif %}{% endblock %}
+{% block miga %}{% if calificacion %}{{ titulo }}{% else %}Ingreso manual{% endif %}{% endblock %}
 {% block contenido %}
-<h1>{{ titulo }}</h1>
+<div class="ceja">MANTENEDOR TRIBUTARIO / {% if calificacion %}MODIFICACIÓN{% else %}INGRESO MANUAL{% endif %}</div>
+<h1 class="titulo">{% if calificacion %}{{ titulo }}{% else %}Ingreso manual{% endif %}</h1>
+<p class="subtitulo">{% if calificacion %}{{ calificacion.instrumento }} · ejercicio {{ calificacion.ejercicio }} · pago {{ calificacion.fecha_pago|date:"d-m-Y" }}{% else %}Registra una calificación tributaria{% if user.corredor %} para {{ user.corredor.razon_social }}{% endif %}.{% endif %}</p>
+
 {% if calificacion and not calificacion.es_local %}
-  <p class="mensaje info">Es una calificación de Bolsa. Al grabar se crea una versión local para su corredor; la de Bolsa no cambia.</p>
+  <div class="aviso aviso-info">Es una calificación de Bolsa. Al grabar se crea una versión local para su corredor; la de Bolsa no cambia.</div>
 {% endif %}
-<form method="post" novalidate>
+
+<form method="post" novalidate class="form-calificacion" data-form-calificacion>
   {% csrf_token %}
   {{ form.version }}
-  {% if form.non_field_errors %}<div class="mensaje error">{{ form.non_field_errors }}</div>{% endif %}
-  <fieldset class="basicos">
-    <legend>Datos básicos</legend>
-    {% for campo in form.campos_basicos %}
-      <label>{{ campo.label }} {{ campo }} {{ campo.errors }}</label>
-    {% endfor %}
-  </fieldset>
-  <fieldset>
-    <legend>Forma de ingreso</legend>
-    {{ form.metodo }}
-    <p class="nota">Por montos: ingrese los montos del certificado y presione «Calcular». Puede ajustar un factor calculado; quedará marcado como editado. Decimales con coma o punto, sin separador de miles.</p>
-  </fieldset>
-  <table class="factores">
-    <thead><tr><th>Factor</th><th>Concepto</th><th>Monto</th><th>Factor (0 a 1, 8 decimales)</th></tr></thead>
-    <tbody>
-    {% for fila in form.filas_factores %}
-      <tr>
-        <td>F{{ fila.n }}{% if fila.opcional %} <small>(opcional)</small>{% endif %}</td>
-        <td>{{ fila.nombre }}</td>
-        <td>{{ fila.monto }} {{ fila.monto.errors }}</td>
-        <td>{{ fila.factor }} {{ fila.factor.errors }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% if form.pide_confirmacion %}<label><input type="checkbox" name="confirmar_recalculo" value="1"> Confirmar reemplazo de factores editados</label>{% endif %}
-  <div class="botones">
-    <button name="accion" value="calcular">Calcular</button>
-    <button class="primario" name="accion" value="grabar">Grabar</button>
-    <a class="boton" href="{% url 'calificaciones:consulta' %}">Cancelar</a>
-  </div>
+  {% if form.non_field_errors %}<div class="aviso aviso-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="tarjeta">
+    <h2>Datos básicos</h2>
+    <div class="rejilla rejilla-3">
+      {% for campo in form.campos_basicos %}{% if forloop.counter <= 3 %}
+      <div class="campo{% if campo.errors %} invalido{% endif %}">
+        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+        {% if campo.name == "ejercicio" %}{% now "Y" as anio %}{% with actual=campo.value|default_if_none:""|stringformat:"s" a1=anio|add:"-1"|stringformat:"s" a2=anio|add:"-2"|stringformat:"s" a3=anio|add:"-3"|stringformat:"s" a4=anio|add:"-4"|stringformat:"s" a5=anio|add:"-5"|stringformat:"s" %}
+        <select name="{{ campo.html_name }}" id="{{ campo.auto_id }}"{% if campo.field.disabled %} disabled{% else %} required{% endif %}>
+          {% if actual and actual != anio and actual != a1 and actual != a2 and actual != a3 and actual != a4 and actual != a5 %}<option value="{{ actual }}" selected>{{ actual }}</option>{% endif %}
+          <option value="{{ anio }}"{% if actual == anio %} selected{% endif %}>{{ anio }}</option>
+          <option value="{{ a1 }}"{% if actual == a1 %} selected{% endif %}>{{ a1 }}</option>
+          <option value="{{ a2 }}"{% if actual == a2 %} selected{% endif %}>{{ a2 }}</option>
+          <option value="{{ a3 }}"{% if actual == a3 %} selected{% endif %}>{{ a3 }}</option>
+          <option value="{{ a4 }}"{% if actual == a4 %} selected{% endif %}>{{ a4 }}</option>
+          <option value="{{ a5 }}"{% if actual == a5 %} selected{% endif %}>{{ a5 }}</option>
+        </select>{% endwith %}
+        {% elif campo.name == "instrumento" %}<input type="text" name="{{ campo.html_name }}" id="{{ campo.auto_id }}" maxlength="50" placeholder="Ej. Acción Banco Andino"{% if campo.value %} value="{{ campo.value }}"{% endif %}{% if campo.field.disabled %} disabled{% else %} required{% endif %}>{% else %}{{ campo }}{% endif %}
+        {% if campo.errors %}<div class="error">{{ campo.errors }}</div>{% endif %}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+    {# Datos que el backend exige además de los del mockup (la fecha de pago es parte de la llave). #}
+    <div class="datos-pago">
+      <div class="grupo-titulo">Datos del pago</div>
+      <div class="rejilla rejilla-3">
+        {% for campo in form.campos_basicos %}{% if forloop.counter > 3 and campo.widget_type != "checkbox" %}
+        <div class="campo{% if campo.errors %} invalido{% endif %}">
+          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {{ campo }}
+          {% if campo.errors %}<div class="error">{{ campo.errors }}</div>{% endif %}
+        </div>
+        {% endif %}{% endfor %}
+      </div>
+    </div>
+    <div class="chequeos">
+      {% for campo in form.campos_basicos %}{% if campo.widget_type == "checkbox" %}
+      <label for="{{ campo.id_for_label }}">{{ campo }} {{ campo.label }}</label>
+      {% if campo.errors %}<div class="error">{{ campo.errors }}</div>{% endif %}
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Composición tributaria</h2>
+    {# Las pestañas son el radio real «metodo»: el valor elegido viaja en el POST sin depender de JavaScript. #}
+    <div class="pestanas pestanas-metodo" role="radiogroup" aria-label="Forma de ingreso">
+      {% for radio in form.metodo %}
+      <label for="{{ radio.id_for_label }}">{{ radio.tag }}{% if radio.data.value == "MONTOS" %}Por montos{% elif radio.data.value == "FACTORES" %}Factores directos{% else %}{{ radio.choice_label }}{% endif %}</label>
+      {% endfor %}
+    </div>
+    {% if form.metodo.errors %}<div class="campo"><div class="error">{{ form.metodo.errors }}</div></div>{% endif %}
+
+    <div class="panel" data-panel="montos">
+      <div class="rejilla rejilla-3">
+        {% for fila in form.filas_factores %}
+        <div class="campo{% if fila.monto.errors %} invalido{% endif %}">
+          <label for="{{ fila.monto.auto_id }}" title="{{ fila.nombre }}">Monto {{ fila.n }} (CLP){% if fila.opcional %} <span class="opcional">(opcional)</span>{% endif %}</label>
+          <input type="text" inputmode="decimal" name="{{ fila.monto.html_name }}" id="{{ fila.monto.auto_id }}" placeholder="0" title="{{ fila.nombre }}"{% if fila.monto.value %} value="{{ fila.monto.value }}"{% endif %}>
+          {% if fila.monto.errors %}<div class="error">{{ fila.monto.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% if form.pide_confirmacion %}
+      <div class="chequeos chequeo-confirmar"><label><input type="checkbox" name="confirmar_recalculo" value="1"> Confirmar reemplazo de factores editados</label></div>
+      {% endif %}
+      <div class="acciones"><button class="btn btn-secundario" type="submit" name="accion" value="calcular">Calcular</button></div>
+    </div>
+
+    <div class="panel" data-panel="factores">
+      <div class="grupo-titulo titulo-calculados">Factores calculados <span>· puede ajustarlos; quedarán marcados como editados</span></div>
+      <div class="rejilla rejilla-2">
+        {% for fila in form.filas_factores %}
+        <div class="campo{% if fila.factor.errors %} invalido{% endif %}">
+          <label for="{{ fila.factor.auto_id }}" title="{{ fila.nombre }}">Factor {{ fila.n }}{% if fila.opcional %} <span class="opcional">(opcional)</span>{% endif %}</label>
+          <input type="text" inputmode="decimal" name="{{ fila.factor.html_name }}" id="{{ fila.factor.auto_id }}" placeholder="0,00000000" title="{{ fila.nombre }}"{% if fila.factor.value %} value="{{ fila.factor.value }}"{% endif %}>
+          {% if fila.factor.errors %}<div class="error">{{ fila.factor.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="acciones">
+        {% if calificacion %}<a class="btn btn-secundario" href="{% url 'calificaciones:consulta' %}">Cancelar</a>{% endif %}
+        <button class="btn btn-primario" type="submit" name="accion" value="grabar">Guardar calificación</button>
+      </div>
+    </div>
+  </section>
 </form>
 {% endblock %}

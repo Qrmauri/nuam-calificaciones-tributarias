@@ -1,35 +1,93 @@
-{% load static %}<!doctype html>
+{% load static %}<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Mantenedor de calificaciones{% endblock %} · nuam</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/nuam.css' %}">
 </head>
 <body>
-  <header class="marco">
-    <span class="logo">nuam</span>
-    <span class="producto">Mantenedor de calificaciones tributarias</span>
+<div class="app">
+  {% with ns=request.resolver_match.namespace vista=request.resolver_match.url_name %}
+  <aside class="lateral">
+    <div class="marca">
+      <div class="logo">nuam<span>.</span></div>
+      <div class="lema">MERCADOS FINANCIEROS</div>
+    </div>
     {% if user.is_authenticated %}
-      <span class="sesion">
-        {{ user.get_full_name|default:user.username }} · {{ user.get_rol_display }}{% if user.corredor %} · {{ user.corredor.razon_social }}{% endif %}
-        <form method="post" action="{% url 'logout' %}" class="en-linea">{% csrf_token %}<button class="enlace">Salir</button></form>
-      </span>
-    {% endif %}
-  </header>
-  <div class="cuerpo">
-    {% if user.is_authenticated %}
-    <nav class="menu">
-      {% if "consultar" in permisos %}<a href="{% url 'calificaciones:consulta' %}">Consulta de calificaciones</a>{% endif %}
-      {% if "ingresar" in permisos %}<a href="{% url 'calificaciones:ingresar' %}">Ingresar calificación</a>{% endif %}
-      {% if "cargar" in permisos %}<a href="{% url 'cargas:subir' %}">Carga masiva</a>{% endif %}
-      {% if "ver_log" in permisos %}<a href="{% url 'auditoria:log' %}">Registro de cambios</a>{% endif %}
+    <div class="etiqueta">ESPACIO DE TRABAJO</div>
+    <nav aria-label="Menú principal">
+      <ul class="menu">
+        <li><a href="{% url 'inicio' %}">{% include "_icono.html" with nombre="inicio" %}Inicio</a></li>
+        {% if "consultar" in permisos %}
+        {% if ns == "calificaciones" and vista != "ingresar" %}
+        <li><a href="{% url 'calificaciones:consulta' %}" class="activo" aria-current="page">{% include "_icono.html" with nombre="filtro" %}Calificaciones</a></li>
+        {% else %}
+        <li><a href="{% url 'calificaciones:consulta' %}">{% include "_icono.html" with nombre="filtro" %}Calificaciones</a></li>
+        {% endif %}
+        {% endif %}
+        {% if "ingresar" in permisos %}
+        {% if ns == "calificaciones" and vista == "ingresar" %}
+        <li><a href="{% url 'calificaciones:ingresar' %}" class="activo" aria-current="page">{% include "_icono.html" with nombre="editar" %}Ingreso manual</a></li>
+        {% else %}
+        <li><a href="{% url 'calificaciones:ingresar' %}">{% include "_icono.html" with nombre="editar" %}Ingreso manual</a></li>
+        {% endif %}
+        {% endif %}
+        {% if "cargar" in permisos %}
+        {% if ns == "cargas" %}
+        <li><a href="{% url 'cargas:subir' %}" class="activo" aria-current="page">{% include "_icono.html" with nombre="subir" %}Carga masiva</a></li>
+        {% else %}
+        <li><a href="{% url 'cargas:subir' %}">{% include "_icono.html" with nombre="subir" %}Carga masiva</a></li>
+        {% endif %}
+        {% endif %}
+        {% if "ver_log" in permisos %}
+        {% if ns == "auditoria" %}
+        <li><a href="{% url 'auditoria:log' %}" class="activo" aria-current="page">{% include "_icono.html" with nombre="registro" %}Registro de cambios</a></li>
+        {% else %}
+        <li><a href="{% url 'auditoria:log' %}">{% include "_icono.html" with nombre="registro" %}Registro de cambios</a></li>
+        {% endif %}
+        {% endif %}
+      </ul>
     </nav>
     {% endif %}
-    <main>
-      {% for mensaje in messages %}<p class="mensaje {{ mensaje.tags }}">{{ mensaje }}</p>{% endfor %}
+    <div class="pie">Mantenedor de Calificaciones Tributarias<br>nuam · Plataforma de gestión</div>
+  </aside>
+  {% endwith %}
+
+  <div class="principal">
+    <header class="cabecera">
+      <div class="migas">
+        <a href="{% url 'inicio' %}">nuam</a><span class="sep">/</span><a href="{% url 'inicio' %}">Mantenedor tributario</a><span class="sep">/</span><strong>{% block miga %}Inicio{% endblock %}</strong>
+      </div>
+      {% if user.is_authenticated %}
+      <div class="usuario">
+        <div class="avatar" aria-hidden="true">{% if user.first_name and user.last_name %}{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}{% elif user.first_name %}{{ user.first_name|first|upper }}{% else %}{{ user.username|first|upper }}{% endif %}</div>
+        <div>
+          <div class="nombre">{{ user.get_full_name|default:user.username }}</div>
+          {% if user.corredor %}<div class="corredor">{{ user.corredor.razon_social }}</div>{% endif %}
+        </div>
+        <span class="rol rol-{{ user.rol }}">{{ user.get_rol_display }}</span>
+        <form method="post" action="{% url 'logout' %}" id="form-salir">
+          {% csrf_token %}
+          <select class="selector-usuario" aria-label="Sesión" data-salir>
+            <option selected>{{ user.get_full_name|default:user.username }}</option>
+            <option value="salir">Cerrar sesión</option>
+          </select>
+          <noscript><button class="btn btn-secundario btn-chico" type="submit">Salir</button></noscript>
+        </form>
+      </div>
+      {% endif %}
+    </header>
+
+    <main class="contenido">
+      {% for mensaje in messages %}
+        <div class="aviso {% if mensaje.tags == 'success' %}aviso-ok{% elif mensaje.tags == 'error' %}aviso-error{% else %}aviso-info{% endif %}" role="status">{{ mensaje }}</div>
+      {% endfor %}
       {% block contenido %}{% endblock %}
+      <div class="pie-pagina">nuam · Mantenedor de Calificaciones Tributarias · Datos de demostración</div>
     </main>
   </div>
+</div>
+<script src="{% static 'js/nuam.js' %}"></script>
 </body>
 </html>

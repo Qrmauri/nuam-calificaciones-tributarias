@@ -1,17 +1,24 @@
 {% extends "base.html" %}
 {% block titulo %}Historial{% endblock %}
+{% block miga %}Historial{% endblock %}
 {% block contenido %}
-<h1>Historial de {{ calificacion }}</h1>
+<div class="ceja">MANTENEDOR TRIBUTARIO / HISTORIAL</div>
+<h1 class="titulo">Historial de {{ calificacion }}</h1>
+<p class="subtitulo">Cambios registrados por su corredor sobre esta calificación.</p>
+
 {% for r in registros %}
   <article class="tarjeta">
-    <h2>{{ r.get_operacion_display }} · {{ r.fecha_hora|date:"d-m-Y H:i" }} · {{ r.usuario.username }}</h2>
-    <div class="columnas">
-      <div><h3>Antes</h3><pre>{{ r.valores_anteriores|default_if_none:"—"|pprint }}</pre></div>
-      <div><h3>Después</h3><pre>{{ r.valores_nuevos|default_if_none:"—"|pprint }}</pre></div>
+    <div class="tarjeta-cab">
+      <h2><span class="insignia insignia-op-{{ r.operacion }}">{{ r.get_operacion_display }}</span> {{ r.fecha_hora|date:"d-m-Y H:i" }}</h2>
+      <span class="sub">{% include "_icono.html" with nombre="historial" %}{{ r.usuario.username }}</span>
+    </div>
+    <div class="rejilla rejilla-2">
+      <div><div class="grupo-titulo">Antes</div><pre class="valores">{{ r.valores_anteriores|default_if_none:"—"|pprint }}</pre></div>
+      <div><div class="grupo-titulo">Después</div><pre class="valores">{{ r.valores_nuevos|default_if_none:"—"|pprint }}</pre></div>
     </div>
   </article>
 {% empty %}
-  <p class="vacio">Sin cambios registrados por su corredor (versión de Bolsa sin modificar).</p>
+  <section class="tarjeta"><p class="vacio-tarjeta">Sin cambios registrados por su corredor (versión de Bolsa sin modificar).</p></section>
 {% endfor %}
-<a class="boton" href="{% url 'calificaciones:consulta' %}">Volver</a>
+<div class="acciones acciones-izq"><a class="btn btn-secundario" href="{% url 'calificaciones:consulta' %}">Volver</a></div>
 {% endblock %}

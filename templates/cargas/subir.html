@@ -1,22 +1,35 @@
 {% extends "base.html" %}
 {% block titulo %}Carga masiva{% endblock %}
+{% block miga %}Carga masiva{% endblock %}
 {% block contenido %}
-<h1>Carga masiva de factores (CSV)</h1>
-<form method="post" enctype="multipart/form-data" class="filtros">
+<div class="ceja">MANTENEDOR TRIBUTARIO / CARGA MASIVA</div>
+<h1 class="titulo">Carga masiva de factores (CSV)</h1>
+<p class="subtitulo">Antes de confirmar se muestra una previsualización; hasta entonces no se modifica ninguna calificación.</p>
+
+<form method="post" enctype="multipart/form-data" class="tarjeta">
   {% csrf_token %}
-  {% if form.non_field_errors %}<div class="mensaje error">{{ form.non_field_errors }}</div>{% endif %}
-  <label>{{ form.archivo.label }} {{ form.archivo }} {{ form.archivo.errors }}</label>
-  <button class="primario">Subir archivo</button>
-  <a class="boton" href="{% url 'cargas:plantilla' %}">Descargar plantilla</a>
+  <h2>Subir archivo</h2>
+  {% if form.non_field_errors %}<div class="aviso aviso-error">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="campo campo-archivo{% if form.archivo.errors %} invalido{% endif %}">
+    <label for="{{ form.archivo.id_for_label }}">{{ form.archivo.label }}</label>
+    {{ form.archivo }}
+    {% if form.archivo.errors %}<div class="error">{{ form.archivo.errors }}</div>{% endif %}
+    <div class="ayuda">Cada fila se identifica por corredor + ejercicio + mercado + instrumento + fecha de pago + secuencia: si ya existe, se actualiza; si no, se crea.</div>
+  </div>
+  <div class="acciones">
+    <a class="btn btn-secundario" href="{% url 'cargas:plantilla' %}">{% include "_icono.html" with nombre="archivo" %}Descargar plantilla</a>
+    <button class="btn btn-primario">{% include "_icono.html" with nombre="subir" %}Subir archivo</button>
+  </div>
 </form>
-<p class="nota">Antes de confirmar se muestra una previsualización; hasta entonces no se modifica ninguna calificación.
-Cada fila se identifica por corredor + ejercicio + mercado + instrumento + fecha de pago + secuencia: si ya existe, se actualiza; si no, se crea.</p>
-<details open>
-  <summary><strong>Formato del archivo</strong></summary>
-  <p>CSV en UTF-8, separador «{{ separador }}», fecha DD-MM-AAAA, decimales con coma o punto y sin separador de miles. Máximo 2 MB y 5.000 filas.</p>
-  <table class="grilla">
-    <thead><tr><th>Columna</th><th>Contenido</th><th>Obligatorio</th></tr></thead>
-    <tbody>{% for columna, contenido, obligatorio in esquema %}<tr><td>{{ columna }}</td><td>{{ contenido }}</td><td>{{ obligatorio }}</td></tr>{% endfor %}</tbody>
-  </table>
-</details>
+
+<section class="tarjeta">
+  <h2>Formato del archivo</h2>
+  <p class="nota">CSV en UTF-8, separador «{{ separador }}», fecha DD-MM-AAAA, decimales con coma o punto y sin separador de miles. Máximo 2 MB y 5.000 filas.</p>
+  <div class="tabla-envoltura">
+    <table class="tabla tabla-compacta">
+      <thead><tr><th>Columna</th><th>Contenido</th><th>Obligatorio</th></tr></thead>
+      <tbody>{% for columna, contenido, obligatorio in esquema %}<tr><td class="inst">{{ columna }}</td><td class="texto-ajustado">{{ contenido }}</td><td>{{ obligatorio }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

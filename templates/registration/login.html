@@ -1,15 +1,32 @@
-{% extends "base.html" %}
-{% block titulo %}Ingreso{% endblock %}
-{% block contenido %}
-<section class="tarjeta angosta">
-  <h1>Ingreso</h1>
-  {% if form.errors %}<p class="mensaje error">Usuario o contraseña incorrectos, o cuenta bloqueada temporalmente por intentos fallidos.</p>{% endif %}
-  <form method="post">
-    {% csrf_token %}
-    <label>Usuario {{ form.username }}</label>
-    <label>Contraseña {{ form.password }}</label>
-    <input type="hidden" name="next" value="{{ next }}">
-    <button class="primario">Ingresar</button>
-  </form>
-</section>
-{% endblock %}
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ingreso · nuam</title>
+  <link rel="stylesheet" href="{% static 'css/nuam.css' %}">
+</head>
+<body class="pantalla-login">
+  <div class="caja-login">
+    <div class="marca-login marca"><div class="logo">nuam<span>.</span></div><div class="lema">MERCADOS FINANCIEROS</div></div>
+    <form class="tarjeta" method="post" novalidate>
+      {% csrf_token %}
+      <h2>Mantenedor de Calificaciones Tributarias</h2>
+      {% for mensaje in messages %}
+        <div class="aviso {% if mensaje.tags == 'success' %}aviso-ok{% elif mensaje.tags == 'error' %}aviso-error{% else %}aviso-info{% endif %}" role="status">{{ mensaje }}</div>
+      {% endfor %}
+      {% if form.errors %}<div class="aviso aviso-error" role="alert">Usuario o contraseña incorrectos, o cuenta bloqueada temporalmente por intentos fallidos.</div>{% endif %}
+      <div class="campo{% if form.username.errors %} invalido{% endif %}">
+        <label for="{{ form.username.id_for_label }}">Usuario</label>
+        {{ form.username }}
+      </div>
+      <div class="campo{% if form.password.errors %} invalido{% endif %}" style="margin-top:14px">
+        <label for="{{ form.password.id_for_label }}">Contraseña</label>
+        {{ form.password }}
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="acciones" style="margin-top:22px"><button class="btn btn-primario" type="submit">Ingresar</button></div>
+    </form>
+  </div>
+</body>
+</html>

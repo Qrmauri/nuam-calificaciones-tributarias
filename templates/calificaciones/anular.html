@@ -1,21 +1,28 @@
 {% extends "base.html" %}
 {% block titulo %}Anular{% endblock %}
+{% block miga %}Anular calificación{% endblock %}
 {% block contenido %}
-<section class="tarjeta angosta">
-  <h1>Anular calificación</h1>
-  <dl>
-    <dt>Instrumento</dt><dd>{{ calificacion.instrumento }}</dd>
-    <dt>Ejercicio</dt><dd>{{ calificacion.ejercicio }}</dd>
-    <dt>Fecha de pago</dt><dd>{{ calificacion.fecha_pago|date:"d-m-Y" }}</dd>
-    <dt>Secuencia</dt><dd>{{ calificacion.secuencia }}</dd>
+<div class="ceja">MANTENEDOR TRIBUTARIO / ANULACIÓN</div>
+<h1 class="titulo">Anular calificación</h1>
+<p class="subtitulo">Revise los datos antes de confirmar.</p>
+
+<section class="tarjeta tarjeta-angosta">
+  <h2>Calificación a anular</h2>
+  <dl class="ficha">
+    <div><dt>Instrumento</dt><dd>{{ calificacion.instrumento }}</dd></div>
+    <div><dt>Ejercicio</dt><dd>{{ calificacion.ejercicio }}</dd></div>
+    <div><dt>Fecha de pago</dt><dd>{{ calificacion.fecha_pago|date:"d-m-Y" }}</dd></div>
+    <div><dt>Secuencia</dt><dd>{{ calificacion.secuencia }}</dd></div>
   </dl>
-  <p>La versión local quedará en estado ANULADA; no se borra.
-    {% if vuelve_bolsa %}<strong>Volverá a quedar vigente la versión de Bolsa.</strong>{% endif %}</p>
+  <div class="aviso aviso-info">La versión local quedará en estado ANULADA; no se borra.
+    {% if vuelve_bolsa %}<strong>Volverá a quedar vigente la versión de Bolsa.</strong>{% endif %}</div>
   <form method="post">
     {% csrf_token %}
     <input type="hidden" name="version" value="{{ calificacion.version }}">
-    <button class="peligro">Confirmar anulación</button>
-    <a class="boton" href="{% url 'calificaciones:consulta' %}">Cancelar</a>
+    <div class="acciones">
+      <a class="btn btn-secundario" href="{% url 'calificaciones:consulta' %}">Cancelar</a>
+      <button class="btn btn-peligro-lleno">Confirmar anulación</button>
+    </div>
   </form>
 </section>
 {% endblock %}

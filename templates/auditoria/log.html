@@ -1,33 +1,55 @@
 {% extends "base.html" %}
 {% block titulo %}Registro de cambios{% endblock %}
+{% block miga %}Registro de cambios{% endblock %}
 {% block contenido %}
-<h1>Registro de cambios{% if global %} (todos los corredores){% endif %}</h1>
-<form method="get" class="filtros">
-  {% for campo in form %}<label>{{ campo.label }} {{ campo }}</label>{% endfor %}
-  <button class="primario">Filtrar</button>
-  <a class="boton" href="{% url 'auditoria:log' %}">Limpiar</a>
+<div class="ceja">MANTENEDOR TRIBUTARIO / AUDITORÍA</div>
+<h1 class="titulo">Registro de cambios{% if global %} (todos los corredores){% endif %}</h1>
+<p class="subtitulo">{% if global %}Operaciones registradas en todos los corredores.{% else %}Operaciones registradas por su corredor.{% endif %}</p>
+
+<form method="get" class="tarjeta">
+  <h2>Filtros</h2>
+  {% if form.non_field_errors %}<div class="aviso aviso-error">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="rejilla rejilla-3">
+    {% for campo in form %}
+    <div class="campo{% if campo.errors %} invalido{% endif %}">
+      <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {{ campo }}
+      {% if campo.errors %}<div class="error">{{ campo.errors }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="acciones" style="margin-top:16px">
+    <a class="btn btn-secundario" href="{% url 'auditoria:log' %}">Limpiar</a>
+    <button class="btn btn-primario">Filtrar</button>
+  </div>
 </form>
-<table class="grilla">
-  <thead><tr><th>Fecha y hora</th><th>Usuario</th>{% if global %}<th>Corredor</th>{% endif %}<th>Operación</th><th>Forma</th><th>Instrumento</th><th>Llave</th></tr></thead>
-  <tbody>
-  {% for r in pagina %}
-    <tr>
-      <td>{{ r.fecha_hora|date:"d-m-Y H:i:s" }}</td><td>{{ r.usuario.username }}</td>
-      {% if global %}<td>{{ r.corredor|default:"—" }}</td>{% endif %}
-      <td>{{ r.get_operacion_display }}</td><td>{{ r.metodo_ingreso }}</td>
-      <td>{{ r.calificacion.instrumento }}</td>
-      <td><small>{{ r.llave.ejercicio }} · {{ r.llave.mercado }} · {{ r.llave.fecha_pago }} · #{{ r.llave.secuencia }}</small></td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="7" class="vacio">Sin registros.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% if pagina.has_other_pages %}
-<p class="paginas">
-  {% if pagina.has_previous %}<a href="?{{ parametros }}&amp;pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
-  Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
-  {% if pagina.has_next %}<a href="?{{ parametros }}&amp;pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
-</p>
-{% endif %}
+
+<section class="tarjeta">
+  <h2>Operaciones{% if pagina.paginator %} <span class="cuenta">({{ pagina.paginator.count }})</span>{% endif %}</h2>
+  <div class="tabla-envoltura">
+    <table class="tabla tabla-compacta">
+      <thead><tr><th>Fecha y hora</th><th>Usuario</th>{% if global %}<th>Corredor</th>{% endif %}<th>Operación</th><th>Forma</th><th>Instrumento</th><th>Llave</th></tr></thead>
+      <tbody>
+      {% for r in pagina %}
+        <tr>
+          <td>{{ r.fecha_hora|date:"d-m-Y H:i:s" }}</td><td>{{ r.usuario.username }}</td>
+          {% if global %}<td>{{ r.corredor|default:"—" }}</td>{% endif %}
+          <td><span class="insignia insignia-op-{{ r.operacion }}">{{ r.get_operacion_display }}</span></td><td>{{ r.metodo_ingreso }}</td>
+          <td class="inst">{{ r.calificacion.instrumento }}</td>
+          <td><span class="sub">{{ r.llave.ejercicio }} · {{ r.llave.mercado }} · {{ r.llave.fecha_pago }} · #{{ r.llave.secuencia }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="{% if global %}7{% else %}6{% endif %}" class="vacio">Sin registros.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagina.has_other_pages %}
+  <div class="paginas">
+    {% if pagina.has_previous %}<a class="btn btn-secundario" href="?{{ parametros }}&amp;pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+    <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    {% if pagina.has_next %}<a class="btn btn-secundario" href="?{{ parametros }}&amp;pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
 {% endblock %}
