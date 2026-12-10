@@ -18,7 +18,6 @@
     <div class="etiqueta">ESPACIO DE TRABAJO</div>
     <nav aria-label="Menú principal">
       <ul class="menu">
-        <li><a href="{% url 'inicio' %}">{% include "_icono.html" with nombre="inicio" %}Inicio</a></li>
         {% if "consultar" in permisos %}
         {% if ns == "calificaciones" and vista != "ingresar" %}
         <li><a href="{% url 'calificaciones:consulta' %}" class="activo" aria-current="page">{% include "_icono.html" with nombre="filtro" %}Calificaciones</a></li>
