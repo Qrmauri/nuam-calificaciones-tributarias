@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.crypto import salted_hmac
+from django.utils import timezone
 
 
 class Corredor(models.Model):
@@ -35,6 +36,8 @@ class Usuario(AbstractUser):
 
     rol = models.CharField(max_length=8, choices=Rol.choices, default=Rol.OPERADOR)
     version_acceso = models.PositiveIntegerField(default=1)
+    intentos_fallidos = models.PositiveIntegerField(default=0)
+    bloqueado_hasta = models.DateTimeField(null=True, blank=True)
     corredor = models.ForeignKey(
         Corredor, on_delete=models.PROTECT, null=True, blank=True, related_name="usuarios"
     )
@@ -65,3 +68,6 @@ class Usuario(AbstractUser):
         # Una modificación de permisos incrementa la versión e invalida sesiones antiguas.
         return salted_hmac("cuentas.Usuario.sesion", f"{self.password}:{self.version_acceso}",
                            secret=secret, algorithm="sha256").hexdigest()
+
+    def esta_bloqueado(self):
+        return self.bloqueado_hasta is not None and self.bloqueado_hasta > timezone.now()

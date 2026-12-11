@@ -1,0 +1,123 @@
+import json
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db import DatabaseError
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
+
+from auditoria.models import LogOperacion
+from calificaciones import changes
+from calificaciones.forms import IngresoManualForm
+from calificaciones.models import Calificacion
+from calificaciones.selectors import LLAVE, llave, obtener_visible, vuelve_bolsa
+from catalogo.factores import CATALOGO, PENDIENTES
+from cuentas.access import Accion, contexto_de_sesion, corredor_de_sesion
+from cuentas.decorators import requiere_corredor
+
+
+def iniciales(item, modo=None):
+    modo = modo or item.metodo_ingreso
+    data = {nombre: getattr(item, nombre) for nombre in (
+        "mercado", "ejercicio", "instrumento", "fecha_pago", "valor_historico", "descripcion",
+        "numero_dividendo", "factor_actualizacion", "acogido_isfut", "no_inscrito", "tipo_sociedad")}
+    data["modo"] = modo
+    for factor in item.factores.all():
+        data[f"f{factor.numero}"] = factor.valor if modo == "FACTORES" else factor.monto
+    return data
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@never_cache
+@requiere_corredor("calificaciones:listado")
+def modificar(request, pk):
+    contexto_de_sesion(request).exigir(Accion.MODIFICAR)
+    item = obtener_visible(request, pk)
+    token_base = request.POST.get("token_base") if request.method == "POST" else changes.preparar_formulario(request, pk, "MODIFICAR")
+    modo = request.POST.get("modo") if request.method == "POST" else request.GET.get("modo", item.metodo_ingreso)
+    modo = modo if modo in {"FACTORES", "MONTOS"} else item.metodo_ingreso
+    form = IngresoManualForm(request.POST if request.method == "POST" else None, initial=iniciales(item, modo), modo=modo)
+    for campo in LLAVE[:-1]:
+        form.fields[campo].disabled = True
+    if request.method == "POST" and form.is_valid():
+        try:
+            token = changes.preparar_modificacion(request, token_base, form)
+        except ValidationError as error:
+            form.add_error(None, " ".join(error.messages))
+        else:
+            factores = [{"numero": n, "concepto": nombre, "valor": form.resultado.factores.get(n),
+                "monto": form.cleaned_data.get(f"f{n}") if modo == "MONTOS" else None} for n, nombre in CATALOGO]
+            return render(request, "calificaciones/previa_cambio.html", {"item": item, "form": form,
+                "token": token, "factores": factores})
+    return render(request, "calificaciones/nuevo.html", {"form": form, "pendientes": PENDIENTES,
+        "titulo": "Modificar calificación", "edicion": True, "token_base": token_base, "item": item})
+
+
+@login_required
+@require_POST
+@never_cache
+def confirmar_modificacion(request, pk):
+    contexto_de_sesion(request).exigir(Accion.MODIFICAR)
+    try:
+        payload = changes._leer(request, request.POST.get("token"), "MODIFICAR")
+        if payload["objetivo"]["id"] != pk:
+            raise ValidationError("El formulario corresponde a otro registro.")
+        item, changed = changes.confirmar_modificacion(request, request.POST.get("token"))
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+        return redirect("calificaciones:listado")
+    except DatabaseError:
+        messages.error(request, "Oracle no pudo confirmar la modificación y su auditoría. El cambio se revirtió.")
+        return redirect("calificaciones:modificar", pk=pk)
+    messages.success(request, "Modificación y auditoría confirmadas." if changed else "Esta modificación ya estaba confirmada; no se duplicó.")
+    return redirect("calificaciones:historial", pk=item.pk)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@never_cache
+@requiere_corredor("calificaciones:listado")
+def anular(request, pk):
+    contexto_de_sesion(request).exigir(Accion.ANULAR)
+    if request.method == "POST":
+        try:
+            payload = changes._leer(request, request.POST.get("token"), "ANULAR")
+            if payload["objetivo"]["id"] != pk:
+                raise ValidationError("El formulario corresponde a otro registro.")
+            item, changed = changes.confirmar_anulacion(request, request.POST.get("token"))
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+            return redirect("calificaciones:listado")
+        except DatabaseError:
+            messages.error(request, "Oracle no pudo confirmar la anulación y su auditoría. El cambio se revirtió.")
+            return redirect("calificaciones:listado")
+        texto = "Versión local anulada y auditoría confirmada." if changed else "Esta anulación ya estaba confirmada."
+        if vuelve_bolsa(item):
+            texto += " La fuente Bolsa vuelve a estar visible para este corredor."
+        messages.success(request, texto)
+        return redirect("calificaciones:historial", pk=item.pk)
+    item = obtener_visible(request, pk)
+    token = changes.preparar_formulario(request, pk, "ANULAR")
+    return render(request, "calificaciones/anular.html", {"item": item, "token": token,
+        "vuelve_bolsa": vuelve_bolsa(item)})
+
+
+@login_required
+@require_GET
+@never_cache
+@requiere_corredor("calificaciones:listado")
+def historial(request, pk):
+    contexto_de_sesion(request).exigir(Accion.HISTORICO)
+    corredor = corredor_de_sesion(request)
+    item = get_object_or_404(Calificacion.objects.filter(Q(corredor_id=corredor) |
+        Q(origen="SISTEMA", corredor__isnull=True)), pk=pk)
+    logs = LogOperacion.objects.filter(corredor_id=corredor,
+        **{"calificacion__"+campo: valor for campo, valor in llave(item).items()}).select_related("usuario")
+    return render(request, "calificaciones/historial.html", {"item": item, "eventos": [
+        {"log": log, "antes": json.dumps(log.antes, ensure_ascii=False, indent=2),
+         "despues": json.dumps(log.despues, ensure_ascii=False, indent=2)} for log in logs]})

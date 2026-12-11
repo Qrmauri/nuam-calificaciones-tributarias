@@ -63,10 +63,10 @@ def confirmar_ingreso(request, token):
             secuencia = int(cursor.fetchone()[0])
         campos = {name: data[name] for name in (
             "ejercicio", "mercado", "instrumento", "fecha_pago", "valor_historico",
-            "descripcion", "numero_dividendo", "factor_actualizacion", "acogido_isfut",
+            "descripcion", "numero_dividendo", "factor_actualizacion", "acogido_isfut", "no_inscrito",
         )}
         calificacion = Calificacion.objects.using("default").create(
-            **campos, corredor_id=contexto.corredor_id, solicitud_id=solicitud_id,
+            **campos, tipo_sociedad=data.get("tipo_sociedad") or None, corredor_id=contexto.corredor_id, solicitud_id=solicitud_id,
             secuencia=secuencia, metodo_ingreso=data["modo"], base_calculo=resultado.base_calculo,
             suma_f8_f19=resultado.suma_f8_f19, version_reglas=VERSION_REGLAS,
         )

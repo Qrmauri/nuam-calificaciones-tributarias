@@ -135,9 +135,10 @@ def restablecer_clave(request, usuario_id, password1, password2, token):
         validate_password(password1, user=user)
         antes = snapshot_usuario(user)
         user.set_password(password1)
+        user.intentos_fallidos, user.bloqueado_hasta = 0, None
         user.version_acceso += 1
         user.full_clean()
-        user.save(using="default", update_fields=["password", "version_acceso"])
+        user.save(using="default", update_fields=["password", "version_acceso", "intentos_fallidos", "bloqueado_hasta"])
         AuditoriaService.registrar_administrativa(usuario_id=contexto.usuario_id, entidad="USUARIO", objetivo_id=user.pk,
             operacion="CLAVE_USUARIO", antes=antes, despues={**snapshot_usuario(user), "credencial": "restablecida"})
         return user

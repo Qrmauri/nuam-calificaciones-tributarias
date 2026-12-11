@@ -4,11 +4,21 @@ from catalogo.factores import MERCADOS
 
 
 class Calificacion(models.Model):
+    class Origen(models.TextChoices):
+        CORREDOR = "CORREDOR", "Corredor"
+        SISTEMA = "SISTEMA", "Bolsa"
+
+    class Estado(models.TextChoices):
+        VIGENTE = "VIGENTE", "Vigente"
+        ANULADA = "ANULADA", "Anulada"
+
     class Metodo(models.TextChoices):
         MONTOS = "MONTOS", "Montos"
         FACTORES = "FACTORES", "Factores directos"
 
-    corredor = models.ForeignKey("cuentas.Corredor", on_delete=models.PROTECT)
+    corredor = models.ForeignKey("cuentas.Corredor", on_delete=models.PROTECT, null=True, blank=True)
+    origen = models.CharField(max_length=8, choices=Origen.choices, default=Origen.CORREDOR)
+    estado = models.CharField(max_length=7, choices=Estado.choices, default=Estado.VIGENTE)
     solicitud_id = models.UUIDField(unique=True, editable=False)
     ejercicio = models.PositiveSmallIntegerField()
     mercado = models.CharField(max_length=3, choices=MERCADOS)
@@ -19,9 +29,12 @@ class Calificacion(models.Model):
     valor_historico = models.PositiveBigIntegerField()
     descripcion = models.CharField(max_length=200)
     acogido_isfut = models.BooleanField(default=False)
+    no_inscrito = models.BooleanField(default=False)
+    factores_editados = models.BooleanField(default=False)
     factor_actualizacion = models.DecimalField(max_digits=18, decimal_places=8, default=0)
     metodo_ingreso = models.CharField(max_length=8, choices=Metodo.choices)
-    canal_ingreso = models.CharField(max_length=7, choices=(("MANUAL", "Manual"), ("ARCHIVO", "Archivo")), default="MANUAL")
+    canal_ingreso = models.CharField(max_length=7, choices=(("MANUAL", "Ingreso manual"), ("ARCHIVO", "Archivo"),
+        ("AJUSTE", "Modificación manual"), ("SISTEMA", "Bolsa")), default="MANUAL")
     tipo_sociedad = models.CharField(max_length=1, choices=(("A", "A"), ("C", "C")), blank=True, null=True)
     version = models.PositiveIntegerField(default=1)
     ultima_carga = models.ForeignKey("cargas.Carga", on_delete=models.PROTECT, null=True)
@@ -29,6 +42,7 @@ class Calificacion(models.Model):
     suma_f8_f19 = models.DecimalField(max_digits=9, decimal_places=8)
     version_reglas = models.CharField(max_length=32)
     creada_en = models.DateTimeField(auto_now_add=True)
+    modificada_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "CALIFICACION"
@@ -42,7 +56,11 @@ class Calificacion(models.Model):
             models.CheckConstraint(condition=models.Q(mercado__in=["ACC", "CFI", "FMU"]), name="calif_mercado_ck"),
             models.CheckConstraint(
                 condition=(models.Q(canal_ingreso="MANUAL", secuencia__gt=10000, secuencia__lte=9999999999)
-                           | models.Q(canal_ingreso="ARCHIVO", secuencia__lte=9999999999)), name="calif_secuencia_ck"),
+                           | models.Q(canal_ingreso__in=["ARCHIVO", "AJUSTE", "SISTEMA"], secuencia__lte=9999999999)), name="calif_secuencia_ck"),
+            models.CheckConstraint(condition=(models.Q(origen="CORREDOR", corredor__isnull=False,
+                canal_ingreso__in=["MANUAL", "ARCHIVO", "AJUSTE"]) | models.Q(origen="SISTEMA", corredor__isnull=True,
+                canal_ingreso="SISTEMA", estado="VIGENTE")), name="calif_origen_corredor_ck"),
+            models.CheckConstraint(condition=models.Q(estado__in=["VIGENTE", "ANULADA"]), name="calif_estado_ck"),
             models.CheckConstraint(condition=models.Q(tipo_sociedad__isnull=True) | models.Q(tipo_sociedad__in=["A", "C"]), name="calif_sociedad_ck"),
             models.CheckConstraint(condition=models.Q(version__gte=1, version__lte=999999), name="calif_version_ck"),
             models.CheckConstraint(condition=models.Q(valor_historico__lte=9999999999, numero_dividendo__lte=9999999999), name="calif_enteros_ck"),
@@ -62,6 +80,7 @@ class FactorCalificacion(models.Model):
     numero = models.PositiveSmallIntegerField()
     valor = models.DecimalField(max_digits=9, decimal_places=8)
     monto = models.DecimalField(max_digits=18, decimal_places=2, null=True)
+    editado_manual = models.BooleanField(default=False)
 
     class Meta:
         db_table = "FACTOR_CALIFICACION"

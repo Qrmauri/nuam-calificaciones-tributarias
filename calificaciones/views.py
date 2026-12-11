@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from calificaciones.forms import FiltrosForm, IngresoManualForm
 from calificaciones.models import Calificacion
+from calificaciones.selectors import vigentes
 from calificaciones.services import confirmar_ingreso, leer_previa, preparar_ingreso
 from catalogo.factores import CATALOGO, PENDIENTES
 from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
@@ -32,15 +33,24 @@ def listado(request):
     contexto = contexto_de_sesion(request)
     contexto.exigir(Accion.CONSULTAR)
     form = FiltrosForm(request.GET)
-    queryset = filtrar_por_corredor(Calificacion.objects.prefetch_related("factores"), request)
+    queryset = vigentes(request).prefetch_related("factores")
     if form.is_valid():
         for campo in ("mercado", "ejercicio"):
             if form.cleaned_data[campo]:
                 queryset = queryset.filter(**{campo: form.cleaned_data[campo]})
         if form.cleaned_data["instrumento"]:
             queryset = queryset.filter(instrumento__icontains=form.cleaned_data["instrumento"])
+        origen = form.cleaned_data["origen"]
+        if origen == "SISTEMA":
+            queryset = queryset.filter(origen="SISTEMA")
+        elif origen == "MANUAL":
+            queryset = queryset.filter(canal_ingreso__in=["MANUAL", "AJUSTE"])
+        elif origen == "ARCHIVO":
+            queryset = queryset.filter(canal_ingreso="ARCHIVO")
     else:
         queryset = queryset.none()
+    if "limpiar" in request.GET:
+        queryset, form = queryset.none(), FiltrosForm()
     pagina = Paginator(queryset, 20).get_page(request.GET.get("page"))
     parametros = request.GET.copy()
     parametros.pop("page", None)
@@ -57,8 +67,10 @@ def listado(request):
 @requiere_corredor("calificaciones:listado")
 def detalle(request, pk):
     contexto_de_sesion(request).exigir(Accion.CONSULTAR)
-    item = get_object_or_404(filtrar_por_corredor(Calificacion.objects.prefetch_related("factores"), request), pk=pk)
-    return render(request, "calificaciones/detalle.html", {"item": item, "factores": filas_factores(item)})
+    item = get_object_or_404(vigentes(request).prefetch_related("factores"), pk=pk)
+    contexto = contexto_de_sesion(request)
+    return render(request, "calificaciones/detalle.html", {"item": item, "factores": filas_factores(item),
+        "puede_modificar": contexto.permite(Accion.MODIFICAR), "puede_anular": contexto.permite(Accion.ANULAR) and item.corredor_id is not None})
 
 
 @login_required

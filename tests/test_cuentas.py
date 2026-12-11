@@ -62,7 +62,7 @@ class AccesoTests(SimpleTestCase):
         request = self.request(Usuario.Rol.ADMIN, None)
         contexto = contexto_de_sesion(request)
         self.assertTrue(contexto.permite(Accion.LOG_GLOBAL))
-        self.assertFalse(contexto.permite(Accion.MODIFICAR))
+        self.assertTrue(contexto.permite(Accion.MODIFICAR))
         with self.assertRaises(PermissionDenied):
             corredor_de_sesion(request)
 
@@ -82,7 +82,7 @@ class AccesoTests(SimpleTestCase):
         self.assertFalse(contexto.permite(Accion.LOG_GLOBAL))
 
     def test_superuser_does_not_bypass_business_policy(self):
-        request = self.request(Usuario.Rol.ADMIN, None)
+        request = self.request(Usuario.Rol.OPERADOR, 1)
         request.user.is_superuser = True
         request.user.is_staff = True
         with self.assertRaises(PermissionDenied):

@@ -1,0 +1,5 @@
+{% extends "cuentas/base.html" %}{% block title %}Anular versión local{% endblock %}
+{% block content %}<h1>Anular versión local</h1><p>{{ item.instrumento }}. {{ item.descripcion }}</p>
+<p>La anulación conserva la calificación y su historial. El cambio y su auditoría se confirman juntos en Oracle.</p>
+{% if vuelve_bolsa %}<p>Al anular esta versión local, la fuente Bolsa volverá a estar visible para este corredor.</p>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><div class="actions"><button type="submit">Confirmar anulación</button><a href="{% url 'calificaciones:listado' %}">Cancelar</a></div></form>{% endblock %}

@@ -191,7 +191,7 @@ class OracleCalificacionesTests(TestCase):
             with self.assertRaises(PermissionDenied):
                 method()
         for sql in ("UPDATE LOG_OPERACION SET OPERACION='X' WHERE ID=%s", "DELETE FROM LOG_OPERACION WHERE ID=%s"):
-            with self.assertRaises(DatabaseError), transaction.atomic():
+            with self.assertRaisesMessage(DatabaseError, "ORA-20001"), transaction.atomic():
                 with connection.cursor() as cursor:
                     cursor.execute(sql, [log.pk])
         self.assertEqual(LogOperacion.objects.get().operacion, "ALTA_MANUAL")

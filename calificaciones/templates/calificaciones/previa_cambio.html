@@ -1,0 +1,10 @@
+{% extends "cuentas/base.html" %}{% load decimales %}
+{% block title %}Revisar modificación{% endblock %}{% block main_class %}wide{% endblock %}
+{% block content %}<h1>Revisar modificación</h1>
+<p>{{ item.instrumento }}. El cambio aún no está guardado. La versión revisada se comprobará al confirmar.</p>
+<p>{{ form.cleaned_data.descripcion }}</p>
+<div class="table-scroll" role="region" aria-label="Factores modificados" tabindex="0"><table><caption>Factores que se confirmarán</caption><thead><tr><th scope="col">Factor</th><th scope="col">Concepto provisional</th><th scope="col">Valor</th></tr></thead><tbody>
+{% for factor in factores %}<tr><th scope="row">F{{ factor.numero }}</th><td>{{ factor.concepto }}</td><td>{{ factor.valor|factor8 }}</td></tr>{% endfor %}
+</tbody></table></div>
+<form method="post" action="{% url 'calificaciones:confirmar-modificacion' item.pk %}">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><div class="actions"><button type="submit">Confirmar modificación</button><a href="{% url 'calificaciones:modificar' item.pk %}">Volver a abrir el formulario</a><a href="{% url 'calificaciones:listado' %}">Cancelar</a></div></form>
+{% endblock %}

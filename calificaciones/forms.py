@@ -30,6 +30,8 @@ class IngresoManualForm(forms.Form):
     numero_dividendo = forms.IntegerField(label="Número de dividendo", min_value=0, max_value=9999999999, initial=0, required=False)
     factor_actualizacion = DecimalEstricto(label="Factor de actualización", min_value=0, max_digits=18, decimal_places=8, initial=Decimal(0), required=False)
     acogido_isfut = forms.BooleanField(label="Acogido a ISFUT", required=False)
+    no_inscrito = forms.BooleanField(label="Instrumento no inscrito", required=False)
+    tipo_sociedad = forms.ChoiceField(label="Tipo de sociedad", choices=(("", "Sin especificar"), ("A", "A"), ("C", "C")), required=False)
 
     def __init__(self, data=None, *args, modo="MONTOS", **kwargs):
         super().__init__(data, *args, **kwargs)
@@ -78,10 +80,13 @@ class IngresoManualForm(forms.Form):
     def datos_serializables(self):
         # Solo datos ya validados; no se incluyen campos extra del POST.
         return {name: (format(value, "f") if isinstance(value, Decimal) else value if isinstance(value, bool) else str(value))
-                for name, value in self.cleaned_data.items()}
+                for name, value in self.cleaned_data.items()
+                if not (name in {"no_inscrito", "tipo_sociedad"} and not value)}
 
 
 class FiltrosForm(forms.Form):
+    origen = forms.ChoiceField(label="Origen", choices=(("", "Todos los orígenes"),
+        ("SISTEMA", "Bolsa"), ("MANUAL", "Corredor – manual"), ("ARCHIVO", "Corredor – archivo")), required=False)
     mercado = forms.ChoiceField(label="Mercado", choices=(("", "Todos los mercados"), *MERCADOS), required=False)
     ejercicio = forms.IntegerField(label="Ejercicio", min_value=1000, max_value=9999, required=False)
     instrumento = forms.CharField(label="Instrumento", max_length=50, required=False)

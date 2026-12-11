@@ -43,10 +43,12 @@ def aplicar_merge(request, carga, fila, limpio, *, version_esperada):
     source = ", ".join(f"%s AS {columna}" for columna in columnas)
     on = " AND ".join(f"t.{columna}=s.{columna}" for columna in columnas[:6])
     updates = ", ".join(f"t.{columna}=s.{columna}" for columna in columnas[6:18])
-    inserts = ", ".join((*columnas[:19], "VERSION", "CREADA_EN"))
-    values = ", ".join([f"s.{columna}" for columna in columnas[:19]] + ["1", "SYS_EXTRACT_UTC(SYSTIMESTAMP)"])
+    inserts = ", ".join((*columnas[:19], "VERSION", "CREADA_EN", "ORIGEN", "ESTADO", "NO_INSCRITO", "FACTORES_EDITADOS"))
+    values = ", ".join([f"s.{columna}" for columna in columnas[:19]] +
+        ["1", "SYS_EXTRACT_UTC(SYSTIMESTAMP)", "'CORREDOR'", "'VIGENTE'", "0", "0"])
     sql = f"""MERGE INTO CALIFICACION t USING (SELECT {source} FROM DUAL) s ON ({on})
-              WHEN MATCHED THEN UPDATE SET {updates}, t.VERSION=t.VERSION+1
+              WHEN MATCHED THEN UPDATE SET {updates}, t.VERSION=t.VERSION+1,
+                  t.ESTADO='VIGENTE', t.FACTORES_EDITADOS=0, t.MODIFICADA_EN=SYS_EXTRACT_UTC(SYSTIMESTAMP)
                   WHERE t.VERSION=s.VERSION_ESPERADA
               WHEN NOT MATCHED THEN INSERT ({inserts}) VALUES ({values})
                   WHERE s.VERSION_ESPERADA=0"""

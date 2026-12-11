@@ -5,12 +5,13 @@ def snapshot_calificacion(item):
     """Valores confirmables; decimales como texto, sin referencias a la vista actual."""
     campos = {name: getattr(item, name) for name in (
         "ejercicio", "mercado", "instrumento", "fecha_pago", "valor_historico", "descripcion",
-        "numero_dividendo", "factor_actualizacion", "acogido_isfut", "tipo_sociedad",
+        "numero_dividendo", "factor_actualizacion", "acogido_isfut", "tipo_sociedad", "no_inscrito",
     )}
     valores = list(item.factores.all())
     return {
         "id": item.pk, "corredor_id": item.corredor_id, "secuencia": item.secuencia,
-        "origen": "CORREDOR", "estado": "VIGENTE", "metodo": item.metodo_ingreso,
+        "origen": item.origen, "estado": item.estado, "metodo": item.metodo_ingreso,
+        "factores_editados": item.factores_editados,
         "canal": item.canal_ingreso, "version": item.version, "version_reglas": item.version_reglas,
         "carga_id": str(item.ultima_carga_id) if item.ultima_carga_id else None,
         "campos": {name: format(value, "f") if isinstance(value, Decimal)

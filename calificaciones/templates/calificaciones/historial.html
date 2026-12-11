@@ -1,0 +1,6 @@
+{% extends "cuentas/base.html" %}{% block title %}Historial de calificación{% endblock %}{% block main_class %}wide{% endblock %}
+{% block content %}<p><a href="{% url 'calificaciones:listado' %}">Volver a calificaciones</a></p><h1>Historial de calificación</h1>
+<p>{{ item.instrumento }}. Estado de esta versión: {{ item.get_estado_display }}. Corredor de sesión: {{ request.session.corredor_id }}.</p>
+<p>Operaciones confirmadas para esta llave dentro de tu corredor. Los datos anteriores y nuevos son de solo consulta.</p>
+{% for evento in eventos %}<article><h2>{{ evento.log.get_operacion_display }}</h2><p>{{ evento.log.fecha|date:'Y-m-d H:i:s' }}. {{ evento.log.usuario.username }}</p><details><summary>Ver valores anteriores y nuevos</summary><h3>Antes</h3><pre>{{ evento.antes }}</pre><h3>Después</h3><pre>{{ evento.despues }}</pre></details></article>{% empty %}<p>No hay cambios locales registrados para esta llave.</p>{% endfor %}
+{% endblock %}

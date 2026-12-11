@@ -5,6 +5,16 @@ from auditoria.models import LogOperacion
 
 class AuditoriaService:
     @staticmethod
+    def registrar_cambio(*, calificacion, usuario_id, operacion, solicitud_id, antes, despues):
+        if not connections["default"].in_atomic_block or calificacion.corredor_id is None:
+            raise RuntimeError("El cambio local y su log requieren la misma transacción Oracle.")
+        if operacion not in {"MODIFICA_MANUAL", "ANULA_MANUAL"}:
+            raise ValueError("Operación manual no permitida.")
+        return LogOperacion.objects.using("default").create(usuario_id=usuario_id,
+            corredor_id=calificacion.corredor_id, calificacion=calificacion, operacion=operacion,
+            solicitud_id=solicitud_id, antes=antes, despues=despues)
+
+    @staticmethod
     def registrar_administrativa(*, usuario_id, entidad, objetivo_id, operacion, antes, despues):
         if not connections["default"].in_atomic_block:
             raise RuntimeError("El cambio administrativo y su log requieren la misma transacción.")

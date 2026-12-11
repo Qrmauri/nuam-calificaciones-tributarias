@@ -1,8 +1,14 @@
 from django.urls import path
 from calificaciones import views
+from calificaciones import change_views
 
 app_name = "calificaciones"
 urlpatterns = [
+    path("ingresar/", views.nuevo, name="ingresar"),
+    path("<int:pk>/modificar/", change_views.modificar, name="modificar"),
+    path("<int:pk>/modificar/confirmar/", change_views.confirmar_modificacion, name="confirmar-modificacion"),
+    path("<int:pk>/anular/", change_views.anular, name="anular"),
+    path("<int:pk>/historial/", change_views.historial, name="historial"),
     path("", views.listado, name="listado"),
     path("nueva/", views.nuevo, name="nuevo"),
     path("confirmar/", views.confirmar, name="confirmar"),

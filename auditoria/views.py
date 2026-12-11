@@ -8,6 +8,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from auditoria.models import LogOperacion
+from auditoria.forms import FiltrosAuditoriaForm
 from catalogo.factores import CATALOGO
 from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
 
@@ -30,8 +31,27 @@ def logs_autorizados(request):
 @require_GET
 @never_cache
 def listado(request):
-    pagina = Paginator(logs_autorizados(request), 30).get_page(request.GET.get("page"))
-    return render(request, "auditoria/listado.html", {"pagina": pagina})
+    query = logs_autorizados(request)
+    form = FiltrosAuditoriaForm(request.GET, global_=contexto_de_sesion(request).permite(Accion.LOG_GLOBAL))
+    if form.is_valid():
+        datos = form.cleaned_data
+        for campo in ("desde", "hasta"):
+            if datos.get(campo):
+                query = query.filter(**{"fecha__date__"+("gte" if campo == "desde" else "lte"): datos[campo]})
+        if datos.get("usuario"):
+            query = query.filter(usuario__username__icontains=datos["usuario"])
+        if datos.get("instrumento"):
+            query = query.filter(calificacion__instrumento__icontains=datos["instrumento"])
+        if datos.get("operacion"):
+            query = query.filter(operacion=datos["operacion"])
+        if datos.get("corredor"):
+            query = query.filter(corredor=datos["corredor"])
+    else:
+        query = query.none()
+    parametros = request.GET.copy()
+    parametros.pop("page", None)
+    pagina = Paginator(query, 30).get_page(request.GET.get("page"))
+    return render(request, "auditoria/listado.html", {"pagina": pagina, "form": form, "parametros": parametros.urlencode()})
 
 
 @login_required
@@ -39,7 +59,7 @@ def listado(request):
 @never_cache
 def detalle(request, pk):
     item = get_object_or_404(logs_autorizados(request), pk=pk)
-    if item.entidad != LogOperacion.Entidad.CALIFICACION:
+    if item.entidad not in {LogOperacion.Entidad.CALIFICACION, LogOperacion.Entidad.BOLSA}:
         etiquetas = {"id": "ID", "usuario": "Usuario", "rol": "Rol", "corredor_id": "ID del corredor",
                      "corredor_nombre": "Corredor", "activo": "Cuenta activa", "version": "Versión",
                      "nombre": "Nombre", "credencial": "Credencial"}

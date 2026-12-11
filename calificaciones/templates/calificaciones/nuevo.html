@@ -2,7 +2,8 @@
 {% block title %}Ingreso manual{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block content %}
-<h1>Ingreso manual</h1>
+<h1>{{ titulo|default:'Ingreso manual' }}</h1>
+{% if edicion %}<p>Se conserva la llave del registro. Una modificación de Bolsa crea o reactiva la versión local del corredor seleccionado.</p>{% endif %}
 <p>Completa los datos, revisa el resultado y confirma para guardar.</p>
 <p class="notice">Configuración de desarrollo pendiente de validar con nuam. F34–F37 aún no admiten ingreso.</p>
 <div class="actions" aria-label="Forma de ingreso">
@@ -12,6 +13,7 @@
 <p class="muted">Cambiar de forma de ingreso abre un formulario nuevo. No convierte ni conserva los valores actuales.</p>
 <form method="post">
   {% csrf_token %}
+  {% if edicion %}<input type="hidden" name="token_base" value="{{ token_base }}">{% endif %}
   {% if form.errors %}<div class="errors" role="alert"><p>Revisa los campos indicados.</p>{{ form.non_field_errors }}</div>{% endif %}
   <fieldset><legend>Identificación del pago</legend>
     <input type="hidden" name="modo" value="{{ form.modo_ingreso }}">
@@ -19,7 +21,7 @@
     <div class="grid">
       {% for field in form.identificacion %}{% if field.name != 'modo' %}{% include 'calificaciones/_field.html' %}{% endif %}{% endfor %}
     </div>
-    <p class="muted">Dividendo y factor de actualización vacíos se guardan como 0. La secuencia se asigna al confirmar.</p>
+    <p class="muted">Dividendo y factor de actualización vacíos se guardan como 0. {% if edicion %}La secuencia se conserva.{% else %}La secuencia se asigna al confirmar.{% endif %}</p>
   </fieldset>
   <fieldset><legend>{% if form.modo_ingreso == 'FACTORES' %}Factores directos{% else %}Montos para calcular los factores{% endif %}</legend>
     <p>{% if form.modo_ingreso == 'FACTORES' %}Cada factor debe estar entre 0 y 1, con hasta 8 decimales.{% else %}Base = suma de montos F8–F19. F8–F33 = monto / base. Hasta 2 decimales por monto.{% endif %}</p>
