@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -16,6 +17,7 @@ from calificaciones.forms import IngresoManualForm
 from calificaciones.models import Calificacion
 from calificaciones.selectors import LLAVE, llave, obtener_visible, vuelve_bolsa
 from catalogo.factores import CATALOGO, PENDIENTES
+from catalogo.models import catalogo_vigente, etiquetar_formulario
 from cuentas.access import Accion, contexto_de_sesion, corredor_de_sesion
 from cuentas.decorators import requiere_corredor
 
@@ -28,7 +30,10 @@ def iniciales(item, modo=None):
     data["modo"] = modo
     for factor in item.factores.all():
         data[f"f{factor.numero}"] = factor.valor if modo == "FACTORES" else factor.monto
-    return data
+        if modo == "MONTOS" and factor.editado_manual:
+            data[f"ajuste_f{factor.numero}"] = factor.valor
+            data["aplicar_ajustes"] = True
+    return {name: format(value, "f") if isinstance(value, Decimal) else value for name, value in data.items()}
 
 
 @login_required
@@ -51,10 +56,10 @@ def modificar(request, pk):
             form.add_error(None, " ".join(error.messages))
         else:
             factores = [{"numero": n, "concepto": nombre, "valor": form.resultado.factores.get(n),
-                "monto": form.cleaned_data.get(f"f{n}") if modo == "MONTOS" else None} for n, nombre in CATALOGO]
+                "monto": form.cleaned_data.get(f"f{n}") if modo == "MONTOS" else None} for n, nombre in catalogo_vigente()]
             return render(request, "calificaciones/previa_cambio.html", {"item": item, "form": form,
                 "token": token, "factores": factores})
-    return render(request, "calificaciones/nuevo.html", {"form": form, "pendientes": PENDIENTES,
+    return render(request, "calificaciones/nuevo.html", {"form": etiquetar_formulario(form, catalogo_vigente()), "pendientes": PENDIENTES,
         "titulo": "Modificar calificación", "edicion": True, "token_base": token_base, "item": item})
 
 

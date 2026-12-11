@@ -5,8 +5,11 @@ from config.views import live
 from cuentas.views import IngresoView
 from cuentas.admin_views import administracion
 from auditoria.views import listado as log_compatibilidad
+from django.contrib.auth.views import LogoutView
 
 urlpatterns = [
+    path("salir/", LogoutView.as_view(), name="logout"),
+    path("catalogo/", include("catalogo.urls")),
     path("login/", IngresoView.as_view(), name="login"),
     path("log/", log_compatibilidad, name="log"),
     path("admin/", administracion),

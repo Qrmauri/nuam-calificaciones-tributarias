@@ -1,0 +1,5 @@
+{% extends "cuentas/base.html" %}{% block title %}Catálogo de factores{% endblock %}{% block main_class %}wide{% endblock %}
+{% block content %}<p><a href="{% url 'cuentas:administracion' %}">Volver a administración</a></p><h1>Catálogo de factores</h1>
+<p>Los conceptos son provisionales. Editar un nombre no modifica fórmulas, precisión ni factores habilitados.</p>
+<div class="table-scroll" role="region" aria-label="Conceptos de los factores" tabindex="0"><table><caption>Homologación de desarrollo</caption><thead><tr><th scope="col">Factor</th><th scope="col">Concepto</th><th scope="col">Estado</th><th scope="col">Gestión</th></tr></thead><tbody>
+{% for item in factores %}<tr><th scope="row">F{{ item.pk }}</th><td>{{ item.concepto }}</td><td>{% if item.pk > 33 %}Ingreso bloqueado{% else %}Habilitado{% endif %}</td><td><a href="{% url 'catalogo:editar' item.pk %}">Editar concepto F{{ item.pk }}</a></td></tr>{% endfor %}</tbody></table></div>{% endblock %}

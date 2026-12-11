@@ -23,6 +23,8 @@ class Accion(StrEnum):
     GESTIONAR_USUARIOS = "gestionar_usuarios"
     GESTIONAR_CORREDORES = "gestionar_corredores"
     SELECCIONAR_CORREDOR = "seleccionar_corredor"
+    GESTIONAR_CATALOGO = "gestionar_catalogo"
+    GESTIONAR_FUENTES = "gestionar_fuentes"
 
 
 # Fase 5: CARGAR incluye crear/actualizar CSV del propio corredor, autorizado por el usuario.
@@ -33,6 +35,7 @@ PERMISOS = {
     ),
     Usuario.Rol.ADMIN: frozenset({Accion.CONSULTAR, Accion.INGRESAR, Accion.CARGAR, Accion.LOG_GLOBAL,
                                  Accion.MODIFICAR, Accion.ANULAR, Accion.HISTORICO,
+                                 Accion.GESTIONAR_CATALOGO, Accion.GESTIONAR_FUENTES,
                                  Accion.GESTIONAR_USUARIOS, Accion.GESTIONAR_CORREDORES, Accion.SELECCIONAR_CORREDOR}),
 }
 

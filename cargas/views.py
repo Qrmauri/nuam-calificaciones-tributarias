@@ -23,6 +23,7 @@ from cargas.processing import confirmar_carga
 from cargas.repositories.mongo import MongoValidationReportRepository
 from cargas.validation import InformeNoDisponible, cancelar_carga, informe_validado, preparar_carga
 from catalogo.factores import CATALOGO
+from catalogo.models import catalogo_vigente
 from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
 from cuentas.decorators import requiere_corredor
 
@@ -143,7 +144,7 @@ def fila_detalle(request, carga_id, numero):
         raise Http404
     valores = fila["limpio"]["factores"] if fila["limpio"] else {}
     factores = [{"numero": n, "concepto": concepto, "valor": Decimal(valores[str(n)]) if str(n) in valores else None}
-                for n, concepto in CATALOGO]
+                for n, concepto in catalogo_vigente()]
     return render(request, "cargas/fila.html", {"carga": carga, "fila": fila, "factores": factores})
 
 

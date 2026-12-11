@@ -22,6 +22,7 @@ class AuditoriaService:
             "USUARIO": {"id", "usuario", "rol", "corredor_id", "corredor_nombre", "activo", "version", "credencial"},
             "CORREDOR": {"id", "nombre", "version"},
             "CONTEXTO": {"corredor_id", "corredor_nombre"},
+            "CATALOGO": {"numero", "concepto", "version"},
         }
         for snapshot in (antes, despues):
             if (entidad not in permitidos or not isinstance(snapshot, dict) or set(snapshot) - permitidos[entidad]

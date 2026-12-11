@@ -14,15 +14,16 @@ from calificaciones.models import Calificacion
 from calificaciones.selectors import vigentes
 from calificaciones.services import confirmar_ingreso, leer_previa, preparar_ingreso
 from catalogo.factores import CATALOGO, PENDIENTES
+from catalogo.models import catalogo_vigente, etiquetar_formulario
 from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
 from cuentas.decorators import requiere_corredor
 
 logger = logging.getLogger(__name__)
 
 
-def filas_factores(calificacion):
+def filas_factores(calificacion, catalogo=CATALOGO):
     valores = {factor.numero: factor for factor in calificacion.factores.all()}
-    return [{"numero": numero, "concepto": concepto, "factor": valores.get(numero)} for numero, concepto in CATALOGO]
+    return [{"numero": numero, "concepto": concepto, "factor": valores.get(numero)} for numero, concepto in catalogo]
 
 
 @login_required
@@ -32,6 +33,7 @@ def filas_factores(calificacion):
 def listado(request):
     contexto = contexto_de_sesion(request)
     contexto.exigir(Accion.CONSULTAR)
+    catalogo = catalogo_vigente()
     form = FiltrosForm(request.GET)
     queryset = vigentes(request).prefetch_related("factores")
     if form.is_valid():
@@ -55,8 +57,8 @@ def listado(request):
     parametros = request.GET.copy()
     parametros.pop("page", None)
     return render(request, "calificaciones/listado.html", {
-        "form": form, "pagina": pagina, "parametros": parametros.urlencode(), "catalogo": CATALOGO,
-        "filas": [(item, filas_factores(item)) for item in pagina],
+        "form": form, "pagina": pagina, "parametros": parametros.urlencode(), "catalogo": catalogo,
+        "filas": [(item, filas_factores(item, catalogo)) for item in pagina],
         "puede_ingresar": contexto.permite(Accion.INGRESAR),
     })
 
@@ -69,7 +71,7 @@ def detalle(request, pk):
     contexto_de_sesion(request).exigir(Accion.CONSULTAR)
     item = get_object_or_404(vigentes(request).prefetch_related("factores"), pk=pk)
     contexto = contexto_de_sesion(request)
-    return render(request, "calificaciones/detalle.html", {"item": item, "factores": filas_factores(item),
+    return render(request, "calificaciones/detalle.html", {"item": item, "factores": filas_factores(item, catalogo_vigente()),
         "puede_modificar": contexto.permite(Accion.MODIFICAR), "puede_anular": contexto.permite(Accion.ANULAR) and item.corredor_id is not None})
 
 
@@ -79,6 +81,7 @@ def detalle(request, pk):
 @requiere_corredor("calificaciones:nuevo")
 def nuevo(request):
     contexto_de_sesion(request).exigir(Accion.INGRESAR)
+    catalogo = catalogo_vigente()
     modo = "FACTORES" if request.GET.get("modo") == "FACTORES" else "MONTOS"
     if request.method == "POST" and request.POST.get("accion") == "editar":
         try:
@@ -92,9 +95,9 @@ def nuevo(request):
             token = preparar_ingreso(request, form)
             valores = [{"numero": numero, "concepto": concepto, "valor": form.resultado.factores.get(numero),
                         "monto": form.cleaned_data.get(f"f{numero}") if form.modo_ingreso == "MONTOS" else None}
-                       for numero, concepto in CATALOGO]
+                       for numero, concepto in catalogo]
             return render(request, "calificaciones/previa.html", {"form": form, "token": token, "factores": valores})
-    return render(request, "calificaciones/nuevo.html", {"form": form, "pendientes": PENDIENTES})
+    return render(request, "calificaciones/nuevo.html", {"form": etiquetar_formulario(form, catalogo), "pendientes": PENDIENTES})
 
 
 @login_required

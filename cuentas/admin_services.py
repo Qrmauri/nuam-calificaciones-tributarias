@@ -15,7 +15,8 @@ from cuentas.models import Corredor, Usuario
 SALT = "cuentas.administracion.v1"
 ACCIONES = {"usuario_nuevo": Accion.GESTIONAR_USUARIOS, "usuario_editar": Accion.GESTIONAR_USUARIOS,
             "usuario_clave": Accion.GESTIONAR_USUARIOS, "corredor_nuevo": Accion.GESTIONAR_CORREDORES,
-            "corredor_editar": Accion.GESTIONAR_CORREDORES, "seleccionar": Accion.SELECCIONAR_CORREDOR}
+            "corredor_editar": Accion.GESTIONAR_CORREDORES, "seleccionar": Accion.SELECCIONAR_CORREDOR,
+            "factor_editar": Accion.GESTIONAR_CATALOGO}
 
 
 def _version(objeto):

@@ -10,6 +10,7 @@ from django.views.decorators.http import require_GET
 from auditoria.models import LogOperacion
 from auditoria.forms import FiltrosAuditoriaForm
 from catalogo.factores import CATALOGO
+from catalogo.models import catalogo_vigente
 from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
 
 ETIQUETAS = {"ejercicio": "Ejercicio", "mercado": "Mercado", "instrumento": "Instrumento",
@@ -65,7 +66,7 @@ def detalle(request, pk):
                      "nombre": "Nombre", "credencial": "Credencial"}
         claves = list(dict.fromkeys([*item.antes, *item.despues]))
         return render(request, "auditoria/administrativa.html", {"item": item,
-            "objetivo": item.despues.get("usuario") or item.despues.get("nombre") or item.usuario.username,
+            "objetivo": item.despues.get("usuario") or item.despues.get("nombre") or item.despues.get("concepto") or item.usuario.username,
             "cambios": [
             {"campo": etiquetas.get(clave, clave), "antes": item.antes.get(clave), "despues": item.despues.get(clave)}
             for clave in claves if item.antes.get(clave) != item.despues.get(clave)]})
@@ -74,7 +75,7 @@ def detalle(request, pk):
     factores = [{"numero": n, "concepto": concepto,
                  "valor": Decimal(valores[str(n)]) if str(n) in valores else None,
                  "anterior": Decimal(anteriores[str(n)]) if str(n) in anteriores else None}
-                for n, concepto in CATALOGO]
+                for n, concepto in catalogo_vigente()]
     return render(request, "auditoria/detalle.html", {
         "item": item, "antes": json.dumps(item.antes, ensure_ascii=False, indent=2),
         "despues": json.dumps(item.despues, ensure_ascii=False, indent=2),
