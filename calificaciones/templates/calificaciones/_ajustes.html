@@ -1,0 +1,4 @@
+{% if form.modo_ingreso == 'MONTOS' %}<details><summary>Ajustar factores resultantes</summary>
+<p>Los montos y la base se conservan. Los valores diferentes del cálculo se identifican como ajustados y quedan auditados. F34–F37 siguen bloqueados.</p>
+<form method="post" action="{% if item %}{% url 'calificaciones:ajustar-modificacion' item.pk %}{% else %}{% url 'calificaciones:ajustar-ingreso' %}{% endif %}">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+{{ ajustes_form.non_field_errors }}<div class="grid">{% for field in ajustes_form %}{% include 'calificaciones/_field.html' %}{% endfor %}</div><button type="submit">Revisar factores ajustados</button></form></details>{% endif %}

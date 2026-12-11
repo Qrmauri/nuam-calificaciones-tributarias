@@ -1,4 +1,5 @@
 {% extends "cuentas/base.html" %}
+{% load l10n %}
 {% block title %}Ingreso manual{% endblock %}
 {% block main_class %}wide{% endblock %}
 {% block content %}
@@ -14,6 +15,7 @@
 <form method="post">
   {% csrf_token %}
   {% if edicion %}<input type="hidden" name="token_base" value="{{ token_base }}">{% endif %}
+  {% if form.tiene_ajustes %}<p class="notice">Este cálculo tiene factores ajustados. Se conservarán hasta que confirmes que quieres descartarlos.</p><input type="hidden" name="aplicar_ajustes" value="on">{% for ajuste in form.ajustes_ingresados %}<input type="hidden" name="{{ ajuste.name }}" value="{{ ajuste.value|unlocalize }}">{% endfor %}<div class="field">{{ form.confirmar_recalculo.label_tag }}{{ form.confirmar_recalculo }}</div>{% endif %}
   {% if form.errors %}<div class="errors" role="alert"><p>Revisa los campos indicados.</p>{{ form.non_field_errors }}</div>{% endif %}
   <fieldset><legend>Identificación del pago</legend>
     <input type="hidden" name="modo" value="{{ form.modo_ingreso }}">

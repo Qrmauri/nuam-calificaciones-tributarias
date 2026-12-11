@@ -7,4 +7,5 @@
 {% for factor in factores %}<tr><th scope="row">F{{ factor.numero }}</th><td>{{ factor.concepto }}</td><td>{{ factor.valor|factor8 }}</td></tr>{% endfor %}
 </tbody></table></div>
 <form method="post" action="{% url 'calificaciones:confirmar-modificacion' item.pk %}">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><div class="actions"><button type="submit">Confirmar modificación</button><a href="{% url 'calificaciones:modificar' item.pk %}">Volver a abrir el formulario</a><a href="{% url 'calificaciones:listado' %}">Cancelar</a></div></form>
+{% include 'calificaciones/_ajustes.html' with ajustes_form=ajustes_form|default:form.formulario_ajustes %}
 {% endblock %}

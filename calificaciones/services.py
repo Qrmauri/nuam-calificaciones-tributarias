@@ -69,10 +69,12 @@ def confirmar_ingreso(request, token):
             **campos, tipo_sociedad=data.get("tipo_sociedad") or None, corredor_id=contexto.corredor_id, solicitud_id=solicitud_id,
             secuencia=secuencia, metodo_ingreso=data["modo"], base_calculo=resultado.base_calculo,
             suma_f8_f19=resultado.suma_f8_f19, version_reglas=VERSION_REGLAS,
+            factores_editados=bool(form.ajustados),
         )
         FactorCalificacion.objects.using("default").bulk_create([
             FactorCalificacion(calificacion=calificacion, numero=numero, valor=resultado.factores[numero],
-                               monto=data[f"f{numero}"] if data["modo"] == "MONTOS" else None)
+                               monto=data[f"f{numero}"] if data["modo"] == "MONTOS" else None,
+                               editado_manual=numero in form.ajustados)
             for numero in ACTIVOS
         ])
         AuditoriaService.registrar_alta(calificacion=calificacion, usuario_id=contexto.usuario_id,

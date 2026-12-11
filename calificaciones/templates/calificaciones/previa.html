@@ -20,4 +20,5 @@
   <form method="post" action="{% url 'calificaciones:nuevo' %}">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><button class="secondary" name="accion" value="editar" type="submit">Volver a editar</button></form>
   <a href="{% url 'calificaciones:listado' %}">Cancelar</a>
 </div>
+{% include 'calificaciones/_ajustes.html' with ajustes_form=ajustes_form|default:form.formulario_ajustes %}
 {% endblock %}
