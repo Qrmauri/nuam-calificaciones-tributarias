@@ -4,6 +4,7 @@
 !.env.oracle.example
 .secrets
 .git
+staticfiles
 .venv
 venv
 __pycache__

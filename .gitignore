@@ -9,6 +9,7 @@ __pycache__/
 *.py[cod]
 *.log
 .coverage
+staticfiles/
 htmlcov/
 .idea/
 .vscode/
