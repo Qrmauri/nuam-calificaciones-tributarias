@@ -1,5 +1,9 @@
 # Fase 3: cálculo de factores y validaciones
 
+Registro histórico. Consultar [README.md](README.md) e [INTEGRACION.md](INTEGRACION.md)
+para la versión unificada 0.6.0 y [resultados actuales](docs/RESULTADOS_PRUEBAS.md).
+Las reglas tributarias siguen pendientes de validación por nuam.
+
 Actualización del 7 de diciembre de 2026: ya se integró Oracle local y se ejecutaron
 las pruebas de cuentas y sesiones; ver [ORACLE_LOCAL.md](ORACLE_LOCAL.md). La validación
 de las reglas tributarias y la homologación por nuam continúan pendientes.

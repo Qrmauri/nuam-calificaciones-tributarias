@@ -1,5 +1,10 @@
 # Administración del sistema
 
+Actualización de la unificación 0.6.0: modificación, anulación e historial ya
+están disponibles. La matriz siguiente describe los permisos vigentes; la evidencia
+del 8 de diciembre se conserva como registro histórico. Ver [INTEGRACION.md](INTEGRACION.md)
+y [docs/RESULTADOS_PRUEBAS.md](docs/RESULTADOS_PRUEBAS.md) para la verificación actual.
+
 Ampliación autorizada el 2026-12-08 sobre la fase 5. ADMIN gestiona cuentas y
 corredores, consulta la auditoría global y realiza las operaciones tributarias
 implementadas dentro de un corredor seleccionado explícitamente en su sesión.
@@ -11,17 +16,22 @@ Esta decisión reemplaza el alcance inicial de ADMIN limitado a auditoría.
 | --- | --- | --- | --- |
 | Consultar calificaciones e informes CSV | Su corredor | Su corredor | Corredor seleccionado |
 | Ingreso manual por montos o factores | Su corredor | No | Corredor seleccionado |
+| Modificación y anulación local | No | Su corredor | Corredor seleccionado |
+| Historial por llave | Su corredor | Su corredor | Corredor seleccionado |
 | Subir CSV y crear/actualizar por llave | Su corredor | No | Corredor seleccionado |
 | Confirmar o cancelar cargas | Propias, de su corredor | No | Cualquier autor, del corredor seleccionado |
 | Consultar auditoría | No | Su corredor | Global, incluso con corredor activo |
 | Crear usuarios, cambiar rol/estado y restablecer contraseña | No | No | Sí |
 | Crear o renombrar corredores | No | No | Sí |
+| Editar conceptos provisionales del catálogo | No | No | Sí, con auditoría |
 | Seleccionar contexto de operación | Asignado a su cuenta | Asignado a su cuenta | Selector explícito |
 | Editar o borrar logs | No | No | No |
 
-La modificación manual, anulación e integración con Bolsa aún no tienen servicios
-ni pantallas. Las constantes históricas de permiso de REVISION no implementan esas
-funciones. Se definirán en otra fase; las fórmulas provisionales no cambian.
+La modificación manual y la anulación tienen revisión/confirmación y control de
+versión. Una corrección de Bolsa crea o reactiva la versión local; la fuente queda
+intacta. El historial se limita al corredor de sesión. La sincronización con Bolsa
+real sigue pendiente; solo existen fuentes ficticias para demostrar la prevalencia.
+Las fórmulas provisionales y el bloqueo de F34–F37 se conservan.
 
 ## Uso
 
@@ -82,7 +92,7 @@ administrativas en el log; conservan los registros anteriores y su trigger inmut
 | Acceso y contexto | `cuentas/access.py`, `models.py`, `middleware.py`, `decorators.py`, `context_processors.py`, migración `0002`. |
 | Auditoría | `auditoria/models.py`, `services.py`, `views.py`, migración `0005`, listado/detalle y plantilla administrativa. |
 | Operación tributaria | Servicios/vistas manuales y de cargas permiten ADMIN dentro del contexto seleccionado. |
-| Entorno | Compose utiliza `nuam-web:0.5.1`, sin dependencias adicionales ni puertos de bases publicados. |
+| Entorno | Compose utiliza `nuam-web:0.6.0`, con WhiteNoise fijado ni puertos de bases publicados. |
 | Verificación | Nuevas pruebas de alcance, servicios, HTTP, transacciones y concurrencia. |
 
 ## Comandos para actualizar y probar

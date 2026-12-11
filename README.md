@@ -1,241 +1,172 @@
 # Mantenedor de Calificaciones Tributarias — nuam
 
-Proyecto de **fases 1 a 5** para Proyecto Integrado, Analista Programador, INACAP.
+Proyecto Integrado, Analista Programador, INACAP. La versión **0.6.0** reúne el
+avance de las fases 1–5, el administrador completo y las funciones de modificación,
+anulación e historial. `main` es la línea compartida del proyecto unificado.
+
 Referencia funcional: [prototipo del grupo](https://giant-weta-skjd52.my.canva.site/).
+Las fórmulas, la homologación tributaria y el formato CSV siguen siendo propuestas
+de desarrollo pendientes de validar con nuam.
 
-**Oracle local ya integrado:** seguir [ORACLE_LOCAL.md](ORACLE_LOCAL.md) para levantar
-la base aislada, crear cuentas de desarrollo y ejecutar las pruebas reales. Las
-instrucciones de Oracle externo de este README siguen disponibles como alternativa.
+## Qué incluye
 
-## Alcance de esta entrega
+- Ingreso manual por montos o factores, revisión y confirmación firmada.
+- Ajuste explícito de factores calculados, conservando montos/base y registrando
+  los valores finales. El recálculo pide confirmar el descarte de ajustes previos.
+- Consulta con filtros, modificación, anulación lógica e historial por llave.
+- Fuentes ficticias de Bolsa de solo lectura: una versión local vigente prevalece
+  para su corredor; anularla permite volver a ver la fuente original.
+- CSV de **montos y factores**, validación, previsualización, rechazos y
+  confirmación/reanudación. Oracle realiza MERGE por llave en una transacción por fila.
+- ADMIN completo: cuentas, roles, activación, restablecimiento de contraseñas,
+  corredores, conceptos del catálogo y auditoría global. Selección explícita de
+  corredor antes de operar datos tributarios.
+- Bloqueo de ingreso tras intentos fallidos, sesiones con vencimiento, CSRF,
+  formularios firmados y control de versiones.
+- Auditoría protegida por el ORM y triggers Oracle; protección de las fuentes Bolsa
+  y sus factores. Ningún rol puede editar o borrar logs.
 
-La fase 1 incluye Django, seis apps, Docker Compose, configuración de Oracle,
-conexión MongoDB mediante un repositorio PyMongo y comprobaciones.
-La fase 2 incorpora usuarios, roles, sesiones y el contexto de corredor.
-El inicio redirige al acceso de usuario. Consultar [FASE_2.md](FASE_2.md) para la
-matriz de permisos, aprovisionamiento y estado de las pruebas Oracle.
-La fase 3 agrega el servicio de cálculo por monto/base y validaciones con Decimal,
-con reglas explícitas y política provisional. Ver [FASE_3.md](FASE_3.md) para usarlo,
-estudiarlo y conocer qué reglas aún requieren validación con nuam.
+## Arquitectura
 
-La fase 4 incorpora ingreso manual por montos o factores, previsualización,
-confirmación, consulta del corredor y auditoría local/global. La calificación,
-sus 26 factores habilitados y su log se guardan en una misma transacción Oracle.
-Ver [FASE_4.md](FASE_4.md) para probar, estudiar y revisar los pendientes.
-La fase 5 incorpora CSV de montos y factores, informes en MongoDB, creación y
-actualización por llave con MERGE y una transacción Oracle independiente por fila.
-Ver [FASE_5.md](FASE_5.md) para plantillas, permisos, reanudación y evidencia.
-ADMIN ahora permite gestionar usuarios/corredores, consultar auditoría global y
-operar calificaciones/CSV dentro de un corredor seleccionado explícitamente en sesión.
-Ver [ADMINISTRACION.md](ADMINISTRACION.md) para la matriz vigente y cómo actualizar.
-Modificación manual, anulación y sincronización con Bolsa todavía no se implementan.
-Las reglas tributarias siguen siendo provisionales, pendientes de validar con nuam.
-
-## Arquitectura y decisiones
-
-| Parte | Responsabilidad |
+| Componente | Responsabilidad |
 | --- | --- |
-| Django | Monolito con apps `calificaciones`, `calculo`, `cargas`, `auditoria`, `cuentas`, `catalogo`. |
-| Oracle | Única base del ORM; fuente de verdad de usuarios, sesiones, calificaciones, factores, CARGA con totales/hash y auditoría. |
-| MongoDB | Informes CSV con filas válidas/rechazadas, errores y resultados recuperables, limitados por corredor. |
-| Compose | Ejecuta Django y MongoDB; publica solo la aplicación en `127.0.0.1:8000`. |
+| Django | Monolito con apps `calificaciones`, `calculo`, `cargas`, `auditoria`, `cuentas` y `catalogo`. |
+| Oracle | Única base del ORM y fuente de verdad: usuarios, sesiones, corredores, catálogo, calificaciones, factores, CARGA y auditoría. |
+| MongoDB | Informes CSV con filas válidas/rechazadas, errores y resultados, mediante repositorio PyMongo directo y filtros por corredor. |
+| Docker Compose | Entorno compartido con imágenes fijadas, volúmenes y red interna. Solo la web publica un puerto en loopback. |
+| WhiteNoise | Sirve los estáticos recopilados al construir la imagen. |
 
-La configuración base permite conectar una instancia Oracle externa. El perfil
-optativo de [ORACLE_LOCAL.md](ORACLE_LOCAL.md), autorizado posteriormente por el grupo,
-crea una instancia Free aislada y un esquema propio. Ninguna opción utiliza SQLite.
+Oracle puede ser externo o del perfil local Free. MongoDB no sustituye Oracle;
+reemplaza el detalle previsto como CARGA_FILA/CARGA_ERROR. No se utiliza Djongo ni
+django-mongodb-backend. No existe una transacción distribuida entre las dos bases.
 
-MongoDB está en una red interna y no publica puertos al host. Django está además
-en una red con salida para conectarse al Oracle configurado. La aplicación usa un usuario
-MongoDB `readWrite` limitado a su base; no recibe las credenciales del administrador.
-El driver Oracle funciona en modo Thin, sin instalar Oracle Instant Client.
+## Permisos vigentes
 
-Las versiones directas están en `requirements.in`; `requirements.txt` fija también
-las dependencias transitivas. Las imágenes de Python y MongoDB incluyen versión y digest.
-La imagen de aplicación se construye localmente como `nuam-web:0.5.1`.
+| Función | OPERADOR | REVISION | ADMIN |
+| --- | --- | --- | --- |
+| Consulta e historial | Su corredor y fuente Bolsa disponible | Su corredor y fuente Bolsa disponible | Corredor seleccionado |
+| Ingreso manual | Su corredor | No | Corredor seleccionado |
+| Modificación y anulación local | No | Su corredor | Corredor seleccionado |
+| Subida CSV de montos/factores | Su corredor | No | Corredor seleccionado |
+| Confirmar/cancelar cargas | Propias de su corredor | No | Cualquier autor del corredor seleccionado |
+| Consultar informes CSV | Su corredor | Su corredor | Corredor seleccionado |
+| Auditoría | No, salvo historial del registro | Su corredor | Global, incluso con corredor activo |
+| Usuarios, roles, corredores y conceptos | No | No | Gestión global auditada |
 
-## Requisitos
+El corredor operativo siempre se obtiene de la sesión. El selector validado de
+ADMIN es el único formulario que establece ese contexto; los campos de un CSV o
+formulario tributario no pueden reemplazarlo. La fuente Bolsa es global de lectura;
+las correcciones son locales y no exponen datos de otros corredores.
 
-- Docker Desktop iniciado con motor de contenedores **Linux** y Docker Compose.
-- Python 3.14 para generar `.env` y, opcionalmente, ejecutar las pruebas nativas.
-- Acceso a una instancia Oracle 19c o superior compatible con Django 5.2, con un
-  esquema de desarrollo y su usuario asignados. No usar cuentas SYS/SYSTEM.
-- Acceso a Internet para descargar las imágenes y dependencias durante la construcción.
+ADMIN no puede desactivarse ni quitarse su propio rol. Cambiar acceso o contraseña
+invalida sesiones anteriores; `is_staff`/`is_superuser` no sustituyen el rol de negocio.
+Editar un concepto del catálogo no cambia fórmulas ni factores habilitados.
 
-No hace falta instalar Python en el host si se prepara `.env` manualmente con secretos
-aleatorios propios. El script incluido es el procedimiento recomendado.
+## Reglas y consistencia
 
-## Inicio en PowerShell
+- `Decimal`, factores con ocho decimales y redondeo provisional `ROUND_HALF_UP`.
+- F8–F33 requieren valores explícitos; F34–F37 permanecen vacíos y bloqueados.
+- La suma F8–F19 no puede superar 1, incluidos excesos por redondeo.
+- Llave: corredor, ejercicio, mercado, instrumento, fecha de pago y secuencia.
+  El alta manual genera una secuencia Oracle mayor que 10.000; CSV y correcciones
+  de registros existentes conservan la secuencia correspondiente a su llave.
+- Cada cambio tributario y su log se confirman juntos en Oracle. En CSV, también
+  los factores y totales de esa fila comparten transacción; un fallo del log revierte la fila.
+- La versión revisada se comprueba al modificar, anular y confirmar CSV.
+  Las confirmaciones repetidas se reconocen sin duplicar el cambio ni su log.
+- CARGA conserva cabecera, hashes y totales; MongoDB guarda el informe. Si falla
+  el informe después de un commit Oracle, la carga se puede reanudar desde sus logs.
+- CSV de desarrollo: UTF-8, separador `;`, punto decimal, fecha DD-MM-AAAA,
+  encabezados fijos descargables; máximo 1 MiB y 500 filas. Las plantillas de la
+  implementación anterior de main tienen otro contrato y deben descargarse nuevamente.
 
-Ejecutar estos comandos desde la carpeta que contiene este README:
+El ejemplo del informe con base `368745318` está cubierto por las pruebas del
+cálculo y del formulario. Su aprobación tributaria sigue pendiente de nuam.
+
+## Inicio con Oracle Free local
+
+Requisitos: Docker Desktop con contenedores Linux, Docker Compose y Python 3.14
+para generar los archivos locales. Ejecutar desde la carpeta del repositorio:
 
 ```powershell
 python scripts/init_env.py
-notepad .env
+python scripts/init_oracle_env.py
+.\scripts\oracle_local.ps1 up
+.\scripts\oracle_local.ps1 migrate
+.\scripts\oracle_local.ps1 seed
+.\scripts\oracle_local.ps1 check
 ```
 
-El generador crea secretos diferentes para Django y ambos usuarios MongoDB. No imprime
-los valores y se niega a sobrescribir `.env`. Completar localmente:
+Los generadores crean secretos propios y se niegan a sobrescribir archivos
+existentes. `seed` guarda las credenciales de demostración en el archivo privado
+`.secrets/usuarios-desarrollo.json`; no las imprime. La cuenta `auditor` es ADMIN
+completo. Cada integrante genera sus propias claves; no compartir `.env` ni `.secrets`.
 
-- `ORACLE_DSN`: `host:puerto/nombre_servicio` indicado por quien administra Oracle.
-- `ORACLE_USER`: usuario del esquema de desarrollo.
-- `ORACLE_PASSWORD`: contraseña de ese usuario.
+La web usa `http://127.0.0.1:8000/cuenta/ingresar/` por defecto. El puerto depende
+de `WEB_PORT`; en el equipo de desarrollo original se utiliza **18000**.
+Si se cambia, ajustar también los orígenes CSRF. Oracle y MongoDB no publican puertos.
 
-Desde Docker Desktop, `host.docker.internal` permite alcanzar un Oracle que ya esté
-instalado en el equipo anfitrión. Si Oracle está en otro servidor, utilizar su nombre
-o IP autorizada. El puerto 1521 de ese servicio externo debe ser accesible desde Docker;
-Compose no publica ni modifica el puerto de Oracle.
+Para Oracle externo y los detalles del perfil local, consultar
+[ORACLE_LOCAL.md](ORACLE_LOCAL.md). La aplicación se conecta con su usuario de
+esquema; SYS/SYSTEM se reserva al aprovisionamiento y al runner temporal de pruebas.
 
-Los demás valores predeterminados sirven para la instalación local. Si se cambia
-`WEB_PORT`, ajustar también los puertos de `DJANGO_CSRF_TRUSTED_ORIGINS`.
-Mantener iguales `MONGO_DATABASE`, `MONGO_APP_USER` y sus contraseñas tras inicializar
-el volumen, salvo que se realice una rotación explícita en MongoDB.
+### Actualizar una instalación existente de las fases
 
-```powershell
-docker compose config --quiet
-python scripts/check_compose.py
-docker compose up -d --build --wait --wait-timeout 180
-docker compose ps
-Invoke-RestMethod http://127.0.0.1:8000/health/live/
-docker compose exec web python manage.py check_connections --database mongo
-docker compose exec web python manage.py check_connections --database oracle
-```
+Conservar `.env`, `.env.oracle.local`, `.secrets` y los volúmenes. Obtener `main`
+y ejecutar `up`, `migrate` y `check`; **no repetir seed ni regenerar contraseñas**.
+Las migraciones agregan campos/tablas y reparan la compilación del trigger del log.
+Se comprobaron sobre el Oracle local conservando todas las filas y contraseñas anteriores.
 
-La ruta de salud devuelve `{"status":"ok","phase":5}`. **Solo comprueba Django**:
-no representa que Oracle esté disponible ni que las funciones tributarias estén aprobadas.
-El arranque permite comprobar Django y MongoDB aunque todavía no se haya configurado
-Oracle. `check_connections` informará `not_configured` para Oracle en ese caso.
+La versión alternativa de main `23097a3` tenía otro esquema. El proyecto bloquea
+sus tablas antes de migrar; si alguien la hubiera instalado, necesitaría un plan
+de traslado a un esquema separado. No usar `--fake` ni borrar volúmenes para resolverlo.
+El grupo confirmó que esa versión solo estaba en GitHub.
 
-Para verificar ambos servicios y obtener salida apta para registro:
+## Rutas principales
 
-```powershell
-docker compose exec web python manage.py check_connections --json
-```
-
-Resultados posibles: `ok`, `not_configured`, `unavailable`. Si cualquiera falla, el
-comando termina con código distinto de cero. No imprime contraseñas, DSN ni excepciones
-del driver. Realiza solo `SELECT 1 FROM DUAL` y `ping`, sin escrituras.
-
-## Pruebas sin base de datos
-
-Dentro del contenedor:
-
-```powershell
-docker compose exec web python manage.py check
-docker compose exec web python manage.py test tests --settings=tests.settings -v 2
-docker compose exec web python manage.py demostrar_calculo
-```
-
-O usando únicamente Python, sin Docker ni conexiones reales:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe manage.py check --settings=tests.settings
-.\.venv\Scripts\python.exe manage.py test tests --settings=tests.settings -v 2
-```
-
-Las pruebas de `tests` son `SimpleTestCase`: no crean bases ni ejecutan SQL real.
-Verifican la salud, configuración, conexiones simuladas, secretos, sesiones simuladas,
-roles, alcance de corredor, ingreso manual, lector CSV y filtros del repositorio Mongo.
-Los casos de `oracle_tests` requieren un esquema temporal Oracle y MongoDB real;
-seguir `scripts/oracle_local.ps1 -Action test` y [ORACLE_LOCAL.md](ORACLE_LOCAL.md).
-La suite incluye además 27 casos de cálculo decimal y validación de factores.
-Las conexiones simuladas **no sustituyen** las comprobaciones reales anteriores.
-`python scripts/check_compose.py` puede ejecutarse con Docker CLI instalado aunque el
-motor no esté iniciado; valida la configuración usando secretos efímeros en memoria.
-
-Para comprobar persistencia en un entorno de desarrollo, usar un documento ficticio
-con identificador propio mediante el comando de infraestructura siguiente. No es una
-función de negocio y no debe utilizar datos tributarios:
-
-```powershell
-docker compose exec -T mongo mongosh --quiet --eval 'const d=db.getSiblingDB(process.env.MONGO_INITDB_DATABASE); d.auth(process.env.MONGO_APP_USER,process.env.MONGO_APP_PASSWORD); d.fase1_sondeo.updateOne({_id:"persistencia-fase1"},{$set:{tipo:"dato-ficticio"}},{upsert:true}); print(d.fase1_sondeo.countDocuments({_id:"persistencia-fase1"}));'
-docker compose restart mongo
-docker compose exec web python manage.py check_connections --database mongo
-docker compose exec -T mongo mongosh --quiet --eval 'const d=db.getSiblingDB(process.env.MONGO_INITDB_DATABASE); d.auth(process.env.MONGO_APP_USER,process.env.MONGO_APP_PASSWORD); print(d.fase1_sondeo.countDocuments({_id:"persistencia-fase1"}));'
-```
-
-Se espera `1` antes y después del reinicio. Esperar que MongoDB esté saludable si el
-sondeo se ejecuta inmediatamente después de reiniciar. Los volúmenes proporcionan
-persistencia, pero no sustituyen respaldos.
-
-## Migraciones de Django
-
-Una vez comprobada la conexión Oracle y con autorización sobre un **esquema de desarrollo**:
-
-```powershell
-docker compose exec web python manage.py migrate --plan
-docker compose exec web python manage.py migrate
-```
-
-Se incluyen las migraciones de Django, cuentas, calificaciones, factores y auditoría,
-una secuencia Oracle para altas manuales y un trigger de inmutabilidad del log.
-Antes de migrar una instalación ajena al perfil local, confirmar que el esquema
-es nuevo: cambiar AUTH_USER_MODEL sobre una instalación previa requiere un plan de
-migración específico. El arranque no ejecuta migraciones automáticamente.
-Los privilegios requeridos para migrar deben acordarse con el administrador de Oracle.
-
-## Detener y diagnosticar
-
-```powershell
-docker compose logs --tail 50 web mongo
-docker compose down
-```
-
-`down` conserva los volúmenes. No usar `down -v` si se necesitan los datos.
-Los scripts de inicialización de MongoDB solo se ejecutan con un volumen nuevo;
-editar `.env` no cambia las contraseñas de una base ya inicializada.
-Si `docker version` no muestra servidor o no existe el pipe de Docker Desktop,
-abrir Docker Desktop y esperar a que el motor Linux esté iniciado. Si informa que
-falta WSL/virtualización o requiere instalación, resolverlo antes de levantar Compose.
-
-`.env` se excluye de Git, del contexto Docker y del ZIP entregable. El contenedor web
-solo recibe sus variables necesarias; no recibe `MONGO_ROOT_PASSWORD`.
-No compartir la salida completa de `docker compose config`, ya que expande secretos;
-utilizar `config --quiet` para comprobar sintaxis.
-
-Esta configuración está destinada al trabajo local del grupo. HTTPS, respaldos,
-monitoreo, despliegue remoto y endurecimiento de producción se definen en otra fase.
-
-## Reglas que deben respetar las siguientes fases
-
-- El corredor se obtiene siempre de la sesión autenticada, nunca de parámetros enviados.
-- Los roles son OPERADOR, REVISION y ADMIN. OPERADOR puede crear/actualizar por CSV
-  registros de su corredor; la confirmación/cancelación de una carga queda ligada a su autor.
-  ADMIN puede gestionar cargas de cualquier autor dentro del corredor seleccionado en sesión.
-- Calificación y LogOperacion se confirman en una misma transacción Oracle; si falla
-  la auditoría, se revierte también la modificación. El log es de solo inserción.
-- Cada fila confirmada de una carga tendrá su propia transacción Oracle.
-- Oracle conserva CARGA, totales y hash; MongoDB guarda el detalle diseñado como
-  CARGA_FILA/CARGA_ERROR. No existe una transacción compartida entre ambas bases.
-- Los informes usan filtro obligatorio por corredor, manejo de fallos de MongoDB,
-  límites de tamaño y decimales como texto, sin `float`.
-- Las reglas de redondeo, factores obligatorios, reintentos y estados deben validarse
-  con nuam; fase 5 usa las propuestas de desarrollo autorizadas y documentadas.
-
-## Glosario breve
-
-| Término | Explicación para la exposición |
+| Ruta | Función |
 | --- | --- |
-| Imagen | Plantilla versionada para ejecutar un servicio. |
-| Contenedor | Instancia en ejecución de una imagen. |
-| Compose | Define cómo arrancan y se conectan los servicios. |
-| Volumen | Almacenamiento que persiste al recrear contenedores. |
-| DSN | Dirección y nombre de servicio para conectarse a Oracle. |
-| Repositorio | Clase que concentra el acceso a una fuente de datos. |
-| Liveness | Señal de que el proceso web responde. |
-| Fuente de verdad | Almacenamiento definitivo que prevalece ante discrepancias. |
+| `/cuenta/ingresar/` | Ingreso; `/login/` se conserva como alias. |
+| `/cuenta/administracion/` | ADMIN completo; `/admin/` dirige a este panel. |
+| `/cuenta/administracion/corredor/` | Selección de contexto del administrador. |
+| `/calificaciones/` | Consulta; detalle, modificación, anulación e historial desde cada registro. |
+| `/calificaciones/nueva/` | Ingreso manual; `/calificaciones/ingresar/` se conserva como alias. |
+| `/cargas/` | Cargas e informes; desde «Nueva carga» se elige montos o factores. |
+| `/auditoria/` | Auditoría con filtros; `/log/` se conserva como alias. |
+| `/catalogo/` | Conceptos provisionales administrados por ADMIN. |
+| `/health/live/` | Salud web y versión; no certifica la conexión de las bases. |
 
-## Trabajo del grupo
+La salud devuelve `status: ok`, `version: 0.6.0` y el marcador heredado `phase: 5`.
+La disponibilidad real de ambas bases se comprueba con `check_connections`, no con ese marcador.
 
-Consultar [COLABORACION.md](COLABORACION.md) para clonar, invitar integrantes y trabajar
-mediante ramas y pull requests. La conexión Oracle se configura en cada equipo;
-las credenciales no se publican en GitHub.
+## Pruebas
 
-## Referencias técnicas
+```powershell
+.\scripts\oracle_local.ps1 test
+python manage.py test tests --settings=tests.settings --noinput
+python scripts/check_compose.py --oracle-local
+```
 
-- [Django 5.2: Oracle](https://docs.djangoproject.com/en/5.2/ref/databases/#oracle-notes).
-- [Docker Compose: modelo de aplicación](https://docs.docker.com/compose/intro/compose-application-model).
-- [PyMongo: compatibilidad](https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo).
-- [python-oracledb](https://python-oracledb.readthedocs.io/en/latest/user_guide/introduction.html).
+El comando Python requiere instalar `requirements.txt` en ese intérprete. Las
+pruebas `tests` son `SimpleTestCase` y no ejecutan SQL. `oracle_tests` crea un
+esquema Oracle temporal y usa MongoDB real, limpiando solo sus documentos de prueba.
+No se utiliza SQLite. El runner de integración es el único que recibe la cuenta
+administrativa necesaria para crear y eliminar su esquema temporal.
+
+Evidencia de la unificación: **109 pruebas sin SQL y 107 pruebas con bases reales**,
+más navegador real con roles, ambos CSV, correcciones, anulación, historial,
+ajustes y revisión en 320/768/1024/1440 px. Ver
+[docs/RESULTADOS_PRUEBAS.md](docs/RESULTADOS_PRUEBAS.md).
+
+## Documentación y trabajo del grupo
+
+- [INTEGRACION.md](INTEGRACION.md): decisiones de unificación, conservación y actualización.
+- [ADMINISTRACION.md](ADMINISTRACION.md): cuentas, contexto y permisos.
+- [FASE_3.md](FASE_3.md), [FASE_4.md](FASE_4.md) y [FASE_5.md](FASE_5.md): registros históricos y reglas provisionales.
+- [COLABORACION.md](COLABORACION.md): trabajo compartido sobre main y ramas de tareas.
+
+Pendientes: validación de nuam, conexión real con Bolsa, F34–F37, políticas de
+retención, respaldos/restauración, cargas mayores, HTTPS y despliegue de producción.
+Las fuentes de Bolsa incluidas son ficticias, no una sincronización externa.
+Esta entrega mantiene la protección de datos y los acuerdos de desarrollo; no es
+una certificación tributaria ni de producción.

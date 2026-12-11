@@ -1,5 +1,9 @@
 # Fase 5: cargas CSV e informes MongoDB
 
+Registro de la entrega original. La versión unificada 0.6.0 mantiene ambos formatos
+y amplía las operaciones según [INTEGRACION.md](INTEGRACION.md). Instalación, permisos
+y evidencia vigentes: [README.md](README.md) y [resultados](docs/RESULTADOS_PRUEBAS.md).
+
 Actualización posterior de permisos: [ADMINISTRACION.md](ADMINISTRACION.md) describe
 la ampliación autorizada de ADMIN. Las referencias de esta guía a ADMIN limitado a
 auditoría documentan la entrega inicial de fase 5 y quedan reemplazadas por esa matriz.

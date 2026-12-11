@@ -1,5 +1,10 @@
 # Fase 2: usuarios, roles y aislamiento por corredor
 
+Registro histórico. El estado actual de la versión unificada 0.6.0 está en
+[README.md](README.md) e [INTEGRACION.md](INTEGRACION.md), incluidos ADMIN completo
+y las pruebas actuales. Las restricciones originales de esta entrega no sustituyen
+esos documentos.
+
 Actualización del 7 de diciembre de 2026: la integración Oracle pendiente de esta
 entrega se completó en la instancia local aislada; ver [ORACLE_LOCAL.md](ORACLE_LOCAL.md).
 El resto de este registro conserva el estado de la entrega original.

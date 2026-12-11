@@ -1,5 +1,11 @@
 # Oracle local y cuentas de desarrollo
 
+Esta guía describe la incorporación original de Oracle. Para actualizar a 0.6.0,
+seguir [README.md](README.md) e [INTEGRACION.md](INTEGRACION.md); las cifras de pruebas
+inferiores son históricas. ADMIN ahora gestiona el sistema y opera en un corredor
+seleccionado. Ver [resultados actuales](docs/RESULTADOS_PRUEBAS.md). No repetir `seed`
+al actualizar una base existente.
+
 Integración realizada el 7 de diciembre de 2026, sobre la rama de cálculo de fase 3.
 Este perfil usa una instancia nueva de Oracle Free en Docker; no altera otra base
 de datos que el grupo tenga instalada. Los permisos actuales de ADMIN se conservan.
@@ -53,7 +59,7 @@ Las cuentas de aplicación se crean solo cuando se ejecuta `seed`:
 | revision_a | REVISION | Corredor Demo A |
 | operador_b | OPERADOR | Corredor Demo B |
 | revision_b | REVISION | Corredor Demo B |
-| auditor | ADMIN | Auditoría global |
+| auditor | ADMIN | Gestión global y operación con selección de corredor |
 
 Son identidades ficticias para revisar el flujo con el grupo, sin asignación personal.
 Cada contraseña es distinta. Ninguna cuenta tiene `is_staff` ni `is_superuser`.

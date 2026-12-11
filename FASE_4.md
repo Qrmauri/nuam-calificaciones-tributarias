@@ -1,5 +1,8 @@
 # Fase 4: ingreso manual, consulta y auditoría
 
+Registro histórico de esta fase. La unificación 0.6.0 incorpora además modificación,
+anulación e historial: consultar [INTEGRACION.md](INTEGRACION.md) y el README para el estado vigente.
+
 Alcance: ingreso por montos o factores, previsualización, confirmación y consulta
 del corredor de la sesión. CSV, modificación, anulación y sincronización con Bolsa
 quedan para otras fases. ADMIN conserva su permiso de auditoría global; no accede
