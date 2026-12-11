@@ -1,0 +1,84 @@
+"""Integración real. Ejecutar solo contra un esquema de pruebas Oracle autorizado."""
+
+import secrets
+
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
+from django.test import TestCase
+from django.urls import reverse
+
+from cuentas.access import filtrar_por_corredor
+from cuentas.models import Corredor, Usuario
+
+
+class OracleCuentasTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.password = secrets.token_urlsafe(32)
+        cls.a = Corredor.objects.create(nombre="Corredor A ficticio")
+        cls.b = Corredor.objects.create(nombre="Corredor B ficticio")
+        cls.operador = Usuario.objects.create_user(
+            username="operador_a", password=cls.password, rol="OPERADOR", corredor=cls.a
+        )
+        cls.otro = Usuario.objects.create_user(
+            username="operador_b", password=cls.password, rol="OPERADOR", corredor=cls.b
+        )
+        cls.admin = Usuario.objects.create_user(username="auditor", password=cls.password, rol="ADMIN")
+
+    def ingresar(self, username="operador_a", **extra):
+        return self.client.post(
+            reverse("cuentas:ingresar"), {"username": username, "password": self.password, **extra}
+        )
+
+    def test_real_login_session_and_query_isolation(self):
+        self.assertEqual(self.ingresar(corredor_id=self.b.pk).status_code, 302)
+        self.assertEqual(self.client.session["corredor_id"], self.a.pk)
+        response = self.client.get(reverse("cuentas:mi-corredor"), {"corredor_id": self.b.pk})
+        self.assertEqual(response.json(), {"id": self.a.pk, "nombre": self.a.nombre})
+
+    def test_queryset_excludes_other_corredor(self):
+        self.ingresar()
+        request = self.client.get(reverse("cuentas:cuenta")).wsgi_request
+        users = filtrar_por_corredor(get_user_model().objects.all(), request)
+        self.assertEqual(list(users.values_list("pk", flat=True)), [self.operador.pk])
+
+    def test_corredor_change_invalidates_old_session(self):
+        self.ingresar()
+        Usuario.objects.filter(pk=self.operador.pk).update(corredor=self.b)
+        self.assertEqual(self.client.get(reverse("cuentas:cuenta")).status_code, 403)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_forged_session_corredor_is_denied(self):
+        self.ingresar()
+        session = self.client.session
+        session["corredor_id"] = self.b.pk
+        session.save()
+        self.assertEqual(self.client.get(reverse("cuentas:cuenta")).status_code, 403)
+
+    def test_admin_cannot_use_local_corredor_endpoint(self):
+        self.ingresar(username="auditor")
+        self.assertIsNone(self.client.session["corredor_id"])
+        self.assertEqual(self.client.get(reverse("cuentas:mi-corredor")).status_code, 403)
+
+    def test_invalid_credentials_do_not_create_authenticated_session(self):
+        response = self.client.post(
+            reverse("cuentas:ingresar"), {"username": "operador_a", "password": secrets.token_urlsafe(32)}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_logout_clears_session(self):
+        self.ingresar()
+        response = self.client.post(reverse("cuentas:salir"))
+        self.assertEqual(response.status_code, 302)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertNotIn("corredor_id", self.client.session)
+
+    def test_database_rejects_invalid_role_corredor_combination(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Usuario.objects.filter(pk=self.operador.pk).update(corredor=None)
+
+    def test_inactive_user_cannot_log_in(self):
+        Usuario.objects.filter(pk=self.operador.pk).update(is_active=False)
+        self.ingresar()
+        self.assertNotIn("_auth_user_id", self.client.session)

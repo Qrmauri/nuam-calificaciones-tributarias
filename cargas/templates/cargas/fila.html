@@ -1,0 +1,13 @@
+{% extends 'cuentas/base.html' %}
+{% load decimales %}
+{% block title %}Fila {{ fila.fila }} · Carga CSV{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<p><a href="{% url 'cargas:detalle' carga.pk %}">Volver a la carga</a></p>
+<h1>Fila {{ fila.fila }} · {{ fila.estado }}</h1><p>{{ carga.nombre_archivo }} · {{ fila.datos_originales.instrumento }}</p>
+{% for error in fila.errores_visibles %}<p class="errors"><strong>{{ error.campo }}:</strong> {{ error.motivo }}</p>{% endfor %}
+{% if fila.limpio %}<p>Acción prevista al validar: {{ fila.esperado.accion }}. {% if fila.limpio.base %}Base: {{ fila.limpio.base }}.{% else %}Ingreso de factores directos, sin base calculada.{% endif %}</p>
+<div class="table-scroll" role="region" aria-label="Factores de la fila" tabindex="0"><table><caption>Factores validados</caption><thead><tr><th scope="col">Factor</th><th scope="col">Concepto provisional</th><th scope="col">Valor</th></tr></thead><tbody>{% for factor in factores %}<tr><th scope="row">F{{ factor.numero }}</th><td>{{ factor.concepto }}</td><td class="number">{% if factor.valor is None %}Pendiente{% else %}{{ factor.valor|factor8 }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<h2>Datos del archivo</h2><p>Se muestran como texto, tal como fueron leídos. Revisa los campos y los factores antes de confirmar la carga.</p>
+<dl class="summary">{% for campo, valor in fila.datos_originales.items %}<div><dt>{{ campo }}</dt><dd>{{ valor|default:'Vacío' }}</dd></div>{% endfor %}</dl>
+{% endblock %}

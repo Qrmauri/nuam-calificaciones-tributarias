@@ -1,0 +1,7 @@
+{% extends "cuentas/base.html" %}
+{% block title %}Corredores{% endblock %}{% block main_class %}wide{% endblock %}
+{% block content %}<p><a href="{% url 'cuentas:administracion' %}">Volver a administración</a></p><h1>Corredores</h1>
+<p><a class="button" href="{% url 'cuentas:corredor-nuevo' %}">Crear corredor</a></p>
+<div class="table-scroll" role="region" aria-label="Corredores del sistema" tabindex="0"><table><caption>Corredores disponibles</caption><thead><tr><th scope="col">ID</th><th scope="col">Nombre</th><th scope="col">Gestión</th></tr></thead><tbody>
+{% for item in pagina %}<tr><td>{{ item.pk }}</td><th scope="row">{{ item.nombre }}</th><td><a href="{% url 'cuentas:corredor-editar' item.pk %}">Editar {{ item.nombre }}</a></td></tr>{% empty %}<tr><td colspan="3">Todavía no hay corredores.</td></tr>{% endfor %}
+</tbody></table></div>{% include "cuentas/paginacion.html" %}{% endblock %}

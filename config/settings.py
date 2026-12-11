@@ -1,4 +1,4 @@
-"""Base local de fase 1. Oracle es la única base del ORM."""
+"""Configuración local. Oracle es la única base del ORM de la aplicación."""
 
 import os
 from pathlib import Path
@@ -17,7 +17,6 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -32,12 +31,11 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    # Sirve los estáticos con gunicorn y DEBUG=false; debe ir tras SecurityMiddleware.
-    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "cuentas.middleware.ContextoCorredorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -45,20 +43,21 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "templates"],
+        "DIRS": [],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "cuentas.context_processors.permisos",
+                "cuentas.context_processors.administracion",
             ]
         },
     }
 ]
 WSGI_APPLICATION = "config.wsgi.application"
 
+ORACLE_LOCAL_DEVELOPMENT = env_bool("ORACLE_LOCAL_DEVELOPMENT")
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.oracle",
@@ -81,9 +80,6 @@ MONGO = {
     "TIMEOUT_MS": env_positive_int("MONGO_TIMEOUT_MS", 3000),
 }
 
-# Definido antes del primer migrate: cambiarlo después obliga a rehacer el esquema.
-AUTH_USER_MODEL = "cuentas.Usuario"
-
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -95,48 +91,15 @@ TIME_ZONE = "America/Punta_Arenas"
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
-# collectstatic se ejecuta al construir la imagen; el contenedor es de solo lectura.
-STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_DIRS = [BASE_DIR / "static"]
-STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
-}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-AUTHENTICATION_BACKENDS = ["cuentas.bloqueo.BackendConBloqueo"]
-LOGIN_MAX_INTENTOS = env_positive_int("LOGIN_MAX_INTENTOS", 5)
-LOGIN_BLOQUEO_MINUTOS = env_positive_int("LOGIN_BLOQUEO_MINUTOS", 15)
-LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "inicio"
-LOGOUT_REDIRECT_URL = "login"
-# Sesiones con expiración (informe, sección 5.3): 30 minutos de inactividad.
-SESSION_COOKIE_AGE = env_positive_int("DJANGO_SESSION_SECONDS", 1800)
-SESSION_SAVE_EVERY_REQUEST = True
+AUTH_USER_MODEL = "cuentas.Usuario"
+LOGIN_URL = "cuentas:ingresar"
+LOGIN_REDIRECT_URL = "cuentas:cuenta"
+LOGOUT_REDIRECT_URL = "cuentas:ingresar"
+SESSION_COOKIE_AGE = 1800
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 # Solo HTTP en loopback para la entrega local. TLS y cookies Secure: fase de despliegue.
-
-# Sin esto, con DEBUG=false Django no muestra en consola las trazas de errores 500
-# (el manejador por defecto solo envía correo a ADMINS, que no está configurado).
-LOG_LEVEL = os.getenv("DJANGO_LOG_LEVEL", "INFO").upper()
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "simple": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"},
-    },
-    "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "simple"},
-    },
-    "root": {"handlers": ["console"], "level": LOG_LEVEL},
-    "loggers": {
-        "django": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
-        # Trazas de excepciones no controladas en vistas.
-        "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
-        # Accesos denegados y fuera de alcance (informe, sección 5.3).
-        "nuam.seguridad": {"handlers": ["console"], "level": "WARNING", "propagate": False},
-    },
-}

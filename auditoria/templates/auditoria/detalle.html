@@ -1,0 +1,21 @@
+{% extends "cuentas/base.html" %}
+{% load l10n decimales %}
+{% block title %}Operación auditada{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<p><a href="{% url 'auditoria:listado' %}">Volver a auditoría</a></p>
+<h1>{{ item.get_operacion_display }}</h1>
+<p>{{ item.fecha|date:'Y-m-d H:i:s' }} · {{ item.usuario.username }} · {{ item.corredor.nombre }}</p>
+{% if item.carga_id %}<p>Carga: {{ item.carga.nombre_archivo }} · Fila {{ item.fila_carga }} · Referencia <code>{{ item.carga_id }}</code>{% if request.user.rol != 'ADMIN' or corredor_admin.pk == item.corredor_id %} · <a href="{% url 'cargas:detalle' item.carga_id %}">Consultar carga</a>{% else %} · <a href="{% url 'cuentas:seleccionar-corredor' %}?destino=cargas:listado">Seleccionar corredor para consultar la carga</a>{% endif %}</p>{% endif %}
+<dl class="summary">
+  <div><dt>Instrumento</dt><dd>{{ snapshot.campos.instrumento }}</dd></div><div><dt>Fecha de pago</dt><dd>{{ snapshot.campos.fecha_pago }}</dd></div><div><dt>Ejercicio</dt><dd>{{ snapshot.campos.ejercicio|unlocalize }}</dd></div>
+  <div><dt>Mercado</dt><dd>{{ snapshot.campos.mercado }}</dd></div><div><dt>Secuencia</dt><dd>{{ snapshot.secuencia|unlocalize }}</dd></div><div><dt>Forma de ingreso</dt><dd>{{ snapshot.metodo }}</dd></div>
+  <div><dt>Descripción</dt><dd>{{ snapshot.campos.descripcion }}</dd></div><div><dt>Valor histórico</dt><dd>{{ snapshot.campos.valor_historico|unlocalize }}</dd></div><div><dt>Versión de reglas</dt><dd>{{ snapshot.version_reglas }}</dd></div>
+</dl>
+<h2>Cambio registrado</h2>{% if item.antes %}<p>La calificación existente fue actualizada. Se conservan los valores anteriores y nuevos de esta operación.</p>{% else %}<p>Antes del alta no existía esta calificación.</p>{% endif %}
+{% if cambios %}<div class="table-scroll" role="region" aria-label="Campos modificados" tabindex="0"><table><caption>Datos modificados</caption><thead><tr><th scope="col">Campo</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead><tbody>{% for cambio in cambios %}<tr><th scope="row">{{ cambio.campo }}</th><td>{{ cambio.antes|default_if_none:'—' }}</td><td>{{ cambio.despues|default_if_none:'—' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<div class="table-scroll" role="region" aria-label="Factores auditados" tabindex="0"><table><caption>Valores de la operación</caption><thead><tr><th scope="col">Factor</th><th scope="col">Concepto provisional</th>{% if item.antes %}<th scope="col">Anterior</th>{% endif %}<th scope="col">Confirmado</th></tr></thead><tbody>
+{% for factor in factores %}<tr><th scope="row">F{{ factor.numero }}</th><td>{{ factor.concepto }}</td>{% if item.antes %}<td class="number">{{ factor.anterior|factor8 }}</td>{% endif %}<td class="number">{% if factor.valor is None %}Pendiente{% else %}{{ factor.valor|factor8 }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+<details><summary>Ver registro completo de auditoría</summary><h2>Antes</h2><pre>{{ antes }}</pre><h2>Después</h2><pre>{{ despues }}</pre></details>
+{% endblock %}

@@ -1,54 +1,65 @@
-from django import forms
+import json
+from decimal import Decimal
+
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 
-from auditoria.models import Operacion
-from auditoria.services import log_visible_para
-from cuentas.models import Corredor, Permiso
+from auditoria.models import LogOperacion
+from catalogo.factores import CATALOGO
+from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
+
+ETIQUETAS = {"ejercicio": "Ejercicio", "mercado": "Mercado", "instrumento": "Instrumento",
+             "fecha_pago": "Fecha de pago", "valor_historico": "Valor histórico", "descripcion": "Descripción",
+             "numero_dividendo": "Número de dividendo", "factor_actualizacion": "Factor de actualización",
+             "acogido_isfut": "Acogido a ISFUT", "tipo_sociedad": "Tipo de sociedad"}
 
 
-class FiltroLogForm(forms.Form):
-    desde = forms.DateField(required=False, input_formats=["%Y-%m-%d", "%d-%m-%Y"],
-                            widget=forms.DateInput(attrs={"type": "date"}))
-    hasta = forms.DateField(required=False, input_formats=["%Y-%m-%d", "%d-%m-%Y"],
-                            widget=forms.DateInput(attrs={"type": "date"}))
-    usuario = forms.CharField(required=False, max_length=150)
-    instrumento = forms.CharField(required=False, max_length=50)
-    operacion = forms.ChoiceField(label="Operación", choices=[("", "Todas")] + Operacion.choices, required=False)
-    corredor = forms.ModelChoiceField(queryset=Corredor.objects.all(), required=False, empty_label="Todos")
+def logs_autorizados(request):
+    contexto = contexto_de_sesion(request)
+    queryset = LogOperacion.objects.select_related("usuario", "corredor", "calificacion", "carga")
+    if contexto.permite(Accion.LOG_GLOBAL):
+        return queryset
+    contexto.exigir(Accion.LOG_LOCAL)
+    return filtrar_por_corredor(queryset, request)
 
 
 @login_required
-def log(request):
-    """HU11 esc. 2: filtros por fecha, usuario, instrumento y operación; ADMIN filtra corredor."""
-    if not request.user.tiene_permiso(Permiso.VER_LOG):
-        raise PermissionDenied
-    global_ = request.user.tiene_permiso(Permiso.VER_LOG_GLOBAL)
-    form = FiltroLogForm(request.GET or None)
-    if not global_:
-        del form.fields["corredor"]
-    registros = log_visible_para(request.user).select_related("usuario", "corredor", "calificacion")
-    if form.is_valid():
-        datos = form.cleaned_data
-        if datos.get("desde"):
-            registros = registros.filter(fecha_hora__date__gte=datos["desde"])
-        if datos.get("hasta"):
-            registros = registros.filter(fecha_hora__date__lte=datos["hasta"])
-        if datos.get("usuario"):
-            registros = registros.filter(usuario__username__icontains=datos["usuario"])
-        if datos.get("instrumento"):
-            registros = registros.filter(calificacion__instrumento__icontains=datos["instrumento"])
-        if datos.get("operacion"):
-            registros = registros.filter(operacion=datos["operacion"])
-        if global_ and datos.get("corredor"):
-            registros = registros.filter(corredor=datos["corredor"])
-    pagina = Paginator(registros, 50).get_page(request.GET.get("pagina"))
-    parametros = request.GET.copy()
-    parametros.pop("pagina", None)
-    return render(
-        request,
-        "auditoria/log.html",
-        {"form": form, "pagina": pagina, "global": global_, "parametros": parametros.urlencode()},
-    )
+@require_GET
+@never_cache
+def listado(request):
+    pagina = Paginator(logs_autorizados(request), 30).get_page(request.GET.get("page"))
+    return render(request, "auditoria/listado.html", {"pagina": pagina})
+
+
+@login_required
+@require_GET
+@never_cache
+def detalle(request, pk):
+    item = get_object_or_404(logs_autorizados(request), pk=pk)
+    if item.entidad != LogOperacion.Entidad.CALIFICACION:
+        etiquetas = {"id": "ID", "usuario": "Usuario", "rol": "Rol", "corredor_id": "ID del corredor",
+                     "corredor_nombre": "Corredor", "activo": "Cuenta activa", "version": "Versión",
+                     "nombre": "Nombre", "credencial": "Credencial"}
+        claves = list(dict.fromkeys([*item.antes, *item.despues]))
+        return render(request, "auditoria/administrativa.html", {"item": item,
+            "objetivo": item.despues.get("usuario") or item.despues.get("nombre") or item.usuario.username,
+            "cambios": [
+            {"campo": etiquetas.get(clave, clave), "antes": item.antes.get(clave), "despues": item.despues.get(clave)}
+            for clave in claves if item.antes.get(clave) != item.despues.get(clave)]})
+    valores = item.despues.get("factores", {})
+    anteriores = item.antes.get("factores", {})
+    factores = [{"numero": n, "concepto": concepto,
+                 "valor": Decimal(valores[str(n)]) if str(n) in valores else None,
+                 "anterior": Decimal(anteriores[str(n)]) if str(n) in anteriores else None}
+                for n, concepto in CATALOGO]
+    return render(request, "auditoria/detalle.html", {
+        "item": item, "antes": json.dumps(item.antes, ensure_ascii=False, indent=2),
+        "despues": json.dumps(item.despues, ensure_ascii=False, indent=2),
+        "snapshot": item.despues, "factores": factores,
+        "cambios": [{"campo": ETIQUETAS.get(campo, campo), "antes": item.antes.get("campos", {}).get(campo), "despues": valor}
+                    for campo, valor in item.despues.get("campos", {}).items()
+                    if item.antes and item.antes.get("campos", {}).get(campo) != valor],
+    })

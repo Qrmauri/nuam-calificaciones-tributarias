@@ -3,6 +3,7 @@
 No imprime el modelo expandido porque en uso normal podría contener secretos.
 """
 
+import argparse
 import json
 import os
 import secrets
@@ -15,33 +16,18 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def check_oracle_profile(project, environment):
-    result = subprocess.run(
-        ["docker", "compose", "--env-file", ".env.example", "-f", "compose.yaml",
-         "--profile", "oracle-local", "config", "--format", "json"],
-        cwd=project,
-        env=environment,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=30,
-    )
-    require(result.returncode == 0, "Compose no pudo validar el perfil oracle-local.")
-    oracle = json.loads(result.stdout)["services"]["oracle"]
-    require(not oracle.get("ports"), "Oracle local no debe publicar puertos.")
-    require(set(oracle["networks"]) == {"datos"}, "Oracle local debe permanecer en red interna.")
-    require(any(m["type"] == "volume" and m["target"] == "/opt/oracle/oradata" for m in oracle["volumes"]),
-            "Falta persistencia de Oracle local.")
-
-
-def main():
+def main(oracle_local=False):
     project = Path(__file__).resolve().parent.parent
     environment = os.environ.copy()
-    for key in ("DJANGO_SECRET_KEY", "MONGO_ROOT_PASSWORD", "MONGO_APP_PASSWORD"):
+    for key in ("DJANGO_SECRET_KEY", "MONGO_ROOT_PASSWORD", "MONGO_APP_PASSWORD", "ORACLE_LOCAL_PASSWORD", "ORACLE_ADMIN_PASSWORD"):
         environment[key] = secrets.token_urlsafe(48)
+    command = ["docker", "compose", "--env-file", ".env.example", "-f", "compose.yaml"]
+    if oracle_local:
+        command += ["-f", "compose.oracle.yaml", "--profile", "oracle-local", "--profile", "oracle-tests"]
+    command += ["config", "--format", "json"]
     # No leer el .env privado del desarrollador, ni mostrar credenciales interpoladas.
     result = subprocess.run(
-        ["docker", "compose", "--env-file", ".env.example", "-f", "compose.yaml", "config", "--format", "json"],
+        command,
         cwd=project,
         env=environment,
         capture_output=True,
@@ -52,7 +38,8 @@ def main():
     require(result.returncode == 0, "Compose no pudo validar su configuración.")
     model = json.loads(result.stdout)
     services = model["services"]
-    require(set(services) == {"web", "mongo"}, "Servicios inesperados para fase 1.")
+    expected = {"web", "mongo", "oracle", "oracle-tests"} if oracle_local else {"web", "mongo"}
+    require(set(services) == expected, "Servicios inesperados en Compose.")
     require(not services["mongo"].get("ports"), "MongoDB no debe publicar puertos.")
     ports = services["web"].get("ports", [])
     require(bool(ports), "Falta el puerto web local.")
@@ -69,9 +56,20 @@ def main():
     mounts = services["mongo"]["volumes"]
     require(any(mount["type"] == "volume" and mount["target"] == "/data/db" for mount in mounts),
             "Falta persistencia MongoDB.")
-    check_oracle_profile(project, environment)
+    if oracle_local:
+        require(not services["oracle"].get("ports"), "Oracle no debe publicar puertos.")
+        require(not services["oracle-tests"].get("ports"), "El runner no debe publicar puertos.")
+        require(set(services["oracle"]["networks"]) == {"datos"}, "Oracle debe estar en red interna.")
+        require("@sha256:" in services["oracle"]["image"], "Falta digest de Oracle.")
+        require(web_env["ORACLE_USER"].lower() not in {"sys", "system"}, "La web requiere un usuario propio.")
+        require(web_env["ORACLE_PASSWORD"] != environment["ORACLE_ADMIN_PASSWORD"], "La web no debe recibir la clave administrativa.")
+        require("ORACLE_ADMIN_PASSWORD" not in web_env, "La clave administrativa no pertenece a la web.")
+        require(any(m["type"] == "volume" and m["target"] == "/opt/oracle/oradata" for m in services["oracle"]["volumes"]),
+                "Falta persistencia Oracle.")
     print("Compose válido: puertos, red interna, secretos, persistencia e imágenes comprobados.")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--oracle-local", action="store_true")
+    main(parser.parse_args().oracle_local)

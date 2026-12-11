@@ -1,96 +1,67 @@
-"""Usuarios del negocio: rol y corredor asociado.
-
-Se define antes de la primera migración porque Django no permite cambiar
-AUTH_USER_MODEL de forma sencilla una vez creadas las tablas.
-"""
-
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 
 class Corredor(models.Model):
-    rut = models.CharField("RUT", max_length=12, unique=True)
-    razon_social = models.CharField("razón social", max_length=200)
-    activo = models.BooleanField(default=True)
+    nombre = models.CharField(max_length=100)
+    version = models.PositiveIntegerField(default=1)
 
     class Meta:
-        verbose_name = "corredor"
-        verbose_name_plural = "corredores"
-        ordering = ["razon_social"]
+        db_table = "CORREDOR"
+        ordering = ["nombre", "pk"]
 
     def __str__(self):
-        return f"{self.razon_social} ({self.rut})"
+        return self.nombre
 
 
 class UsuarioManager(UserManager):
+    def _create_user_object(self, username, email, password, **extra_fields):
+        user = super()._create_user_object(username, email, password, **extra_fields)
+        user.clean()
+        return user
+
     def create_superuser(self, username, email=None, password=None, **extra_fields):
-        # Un superusuario técnico no pertenece a un corredor: se crea como ADMIN.
         extra_fields.setdefault("rol", Usuario.Rol.ADMIN)
         return super().create_superuser(username, email, password, **extra_fields)
-
-
-class Permiso:
-    """Matriz de permisos propuesta (informe Eval 2, sección 5.1; pendiente D05)."""
-
-    CONSULTAR = "consultar"
-    INGRESAR = "ingresar"
-    MODIFICAR = "modificar"
-    ANULAR = "anular"
-    VER_LOG = "ver_log"
-    VER_LOG_GLOBAL = "ver_log_global"
-    CARGAR = "cargar"
-
-
-MATRIZ_PERMISOS = {
-    "OPERADOR": {Permiso.CONSULTAR, Permiso.INGRESAR, Permiso.CARGAR},
-    "REVISION": {Permiso.CONSULTAR, Permiso.MODIFICAR, Permiso.ANULAR, Permiso.VER_LOG},
-    "ADMIN": {Permiso.VER_LOG, Permiso.VER_LOG_GLOBAL},
-}
 
 
 class Usuario(AbstractUser):
     class Rol(models.TextChoices):
         OPERADOR = "OPERADOR", "Operador"
         REVISION = "REVISION", "Revisión"
-        ADMIN = "ADMIN", "Administrador"
+        ADMIN = "ADMIN", "Administrador del sistema"
 
-    rol = models.CharField(max_length=10, choices=Rol.choices, default=Rol.OPERADOR)
-    # PROTECT: no se puede borrar un corredor con usuarios; se desactiva.
+    rol = models.CharField(max_length=8, choices=Rol.choices, default=Rol.OPERADOR)
+    version_acceso = models.PositiveIntegerField(default=1)
     corredor = models.ForeignKey(
-        Corredor,
-        on_delete=models.PROTECT,
-        null=True,
-        blank=True,
-        related_name="usuarios",
+        Corredor, on_delete=models.PROTECT, null=True, blank=True, related_name="usuarios"
     )
-
-    # Bloqueo ante intentos fallidos repetidos (informe Eval 2, sección 5.3).
-    intentos_fallidos = models.PositiveSmallIntegerField(default=0)
-    bloqueado_hasta = models.DateTimeField(null=True, blank=True)
-
     objects = UsuarioManager()
 
     class Meta:
-        verbose_name = "usuario"
-        verbose_name_plural = "usuarios"
+        db_table = "USUARIO"
         constraints = [
-            # Solo ADMIN puede existir sin corredor; el resto siempre opera sobre uno.
             models.CheckConstraint(
-                condition=models.Q(rol="ADMIN") | models.Q(corredor__isnull=False),
-                name="usuario_corredor_requerido_salvo_admin",
-            ),
+                condition=(
+                    models.Q(rol="ADMIN", corredor__isnull=True)
+                    | models.Q(rol__in=["OPERADOR", "REVISION"], corredor__isnull=False)
+                ),
+                name="usuario_rol_corredor_ck",
+            )
         ]
 
     def clean(self):
         super().clean()
+        if self.rol not in self.Rol.values:
+            raise ValidationError({"rol": "Rol no permitido."})
+        if self.rol == self.Rol.ADMIN and self.corredor_id is not None:
+            raise ValidationError({"corredor": "El administrador global no tiene corredor."})
         if self.rol != self.Rol.ADMIN and self.corredor_id is None:
-            raise ValidationError({"corredor": "Solo un administrador puede no tener corredor."})
+            raise ValidationError({"corredor": "El operador y revisión requieren corredor."})
 
-    def tiene_permiso(self, permiso):
-        return self.is_active and permiso in MATRIZ_PERMISOS.get(self.rol, set())
-
-    def esta_bloqueado(self, ahora=None):
-        ahora = ahora or timezone.now()
-        return self.bloqueado_hasta is not None and self.bloqueado_hasta > ahora
+    def _get_session_auth_hash(self, secret=None):
+        # Una modificación de permisos incrementa la versión e invalida sesiones antiguas.
+        return salted_hmac("cuentas.Usuario.sesion", f"{self.password}:{self.version_acceso}",
+                           secret=secret, algorithm="sha256").hexdigest()

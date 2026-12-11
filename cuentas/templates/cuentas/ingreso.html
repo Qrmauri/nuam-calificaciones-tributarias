@@ -1,0 +1,13 @@
+{% extends "cuentas/base.html" %}
+{% block title %}Iniciar sesión{% endblock %}
+{% block content %}
+<h1>Iniciar sesión</h1>
+<p>Ingresa con la cuenta asignada por el equipo administrador.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <button type="submit">Ingresar</button>
+</form>
+<p class="muted">El corredor y los permisos se asignan automáticamente desde tu cuenta.</p>
+{% endblock %}

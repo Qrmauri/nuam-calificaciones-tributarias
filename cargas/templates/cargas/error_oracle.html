@@ -1,0 +1,7 @@
+{% extends 'cuentas/base.html' %}
+{% block title %}Solicitud no completada{% endblock %}
+{% block content %}
+<h1>No se pudo completar la solicitud</h1>
+<p>El servicio de guardado no respondió como se esperaba. Revisa el resultado antes de reintentar; una misma confirmación no debe duplicar filas ya registradas.</p>
+{% if carga_id %}<p><a href="{% url 'cargas:detalle' carga_id %}">Consultar resultado de la carga</a></p>{% else %}<p><a href="{% url 'cargas:nueva' %}">Volver a seleccionar el archivo</a></p>{% endif %}
+{% endblock %}

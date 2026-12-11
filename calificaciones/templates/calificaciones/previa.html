@@ -1,0 +1,23 @@
+{% extends "cuentas/base.html" %}
+{% load l10n decimales %}
+{% block title %}Revisar ingreso{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1>Revisar antes de guardar</h1>
+<p class="notice">La calificación todavía no se ha guardado. La revisión vence en 30 minutos.</p>
+<dl class="summary">
+{% for field in form.identificacion %}{% if field.name != 'modo' %}<div><dt>{{ field.label }}</dt><dd>{{ field.value|default_if_none:'—' }}</dd></div>{% endif %}{% endfor %}
+  <div><dt>Forma de ingreso</dt><dd>{{ form.modo_ingreso }}</dd></div>
+  <div><dt>Base de cálculo</dt><dd>{{ form.resultado.base_calculo|default_if_none:'No aplica'|unlocalize }}</dd></div>
+  <div><dt>Suma F8–F19</dt><dd>{{ form.resultado.suma_f8_f19|factor8 }}</dd></div>
+</dl>
+<div class="table-scroll" role="region" aria-label="Factores previsualizados" tabindex="0">
+<table><caption>Factores resultantes</caption><thead><tr><th scope="col">Factor</th><th scope="col">Concepto provisional</th><th scope="col">Monto ingresado</th><th scope="col">Factor</th></tr></thead>
+<tbody>{% for factor in factores %}<tr><th scope="row">F{{ factor.numero }}</th><td>{{ factor.concepto }}</td><td class="number">{{ factor.monto|default_if_none:'—'|unlocalize }}</td><td class="number">{% if factor.valor is None %}Pendiente{% else %}{{ factor.valor|factor8 }}{% endif %}</td></tr>{% endfor %}</tbody></table>
+</div>
+<div class="actions">
+  <form method="post" action="{% url 'calificaciones:confirmar' %}">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><button type="submit">Confirmar y guardar</button></form>
+  <form method="post" action="{% url 'calificaciones:nuevo' %}">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><button class="secondary" name="accion" value="editar" type="submit">Volver a editar</button></form>
+  <a href="{% url 'calificaciones:listado' %}">Cancelar</a>
+</div>
+{% endblock %}

@@ -1,6 +1,5 @@
 from django.urls import path
-
 from auditoria import views
 
 app_name = "auditoria"
-urlpatterns = [path("", views.log, name="log")]
+urlpatterns = [path("", views.listado, name="listado"), path("<int:pk>/", views.detalle, name="detalle")]

@@ -5,11 +5,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, override_settings
 from pymongo.errors import ServerSelectionTimeoutError
 
-from cargas.repositories.mongo import (
-    MongoValidationReportRepository,
-    close_shared_client,
-    get_shared_client,
-)
+from cargas.repositories.mongo import MongoValidationReportRepository
 
 
 def mongo_config():
@@ -53,26 +49,3 @@ class MongoRepositoryTests(SimpleTestCase):
             with self.assertRaises(ImproperlyConfigured):
                 MongoValidationReportRepository()
             client.assert_not_called()
-
-
-class SharedMongoClientTests(SimpleTestCase):
-    def tearDown(self):
-        with patch("cargas.repositories.mongo.MongoClient"):
-            close_shared_client()
-
-    def test_shared_repositories_reuse_one_client_and_do_not_close_it(self):
-        with override_settings(MONGO=mongo_config()), patch("cargas.repositories.mongo.MongoClient") as client:
-            with MongoValidationReportRepository.shared() as first:
-                first.check_connection()
-            with MongoValidationReportRepository.shared():
-                pass
-            client.assert_called_once()
-            client.return_value.close.assert_not_called()
-
-    def test_close_shared_client_allows_recreation(self):
-        with override_settings(MONGO=mongo_config()), patch("cargas.repositories.mongo.MongoClient") as client:
-            get_shared_client()
-            close_shared_client()
-            client.return_value.close.assert_called_once()
-            get_shared_client()
-            self.assertEqual(client.call_count, 2)

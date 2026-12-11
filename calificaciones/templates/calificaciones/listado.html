@@ -1,0 +1,19 @@
+{% extends "cuentas/base.html" %}
+{% load l10n decimales %}
+{% block title %}Calificaciones{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1>Calificaciones de mi corredor</h1>
+<p>Calificaciones guardadas en este corredor por ingreso manual o archivo. Origen: Corredor · Estado: Vigente.</p>
+{% if puede_ingresar %}<p><a class="button" href="{% url 'calificaciones:nuevo' %}">Nueva calificación</a></p>{% endif %}
+<form method="get"><div class="grid">{% for field in form %}{% include 'calificaciones/_field.html' %}{% endfor %}</div><div class="actions"><button type="submit">Buscar</button><a href="{% url 'calificaciones:listado' %}">Limpiar filtros</a></div></form>
+{% if pagina.object_list %}
+<p>{{ pagina.paginator.count }} resultado{{ pagina.paginator.count|pluralize }}. Desplaza la tabla para ver todos los factores.</p>
+<div class="table-scroll" role="region" aria-label="Calificaciones y factores" tabindex="0">
+<table><caption>Calificaciones · página {{ pagina.number }}</caption>
+<thead><tr><th scope="col" class="fixed-instrument">Instrumento</th><th scope="col" class="fixed-date">Fecha de pago</th><th scope="col">Ejercicio</th><th scope="col">Mercado</th><th scope="col">Descripción</th><th scope="col">Secuencia</th><th scope="col">ISFUT</th><th scope="col">Origen</th><th scope="col">Factor de actualización</th>{% for numero, concepto in catalogo %}<th scope="col" class="factors-head">F{{ numero }}<br>{{ concepto }}</th>{% endfor %}</tr></thead>
+<tbody>{% for item, factores in filas %}<tr><th scope="row" class="fixed-instrument"><a href="{% url 'calificaciones:detalle' item.pk %}">{{ item.instrumento }}</a></th><td class="fixed-date">{{ item.fecha_pago|date:'Y-m-d' }}</td><td>{{ item.ejercicio|unlocalize }}</td><td>{{ item.mercado }}</td><td>{{ item.descripcion }}</td><td>{{ item.secuencia|unlocalize }}</td><td>{{ item.acogido_isfut|yesno:'Sí,No' }}</td><td>Corredor</td><td class="number">{{ item.factor_actualizacion|factor8 }}</td>{% for factor in factores %}<td class="number">{% if factor.factor %}{{ factor.factor.valor|factor8 }}{% else %}Pendiente{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+</div>
+<nav aria-label="Páginas">{% if pagina.has_previous %}<a href="?{{ parametros }}&amp;page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}<span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>{% if pagina.has_next %}<a href="?{{ parametros }}&amp;page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}</nav>
+{% elif not form.errors %}<p>No hay calificaciones que coincidan con la búsqueda. Puedes limpiar los filtros{% if puede_ingresar %} o ingresar la primera{% endif %}.</p>{% endif %}
+{% endblock %}

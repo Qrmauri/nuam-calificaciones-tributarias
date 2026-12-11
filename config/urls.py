@@ -1,17 +1,13 @@
-from django.contrib import admin
-from django.contrib.auth import views as auth_views
 from django.urls import include, path
+from django.views.generic import RedirectView
 
-from calificaciones.views import inicio
 from config.views import live
 
 urlpatterns = [
+    path("", RedirectView.as_view(pattern_name="cuentas:cuenta", permanent=False)),
     path("health/live/", live, name="health-live"),
-    path("", inicio, name="inicio"),
-    path("login/", auth_views.LoginView.as_view(redirect_authenticated_user=True), name="login"),
-    path("salir/", auth_views.LogoutView.as_view(), name="logout"),
+    path("cuenta/", include("cuentas.urls")),
     path("calificaciones/", include("calificaciones.urls")),
-    path("log/", include("auditoria.urls")),
+    path("auditoria/", include("auditoria.urls")),
     path("cargas/", include("cargas.urls")),
-    path("admin/", admin.site.urls),
 ]

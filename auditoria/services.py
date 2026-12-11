@@ -1,33 +1,40 @@
-"""AuditoriaService: el log se escribe dentro de la transacción del cambio (RN05, RN08)."""
-
-from django.db import transaction
+from django.db import connections
 
 from auditoria.models import LogOperacion
 
 
-def registrar(usuario, calificacion, operacion, metodo_ingreso, anteriores, nuevos, carga=None):
-    # Si no hay transacción abierta, un fallo del log no revertiría el cambio.
-    if not transaction.get_connection().in_atomic_block:
-        raise RuntimeError("El log debe registrarse dentro de la transacción del cambio.")
-    return LogOperacion.objects.create(
-        usuario=usuario,
-        corredor_id=calificacion.corredor_id,
-        calificacion=calificacion,
-        carga=carga,
-        operacion=operacion,
-        metodo_ingreso=metodo_ingreso or "",
-        llave=calificacion.llave(),
-        valores_anteriores=anteriores,
-        valores_nuevos=nuevos,
-    )
+class AuditoriaService:
+    @staticmethod
+    def registrar_administrativa(*, usuario_id, entidad, objetivo_id, operacion, antes, despues):
+        if not connections["default"].in_atomic_block:
+            raise RuntimeError("El cambio administrativo y su log requieren la misma transacción.")
+        permitidos = {
+            "USUARIO": {"id", "usuario", "rol", "corredor_id", "corredor_nombre", "activo", "version", "credencial"},
+            "CORREDOR": {"id", "nombre", "version"},
+            "CONTEXTO": {"corredor_id", "corredor_nombre"},
+        }
+        for snapshot in (antes, despues):
+            if (entidad not in permitidos or not isinstance(snapshot, dict) or set(snapshot) - permitidos[entidad]
+                    or any(value is not None and type(value) not in {str, int, bool} for value in snapshot.values())):
+                raise ValueError("Snapshot administrativo no permitido; nunca registrar contraseñas, hashes o tokens.")
+        return LogOperacion.objects.using("default").create(usuario_id=usuario_id, entidad=entidad,
+            objetivo_id=objetivo_id, operacion=operacion, antes=antes, despues=despues)
 
+    @staticmethod
+    def registrar_csv(*, calificacion, usuario_id, carga, fila, antes, despues):
+        if not connections["default"].in_atomic_block or calificacion.corredor_id != carga.corredor_id:
+            raise RuntimeError("La fila y su auditoría requieren la misma transacción y corredor.")
+        return LogOperacion.objects.using("default").create(
+            usuario_id=usuario_id, corredor_id=calificacion.corredor_id, calificacion=calificacion,
+            carga=carga, fila_carga=fila, operacion="ACTUALIZA_CSV" if antes else "ALTA_CSV",
+            antes=antes, despues=despues,
+        )
 
-def log_visible_para(usuario):
-    """HU11 esc. 2: revisión ve su corredor; administrador ve todos."""
-    from cuentas.models import Permiso
-
-    if usuario.tiene_permiso(Permiso.VER_LOG_GLOBAL):
-        return LogOperacion.objects.all()
-    if usuario.tiene_permiso(Permiso.VER_LOG) and usuario.corredor_id:
-        return LogOperacion.objects.filter(corredor_id=usuario.corredor_id)
-    return LogOperacion.objects.none()
+    @staticmethod
+    def registrar_alta(*, calificacion, usuario_id, snapshot):
+        if not connections["default"].in_atomic_block:
+            raise RuntimeError("El cambio y su auditoría requieren una misma transacción.")
+        return LogOperacion.objects.using("default").create(
+            usuario_id=usuario_id, corredor_id=calificacion.corredor_id,
+            calificacion=calificacion, operacion="ALTA_MANUAL", antes={}, despues=snapshot,
+        )

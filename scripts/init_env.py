@@ -8,10 +8,6 @@ def create_env(project_dir):
     template = (project_dir / ".env.example").read_text(encoding="utf-8")
     for name in ("DJANGO_SECRET_KEY", "MONGO_ROOT_PASSWORD", "MONGO_APP_PASSWORD"):
         template = template.replace(f"{name}=\n", f"{name}={secrets.token_urlsafe(48)}\n")
-    # Oracle limita las contraseñas a 30 caracteres; letras y números evitan comillas.
-    template = template.replace(
-        "ORACLE_ADMIN_PASSWORD=\n", f"ORACLE_ADMIN_PASSWORD=N{secrets.token_hex(14)}\n"
-    )
     target = project_dir / ".env"
     with target.open("x", encoding="utf-8", newline="\n") as stream:
         stream.write(template)

@@ -1,160 +1,102 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
-from urllib.parse import urlencode
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.db import DatabaseError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from django.shortcuts import redirect, render
-from django.urls import reverse
-from django.views.decorators.http import require_http_methods
+from calificaciones.forms import FiltrosForm, IngresoManualForm
+from calificaciones.models import Calificacion
+from calificaciones.services import confirmar_ingreso, leer_previa, preparar_ingreso
+from catalogo.factores import CATALOGO, PENDIENTES
+from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
+from cuentas.decorators import requiere_corredor
 
-from calificaciones import services
-from calificaciones.forms import BusquedaForm, CalificacionForm, iniciales_desde, nombres_factores
-from catalogo.models import NUMEROS_FACTOR
-from cuentas.models import Permiso
-
-
-@login_required
-def inicio(request):
-    if request.user.tiene_permiso(Permiso.CONSULTAR):
-        return redirect("calificaciones:consulta")
-    if request.user.tiene_permiso(Permiso.VER_LOG):
-        return redirect("auditoria:log")
-    raise PermissionDenied
+logger = logging.getLogger(__name__)
 
 
-@login_required
-def consulta(request):
-    """HU01/HU10: la grilla queda vacía hasta presionar Buscar (HU01 esc. 3)."""
-    services.exigir(request.user, Permiso.CONSULTAR)
-    form = BusquedaForm(request.GET or None)
-    resultados = None
-    if "buscar" in request.GET and form.is_valid():
-        resultados = [
-            {"c": c, "factores": _factores_ordenados(c)}
-            for c in services.buscar(request.user, **form.cleaned_data)[:500]
-        ]
-    return render(
-        request,
-        "calificaciones/consulta.html",
-        {"form": form, "resultados": resultados, "nombres": nombres_factores()},
-    )
-
-
-def _volver_a_grilla(calificacion):
-    """Tras grabar, muestra la grilla filtrada donde quedó el registro."""
-    filtros = {"buscar": 1, "mercado": calificacion.mercado, "ejercicio": calificacion.ejercicio}
-    return redirect(f"{reverse('calificaciones:consulta')}?{urlencode(filtros)}")
-
-
-def _factores_ordenados(calificacion):
-    por_factor = {v.factor_id: v.valor for v in calificacion.valores.all()}
-    return [por_factor.get(n) for n in NUMEROS_FACTOR]
-
-
-def _procesar(request, form, guardar):
-    """Calcular (vuelve a mostrar) o Grabar (llama al servicio). Devuelve form o None."""
-    if not form.is_valid():
-        return form
-    if request.POST.get("accion") == "calcular":
-        datos = form.calcular()
-        if datos is None:
-            return form
-        nuevo = CalificacionForm(datos, llave_fija=form.fields["ejercicio"].disabled, initial=form.initial)
-        nuevo.is_valid()
-        messages.info(request, f"Factores calculados con base {form.base}. Revise y presione «Grabar».")
-        return nuevo
-    valores = form.valores()
-    if valores is None:
-        return form
-    try:
-        form.guardada = guardar(form.datos_basicos(), valores)
-    except services.DatosInvalidos as error:
-        for clave, motivo in error.errores.items():
-            form.add_error(None if clave == "suma" else f"factor_{clave}", motivo)
-        return form
-    except services.ConflictoVersion:
-        form.add_error(None, "Otro usuario modificó esta calificación. Vuelva a abrirla y repita el cambio.")
-        return form
-    return None
+def filas_factores(calificacion):
+    valores = {factor.numero: factor for factor in calificacion.factores.all()}
+    return [{"numero": numero, "concepto": concepto, "factor": valores.get(numero)} for numero, concepto in CATALOGO]
 
 
 @login_required
-@require_http_methods(["GET", "POST"])
-def ingresar(request):
-    services.exigir(request.user, Permiso.INGRESAR)
-    if request.method == "POST":
-        form = CalificacionForm(request.POST)
-        resultado = _procesar(request, form, lambda datos, valores: services.ingresar(request.user, datos, valores))
-        if resultado is None:
-            messages.success(request, "Calificación grabada con origen «Corredor – manual».")
-            return _volver_a_grilla(form.guardada)
-        form = resultado
+@require_GET
+@never_cache
+@requiere_corredor("calificaciones:listado")
+def listado(request):
+    contexto = contexto_de_sesion(request)
+    contexto.exigir(Accion.CONSULTAR)
+    form = FiltrosForm(request.GET)
+    queryset = filtrar_por_corredor(Calificacion.objects.prefetch_related("factores"), request)
+    if form.is_valid():
+        for campo in ("mercado", "ejercicio"):
+            if form.cleaned_data[campo]:
+                queryset = queryset.filter(**{campo: form.cleaned_data[campo]})
+        if form.cleaned_data["instrumento"]:
+            queryset = queryset.filter(instrumento__icontains=form.cleaned_data["instrumento"])
     else:
-        # HU02 esc. 1: precarga mercado y año seleccionados en la consulta.
-        form = CalificacionForm(initial={k: request.GET[k] for k in ("mercado", "ejercicio") if request.GET.get(k)})
-    return render(request, "calificaciones/formulario.html", {"form": form, "titulo": "Ingresar calificación"})
+        queryset = queryset.none()
+    pagina = Paginator(queryset, 20).get_page(request.GET.get("page"))
+    parametros = request.GET.copy()
+    parametros.pop("page", None)
+    return render(request, "calificaciones/listado.html", {
+        "form": form, "pagina": pagina, "parametros": parametros.urlencode(), "catalogo": CATALOGO,
+        "filas": [(item, filas_factores(item)) for item in pagina],
+        "puede_ingresar": contexto.permite(Accion.INGRESAR),
+    })
+
+
+@login_required
+@require_GET
+@never_cache
+@requiere_corredor("calificaciones:listado")
+def detalle(request, pk):
+    contexto_de_sesion(request).exigir(Accion.CONSULTAR)
+    item = get_object_or_404(filtrar_por_corredor(Calificacion.objects.prefetch_related("factores"), request), pk=pk)
+    return render(request, "calificaciones/detalle.html", {"item": item, "factores": filas_factores(item)})
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
-def modificar(request, pk):
-    services.exigir(request.user, Permiso.MODIFICAR)
-    calificacion = services.obtener_visible(request.user, pk)
-    iniciales = iniciales_desde(calificacion)
-    if request.method == "POST":
-        form = CalificacionForm(request.POST, llave_fija=True, initial=iniciales)
-        resultado = _procesar(
-            request,
-            form,
-            lambda datos, valores: services.modificar(
-                request.user, pk, form.cleaned_data.get("version"), datos, valores
-            ),
-        )
-        if resultado is None:
-            messages.success(request, "Cambios grabados. La versión local queda vigente para su corredor.")
-            return _volver_a_grilla(form.guardada)
-        form = resultado
-    else:
-        form = CalificacionForm(initial=iniciales, llave_fija=True)
-    return render(
-        request,
-        "calificaciones/formulario.html",
-        {"form": form, "titulo": "Modificar calificación", "calificacion": calificacion},
-    )
-
-
-@login_required
-@require_http_methods(["GET", "POST"])
-def anular(request, pk):
-    services.exigir(request.user, Permiso.ANULAR)
-    calificacion = services.obtener_visible(request.user, pk)
-    if not calificacion.es_local:
-        messages.error(request, "Las calificaciones de Bolsa no se pueden anular desde el mantenedor.")
-        return redirect("calificaciones:consulta")
-    if request.method == "POST":
+@never_cache
+@requiere_corredor("calificaciones:nuevo")
+def nuevo(request):
+    contexto_de_sesion(request).exigir(Accion.INGRESAR)
+    modo = "FACTORES" if request.GET.get("modo") == "FACTORES" else "MONTOS"
+    if request.method == "POST" and request.POST.get("accion") == "editar":
         try:
-            version = int(request.POST.get("version", ""))
-            resultado = services.anular(request.user, pk, version)
-        except (ValueError, services.ConflictoVersion):
-            messages.error(request, "La calificación cambió mientras confirmaba. Revísela y vuelva a intentar.")
-            return redirect("calificaciones:consulta")
-        if resultado.vuelve_bolsa:
-            messages.success(request, "Calificación anulada. Vuelve a quedar vigente la versión de Bolsa.")
-        else:
-            messages.success(request, "Calificación anulada.")
-        return redirect("calificaciones:consulta")
-    return render(
-        request,
-        "calificaciones/anular.html",
-        {"calificacion": calificacion, "vuelve_bolsa": services.existe_bolsa(calificacion)},
-    )
+            _, _, form = leer_previa(request, request.POST.get("token"))
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+            return redirect("calificaciones:nuevo")
+    else:
+        form = IngresoManualForm(request.POST if request.method == "POST" else None, modo=modo)
+        if request.method == "POST" and form.is_valid():
+            token = preparar_ingreso(request, form)
+            valores = [{"numero": numero, "concepto": concepto, "valor": form.resultado.factores.get(numero),
+                        "monto": form.cleaned_data.get(f"f{numero}") if form.modo_ingreso == "MONTOS" else None}
+                       for numero, concepto in CATALOGO]
+            return render(request, "calificaciones/previa.html", {"form": form, "token": token, "factores": valores})
+    return render(request, "calificaciones/nuevo.html", {"form": form, "pendientes": PENDIENTES})
 
 
 @login_required
-def historial(request, pk):
-    calificacion = services.obtener_visible(request.user, pk)
-    return render(
-        request,
-        "calificaciones/historial.html",
-        {"calificacion": calificacion, "registros": services.historial(request.user, calificacion)},
-    )
+@require_POST
+@never_cache
+def confirmar(request):
+    try:
+        item, creada = confirmar_ingreso(request, request.POST.get("token"))
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+        return redirect("calificaciones:nuevo")
+    except DatabaseError:
+        # No registrar datos tributarios, contraseñas ni parámetros SQL en el log técnico.
+        logger.error("No se pudo confirmar el alta manual en Oracle; transacción revertida.")
+        return render(request, "calificaciones/error_guardado.html", {"token": request.POST.get("token", "")}, status=503)
+    messages.success(request, "Calificación y auditoría guardadas." if creada else "Esta confirmación ya estaba guardada; no se duplicó.")
+    return redirect("calificaciones:detalle", pk=item.pk)
