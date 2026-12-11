@@ -23,6 +23,8 @@ de desarrollo pendientes de validar con nuam.
   corredor antes de operar datos tributarios.
 - Bloqueo de ingreso tras intentos fallidos, sesiones con vencimiento, CSRF,
   formularios firmados y control de versiones.
+- Diseño visual nuam aportado por el grupo, con menú adaptable y administración
+  integrada; sin la opción «Inicio» del menú anterior.
 - Auditoría protegida por el ORM y triggers Oracle; protección de las fuentes Bolsa
   y sus factores. Ningún rol puede editar o borrar logs.
 

@@ -49,6 +49,8 @@ recálculo, catálogo, filtros e historial; la gestión de ADMIN y las cargas de
 formatos incluyeron creación, actualización, rechazos, conflicto y repetición.
 Revisión en 320/768/1024/1440 px y comprobación del CSS servido por WhiteNoise.
 Las demostraciones son ficticias; las cuentas de prueba de gestión quedan desactivadas.
+Las dos suites completas y los tres flujos de navegador se repitieron después de
+incorporar el diseño del compañero desde main `4d7fe23`, con los mismos resultados.
 
 ## Reproducción
 

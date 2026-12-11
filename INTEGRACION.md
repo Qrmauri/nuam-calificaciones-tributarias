@@ -12,6 +12,14 @@ Git ese desarrollo y `main` (`23097a3`), y adapta las funciones nuevas a un mode
 común. Los cambios se guardaron en incrementos comprobados; no se mezclaron dos
 esquemas ni se borraron datos.
 
+Antes de publicar se incorporó también el main actualizado `4d7fe23`: diseño nuam,
+fuente DM Sans y menú sin «Inicio» del compañero. La estructura visual se adaptó
+a las rutas, formularios y controles de acceso del sistema unificado, incluida
+Administración. Los templates del esquema alternativo no se sirven en paralelo.
+Los casos del archivo suelto `test_calculo.py` se conservan cubiertos en
+`tests/test_calculo.py` y `tests/test_ingreso_manual.py`, con la API Decimal vigente
+y el ejemplo del informe; no se mantiene una importación de servicios retirados.
+
 ## Funciones reunidas
 
 | Área | Resultado |

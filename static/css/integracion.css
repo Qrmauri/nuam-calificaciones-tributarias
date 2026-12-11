@@ -1,0 +1,40 @@
+/* Adaptación del diseño del grupo a las pantallas y permisos unificados. */
+body { font-family: "DM Sans", "Segoe UI", system-ui, sans-serif; color: var(--texto); background: var(--fondo); font-size: 14px; }
+.lateral nav { display: block; background: transparent; padding: 0; }
+.lateral .menu a { color: white; }
+.lateral { overflow-y: auto; }
+.cabecera { color: var(--texto); }
+.cabecera .usuario { flex-wrap: wrap; justify-content: flex-end; }
+.cabecera form { margin: 0; }
+.cabecera button { padding: .4rem .75rem; font-size: .8rem; }
+.cabecera a { color: var(--azul); }
+.principal > main { width: calc(100% - 64px); max-width: 620px; padding: 28px; margin: 28px auto; border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: 0 2px 8px #13294b06; }
+.principal > main.wide { max-width: 1400px; }
+h1 { font-size: 26px; font-weight: 700; letter-spacing: -.025em; }
+h2 { font-size: 19px; }
+label { font-size: 13px; }
+input, select { border-color: var(--borde-input); background: white; color: var(--texto); padding: .65rem .75rem; }
+button, .button { background: var(--navy-900); border-radius: 5px; font-weight: 600; font-size: 13px; }
+.secondary { background: #eef2f6; color: var(--texto); }
+.table-scroll { border-color: var(--borde); border-radius: 6px; }
+th { background: var(--tabla-cab); font-size: 11px; }
+td { font-size: 12px; }
+.factors-head { min-width: 12rem; }
+thead .fixed-instrument, thead .fixed-date { background: var(--tabla-cab); }
+fieldset { border-color: var(--borde); border-radius: 6px; }
+.principal > .notice { margin: 16px 32px 0; }
+.principal > footer { margin: auto 16px 20px; text-align: center; }
+.principal > main nav { background: var(--tabla-cab); border-radius: 5px; }
+.usuario > a { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .lateral { overflow: visible; }
+  .principal > main, .principal > main.wide { width: calc(100% - 32px); padding: 20px; margin: 16px; }
+  .principal > .notice { margin: 16px 16px 0; }
+  .cabecera .usuario { justify-content: flex-start; min-width: 0; }
+  .fixed-instrument, .fixed-date { position: static; }
+}
+@media (max-width: 420px) {
+  .cabecera .avatar { display: none; }
+  .principal > main, .principal > main.wide { padding: 16px; }
+  .lateral .menu a { font-size: 12px; }
+}

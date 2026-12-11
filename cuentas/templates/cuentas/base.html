@@ -5,25 +5,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Acceso al mantenedor{% endblock %} · nuam</title>
+  <link rel="stylesheet" href="{% static 'css/nuam.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/integracion.css' %}">
 </head>
 <body>
-  <a class="skip" href="#contenido">Saltar al contenido</a>
-  <header><strong>nuam</strong> Mantenedor de Calificaciones Tributarias</header>
-  {% if request.user.is_authenticated %}
-  <nav aria-label="Principal">
-    <a href="{% url 'cuentas:cuenta' %}">Mi cuenta</a>
-    <a href="{% url 'calificaciones:listado' %}">Calificaciones</a>
-    <a href="{% url 'cargas:listado' %}">Cargas CSV</a>
-    {% if request.user.rol == 'OPERADOR' or request.user.rol == 'ADMIN' %}<a href="{% url 'calificaciones:nuevo' %}">Ingreso manual</a>{% endif %}
-    {% if admin_contexto %}<a href="{% url 'cuentas:administracion' %}">Administración</a>{% endif %}
-    {% if request.user.rol != 'OPERADOR' %}<a href="{% url 'auditoria:listado' %}">Auditoría</a>{% endif %}
-  </nav>
-  {% if admin_contexto %}<aside class="notice" aria-label="Contexto del administrador">{% if corredor_admin %}<strong>Corredor activo: {{ corredor_admin.nombre }} (#{{ corredor_admin.pk }})</strong>{% else %}<strong>Administración global</strong> · Selecciona un corredor para operar.{% endif %} · <a href="{% url 'cuentas:seleccionar-corredor' %}">Cambiar corredor</a></aside>{% endif %}
-  {% endif %}
-  <main id="contenido" class="{% block main_class %}{% endblock %}">
-    {% if messages %}<ul class="messages" role="status">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
-    {% block content %}{% endblock %}
-  </main>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div class="app">
+  <aside class="lateral">
+    <div class="marca"><div class="logo">nuam<span>.</span></div><div class="lema">MERCADOS FINANCIEROS</div></div>
+    {% if request.user.is_authenticated %}
+    <div class="etiqueta">ESPACIO DE TRABAJO</div>
+    {% with ns=request.resolver_match.namespace vista=request.resolver_match.url_name %}
+    <nav aria-label="Principal"><ul class="menu">
+      <li><a href="{% url 'calificaciones:listado' %}" {% if ns == 'calificaciones' and vista != 'nuevo' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='filtro' %}Calificaciones</a></li>
+      {% if request.user.rol == 'OPERADOR' or request.user.rol == 'ADMIN' %}<li><a href="{% url 'calificaciones:nuevo' %}" {% if vista == 'nuevo' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='editar' %}Ingreso manual</a></li>{% endif %}
+      <li><a href="{% url 'cargas:listado' %}" {% if ns == 'cargas' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='subir' %}Cargas CSV</a></li>
+      {% if admin_contexto %}<li><a href="{% url 'cuentas:administracion' %}" {% if ns == 'cuentas' and vista != 'cuenta' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='archivo' %}Administración</a></li>{% endif %}
+      {% if request.user.rol != 'OPERADOR' %}<li><a href="{% url 'auditoria:listado' %}" {% if ns == 'auditoria' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='registro' %}Auditoría</a></li>{% endif %}
+    </ul></nav>
+    {% endwith %}
+    {% endif %}
+    <div class="pie">Mantenedor de Calificaciones Tributarias<br>nuam · Plataforma de gestión</div>
+  </aside>
+  <div class="principal">
+    <header class="cabecera">
+      <div class="migas">nuam <span class="sep">/</span> Mantenedor tributario</div>
+      {% if request.user.is_authenticated %}<div class="usuario">
+        <div class="avatar" aria-hidden="true">{{ request.user.username|first|upper }}</div>
+        <a href="{% url 'cuentas:cuenta' %}">Mi cuenta · {{ request.user.username }}</a>
+        <span class="rol rol-{{ request.user.rol }}">{{ request.user.get_rol_display }}</span>
+        <form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}<button type="submit" class="secondary">Salir</button></form>
+      </div>{% endif %}
+    </header>
+    {% if request.user.is_authenticated and admin_contexto %}<aside class="notice" aria-label="Contexto del administrador">{% if corredor_admin %}<strong>Corredor activo: {{ corredor_admin.nombre }} (#{{ corredor_admin.pk }})</strong>{% else %}<strong>Administración global</strong> · Selecciona un corredor para operar.{% endif %} · <a href="{% url 'cuentas:seleccionar-corredor' %}">Cambiar corredor</a></aside>{% endif %}
+    <main id="contenido" class="{% block main_class %}{% endblock %}">
+      {% if messages %}<ul class="messages" role="status">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="pie-pagina">nuam · Mantenedor de Calificaciones Tributarias · Entorno de desarrollo</footer>
+  </div>
+</div>
 </body>
 </html>
