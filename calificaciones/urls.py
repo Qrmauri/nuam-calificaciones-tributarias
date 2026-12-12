@@ -11,6 +11,7 @@ urlpatterns = [
     path("<int:pk>/modificar/", change_views.modificar, name="modificar"),
     path("<int:pk>/modificar/confirmar/", change_views.confirmar_modificacion, name="confirmar-modificacion"),
     path("<int:pk>/anular/", change_views.anular, name="anular"),
+    path("<int:pk>/reactivar/", change_views.reactivar, name="reactivar"),
     path("<int:pk>/historial/", change_views.historial, name="historial"),
     path("", views.listado, name="listado"),
     path("nueva/", views.nuevo, name="nuevo"),
