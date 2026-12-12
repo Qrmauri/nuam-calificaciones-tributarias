@@ -15,6 +15,15 @@ class BackendConBloqueo(ModelBackend):
     def user_can_authenticate(self, user):
         return super().user_can_authenticate(user) and not user.esta_bloqueado()
 
+    def get_user(self, user_id):
+        # La cabecera muestra el corredor en cada página; se trae con la cuenta para no sumar una consulta.
+        model = get_user_model()
+        try:
+            user = model.objects.select_related("corredor").get(pk=user_id)
+        except model.DoesNotExist:
+            return None
+        return user if self.user_can_authenticate(user) else None
+
 
 @receiver(user_login_failed, dispatch_uid="nuam.login.fallido")
 @sensitive_variables()
