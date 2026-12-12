@@ -168,10 +168,26 @@ esquema Oracle temporal y usa MongoDB real, limpiando solo sus documentos de pru
 No se utiliza SQLite. El runner de integración es el único que recibe la cuenta
 administrativa necesaria para crear y eliminar su esquema temporal.
 
-Evidencia de la unificación: **109 pruebas sin SQL y 107 pruebas con bases reales**,
-más navegador real con roles, ambos CSV, correcciones, anulación, historial,
-ajustes y revisión en 320/768/1024/1440 px. Ver
+Verificación de la integración de roles y mejoras del ingreso manual (12/12/2026):
+**140 pruebas sin SQL, 139 con Oracle/MongoDB reales y 8 pruebas JavaScript**.
+La evidencia histórica y los límites están en
 [docs/RESULTADOS_PRUEBAS.md](docs/RESULTADOS_PRUEBAS.md).
+Las mejoras de interfaz y su recorrido en navegador están en
+[docs/INGRESO_MANUAL_UX.md](docs/INGRESO_MANUAL_UX.md).
+
+Para actualizar una instalación local ya configurada, guarda primero tus cambios y ejecuta:
+
+```powershell
+git switch main
+git pull --ff-only
+.\scripts\oracle_local.ps1 up
+.\scripts\oracle_local.ps1 migrate
+.\scripts\oracle_local.ps1 check
+```
+
+Conserva los archivos `.env`, `.env.oracle.local` y los volúmenes existentes.
+La migración de auditoría de la revisión de roles también debe aplicarse al actualizar.
+No es necesario volver a crear usuarios ni regenerar contraseñas.
 
 ## Documentación y trabajo del grupo
 

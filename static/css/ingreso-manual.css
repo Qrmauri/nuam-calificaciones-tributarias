@@ -1,0 +1,85 @@
+/* Ingreso manual: estilos locales, sin cambiar las otras pantallas. */
+.manual-page [hidden] { display: none !important; }
+.manual-page .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.manual-mode { display: inline-flex; flex-wrap: wrap; padding: .25rem; gap: .25rem; border: 1px solid var(--borde-input); border-radius: .5rem; }
+.manual-mode a { padding: .65rem 1rem; border-radius: .3rem; color: var(--navy-900); font-weight: 600; }
+.manual-mode a[aria-current] { background: var(--navy-900); color: white; text-decoration: none; }
+.mode-help { font-size: .8rem; margin-top: .5rem; }
+.manual-page fieldset { padding: 1.25rem; }
+.manual-page fieldset, .manual-page input, .manual-page select { scroll-margin-top: 1rem; scroll-margin-bottom: 9rem; }
+.manual-page .required-mark { color: #9b2323; }
+.manual-page .optional-label { color: var(--texto-2); font-weight: 400; font-size: .75rem; }
+.manual-identification { align-items: start; }
+.manual-identification .field { display: flex; flex-direction: column; }
+.manual-identification .field input:not([type=checkbox]), .manual-identification .field select { margin-top: 0; height: 2.75rem; }
+.manual-identification .field > .muted { margin: .4rem 0 0; font-size: .875rem; }
+.manual-identification input[type=checkbox] { align-self: flex-start; margin-top: .75rem; width: 1.1rem; height: 1.1rem; }
+.manual-checks { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-top: .5rem; }
+.manual-checks .manual-checkbox { display: flex; flex-direction: row; align-items: center; gap: .6rem; }
+.manual-checkbox input { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; margin: 0; }
+.manual-checkbox label { margin: 0; cursor: pointer; }
+.manual-checkbox .optional-label { display: none; }
+.manual-values-heading { margin-top: 2rem; }
+.manual-values-heading h2 { margin-bottom: .5rem; }
+.manual-fill { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+.manual-fill p { flex-basis: 100%; margin: 0; }
+.manual-factor-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem 1.5rem; }
+.manual-factor-grid > div { display: flex; }
+.manual-factor-grid .field { display: flex; flex-direction: column; width: 100%; margin-bottom: .5rem; }
+.manual-factor-grid label { min-height: 2.5rem; line-height: 1.45; }
+.manual-factor-grid input { margin-top: auto; font-variant-numeric: tabular-nums; }
+.manual-optional { border-top: 1px solid var(--borde); margin-top: .75rem; padding-top: .75rem; }
+.manual-optional summary { cursor: pointer; color: var(--azul); font-weight: 600; padding: .5rem 0; }
+.manual-optional[open] summary { margin-bottom: 1rem; }
+.factor-range { font-weight: 400; font-size: .75rem; color: var(--texto-2); margin-left: .4rem; }
+.manual-errors { border: 2px solid #b4232c; border-radius: .5rem; padding: 1rem 1.25rem; background: #fff5f5; margin-top: 1.25rem; }
+.manual-errors h2 { margin: 0 0 .5rem; }
+.manual-errors a { color: #8b1c24; text-decoration: underline; }
+.manual-page .field-invalid input, .manual-page .field-invalid select { border: 2px solid #b4232c; }
+.manual-table { table-layout: fixed; margin: 1.25rem 0; border: 1px solid var(--borde); border-radius: .4rem; }
+.manual-table thead th { position: static; }
+.manual-table thead th:first-child { width: 8%; }
+.manual-table thead th:nth-child(2) { width: 48%; }
+.manual-table .factor-code { background: white; font-size: .9rem; }
+.manual-table label { font-size: .85rem; line-height: 1.45; overflow-wrap: anywhere; }
+.manual-table input { text-align: right; font-variant-numeric: tabular-nums; width: 100%; min-width: 0; }
+.manual-table output { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.manual-table .factor-preview { text-align: right; }
+.manual-table .errors { font-size: .8rem; overflow-wrap: anywhere; }
+.manual-table .manual-group th { color: var(--navy-900); font-size: .9rem; background: #e8eff7; padding: .9rem; }
+.manual-table .manual-base { background: #f4f7fa; }
+.manual-table .manual-base th { background: transparent; }
+.manual-base output { font-weight: 700; }
+.stack-label { display: none; }
+.manual-live { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; color: var(--texto-2); font-size: .8rem; }
+.manual-actions > .manual-live { gap: .5rem 1rem; }
+.manual-live output { font-weight: 700; }
+.manual-pending { background: #f1f4f7; border-radius: .4rem; padding: 1rem; }
+.manual-development { color: var(--texto-2); margin: 1rem 0 1.5rem; }
+.manual-development summary { cursor: pointer; }
+.manual-actions { position: sticky; bottom: 0; z-index: 5; background: white; border-top: 1px solid var(--borde-input); padding: 1rem 0 .5rem; display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center; }
+.manual-actions p { margin: 0; color: var(--texto-2); font-size: .8rem; }
+.manual-actions > div { display: flex; gap: 1.5rem; align-items: center; }
+@media (max-width: 680px) {
+  .manual-factor-grid { grid-template-columns: 1fr; }
+  .manual-factor-grid label { min-height: 0; }
+  .manual-page fieldset { padding: 1rem; }
+  .manual-mode { display: flex; }
+  .manual-mode a { flex: 1; text-align: center; }
+  .manual-actions > div { width: 100%; justify-content: space-between; }
+  .manual-actions button { flex: 1; max-width: 18rem; }
+  .manual-table, .manual-table tbody { display: block; width: 100%; }
+  .manual-table caption { display: block; width: 100%; }
+  .manual-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  .manual-table tr[data-factor-field] { display: grid; grid-template-columns: 3rem minmax(0,1fr); padding: .5rem; border-bottom: 1px solid var(--borde); }
+  .manual-table .factor-code { grid-column: 1; grid-row: 1; padding: .35rem; }
+  .manual-table .factor-concept { grid-column: 2; padding: .35rem; }
+  .manual-table .factor-entry, .manual-table .factor-preview { grid-column: 2; padding: .35rem; }
+  .manual-table th, .manual-table td { border: 0; min-width: 0; }
+  .manual-table .manual-group, .manual-table .manual-pending { display: block; }
+  .manual-table .manual-group th, .manual-table .manual-pending td { display: block; }
+  .manual-table .manual-base { display: flex; justify-content: space-between; flex-wrap: wrap; }
+  .stack-label { display: block; font-size: .75rem; margin-bottom: .3rem; color: var(--texto-2); }
+  .manual-actions > .manual-live { justify-content: flex-start; }
+}
+@media print { .manual-actions { position: static; } }
