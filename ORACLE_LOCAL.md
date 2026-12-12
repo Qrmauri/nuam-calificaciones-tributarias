@@ -59,11 +59,14 @@ Las cuentas de aplicación se crean solo cuando se ejecuta `seed`:
 | revision_a | REVISION | Corredor Demo A |
 | operador_b | OPERADOR | Corredor Demo B |
 | revision_b | REVISION | Corredor Demo B |
-| auditor | ADMIN | Gestión global y operación con selección de corredor |
+| administrador | ADMIN | Gestión global y operación con selección de corredor |
 
 Son identidades ficticias para revisar el flujo con el grupo, sin asignación personal.
 Cada contraseña es distinta. Ninguna cuenta tiene `is_staff` ni `is_superuser`.
 No se habilita el panel de administración de Django.
+
+En las bases creadas antes, la cuenta ADMIN se llama `auditor`. Se renombra en
+**Administración → Usuarios**; `seed` se detiene si la encuentra, para no crear otro ADMIN.
 
 El aprovisionamiento conserva usuarios y archivos existentes: se niega a sobrescribir
 o restablecer contraseñas. Si falla la escritura del archivo privado antes de confirmar,
