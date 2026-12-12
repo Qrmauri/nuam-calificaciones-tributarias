@@ -62,6 +62,21 @@ class IngresoManualForm(forms.Form):
                 and not name.startswith("ajuste_") and (not name.startswith("f") or name in {"fecha_pago", "factor_actualizacion"})]
 
     @property
+    def resumen(self):
+        """Identificación ya validada, con las palabras que usa el detalle de la calificación."""
+        filas = []
+        for campo in [*(c for c in self.identificacion if c.name != "modo"), self["modo"]]:
+            valor = self.cleaned_data[campo.name]
+            if isinstance(valor, bool):
+                valor = "Sí" if valor else "No"
+            elif isinstance(campo.field, forms.ChoiceField):
+                valor = dict(campo.field.choices)[valor]
+            elif isinstance(valor, Decimal):
+                valor = format(valor, ".8f")
+            filas.append((campo.label, str(valor)))
+        return filas
+
+    @property
     def ajustes_ingresados(self):
         return [self[f"ajuste_f{n}"] for n in ACTIVOS if f"ajuste_f{n}" in self.fields
                 and self[f"ajuste_f{n}"].value() not in (None, "")]
