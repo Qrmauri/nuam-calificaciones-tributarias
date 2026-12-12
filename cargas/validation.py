@@ -9,13 +9,16 @@ from django.utils import timezone
 from pymongo.errors import PyMongoError
 
 from calificaciones.models import Calificacion
-from cargas.access import actor_bloqueado, carga_de_sesion
-from cargas.csv_format import VERSION_CSV, leer_csv
+from cargas.access import actor_bloqueado, carga_de_sesion, puede_reactivar
+from cargas.csv_format import CAMPO_FILA, VERSION_CSV, leer_csv
 from cargas.models import Carga
 from cargas.oracle import llave_csv
 from cargas.repositories.mongo import MongoValidationReportRepository
 from catalogo.factores import VERSION_REGLAS
 from cuentas.access import Accion, contexto_de_sesion
+
+MOTIVO_ANULADA = ("No se cargó porque esta calificación fue anulada. "
+                  "Si debe volver a estar vigente, pide a Revisión que la reactive.")
 
 
 class InformeNoDisponible(ValidationError):
@@ -39,8 +42,13 @@ def preparar_carga(request, *, contenido, nombre_archivo, tipo):
         fila["esperado"] = None
         if fila["validacion"] == "VALIDA":
             item = Calificacion.objects.using("default").filter(**llave_csv(request, fila["limpio"])).first()
+            anulada = item is not None and item.estado == Calificacion.Estado.ANULADA
+            if anulada and not puede_reactivar(contexto):
+                fila.update(validacion="RECHAZADA", limpio=None,
+                            errores=[{"campo": CAMPO_FILA, "motivo": MOTIVO_ANULADA}])
+                continue
             fila["esperado"] = {"id": item.pk if item else None, "version": item.version if item else 0,
-                                "accion": "ACTUALIZAR" if item else "CREAR"}
+                                "accion": "REACTIVAR" if anulada else "ACTUALIZAR" if item else "CREAR"}
     validacion = {**parsed, "corredor_id": contexto.corredor_id, "usuario_id": contexto.usuario_id,
                   "tipo": tipo, "version_reglas": VERSION_REGLAS}
     validas = sum(1 for fila in parsed["filas"] if fila["validacion"] == "VALIDA")

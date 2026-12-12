@@ -5,12 +5,13 @@ from hashlib import sha256
 import io
 import re
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 
 from calificaciones.forms import IngresoManualForm
 from catalogo.factores import ACTIVOS, PENDIENTES
 
 VERSION_CSV = "csv-desarrollo-1"
+CAMPO_FILA = "fila"  # Errores que afectan a la fila completa y no a una columna.
 MAX_BYTES = 1024 * 1024
 MAX_FILAS = 500
 MAX_CELDA = 2048
@@ -68,6 +69,8 @@ def validar_fila(datos, tipo):
     if not form.is_valid():
         for campo, mensajes in form.errors.items():
             campo_csv = f"{prefijo}{campo[1:]}" if re.fullmatch(r"f[0-9]+", campo) else campo
+            if campo == NON_FIELD_ERRORS:
+                campo_csv = CAMPO_FILA
             errores.extend({"campo": campo_csv, "motivo": str(mensaje)} for mensaje in mensajes)
     if errores:
         return None, errores
@@ -98,9 +101,9 @@ def leer_csv(contenido, tipo):
             errores = []
             limpio = None
             if len(valores) != len(columnas):
-                errores = [{"campo": "fila", "motivo": "La cantidad de columnas no coincide con la plantilla."}]
+                errores = [{"campo": CAMPO_FILA, "motivo": "La cantidad de columnas no coincide con la plantilla."}]
             elif any(len(valor) > MAX_CELDA for valor in valores):
-                errores = [{"campo": "fila", "motivo": "Una celda supera el límite técnico de 2048 caracteres."}]
+                errores = [{"campo": CAMPO_FILA, "motivo": "Una celda supera el límite técnico de 2048 caracteres."}]
             else:
                 limpio, errores = validar_fila(raw, tipo)
             if limpio:

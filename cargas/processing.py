@@ -12,12 +12,12 @@ from auditoria.models import LogOperacion
 from auditoria.services import AuditoriaService
 from calificaciones.models import Calificacion
 from calificaciones.snapshots import snapshot_calificacion
-from cargas.access import actor_bloqueado, carga_de_sesion
+from cargas.access import actor_bloqueado, carga_de_sesion, puede_reactivar
 from cargas.csv_format import VERSION_CSV, validar_fila
 from cargas.models import Carga
 from cargas.oracle import aplicar_merge, llave_csv
 from cargas.repositories.mongo import MongoValidationReportRepository
-from cargas.validation import InformeNoDisponible, informe_validado
+from cargas.validation import MOTIVO_ANULADA, InformeNoDisponible, informe_validado
 from catalogo.factores import VERSION_REGLAS
 from cuentas.access import corredor_de_sesion
 
@@ -79,6 +79,13 @@ def _confirmar_fila(request, carga_id, fila, resultado_previo, token):
             item = Calificacion.objects.using("default").select_for_update().get(**llave_csv(request, limpio))
         except Calificacion.DoesNotExist:
             item = None
+        if item and item.estado == Calificacion.Estado.ANULADA:
+            # También cubre anulaciones posteriores a la revisión e informes que no las distinguían.
+            if not puede_reactivar(contexto):
+                raise ValidationError(MOTIVO_ANULADA)
+            if esperado["accion"] != "REACTIVAR":
+                raise ValidationError("La calificación está anulada y la previsualización no lo indicaba. "
+                                      "Vuelve a cargar esta fila para revisar si corresponde reactivarla.")
         if (item.pk if item else None) != esperado["id"] or (item.version if item else 0) != esperado["version"]:
             raise ValidationError("El registro cambió después de la previsualización. Revisa y vuelve a cargar esta fila.")
         if item and item.version >= 999999:
