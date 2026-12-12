@@ -1,6 +1,10 @@
-<div class="field{% if field.errors %} field-invalid{% endif %}">
+{% load manual_ui %}
+<div class="field{% if field.errors %} field-invalid{% endif %}{% if field.field.widget.input_type == 'checkbox' %} manual-checkbox{% endif %}">
+  {% if field.field.widget.input_type == 'checkbox' %}{{ field|manual_input }}{% endif %}
   <label for="{{ field.id_for_label }}">{{ field.label }} {% if field.field.required %}<span class="required-mark" aria-hidden="true">*</span><span class="sr-only"> (obligatorio)</span>{% else %}<span class="optional-label">(opcional)</span>{% endif %}</label>
-  {{ field }}
+  {% if field.field.widget.input_type != 'checkbox' %}{{ field|manual_input }}{% endif %}
+  {% if field.name == 'numero_dividendo' %}<p class="muted" id="{{ field.auto_id }}_help">Si lo dejas vacío, se guardará como 0.</p>{% elif field.name == 'factor_actualizacion' %}<p class="muted" id="{{ field.auto_id }}_help">Si lo dejas vacío, se guardará como 0.</p>{% elif field.name == 'ejercicio' %}<p class="muted" id="{{ field.auto_id }}_help">Año de cuatro dígitos, por ejemplo 2026.</p>{% endif %}
   {% if field.help_text %}<p class="muted">{{ field.help_text }}</p>{% endif %}
   <div id="{{ field.auto_id }}_error" class="errors">{{ field.errors }}</div>
+  <div id="{{ field.auto_id }}_client_error" class="errors manual-client-error"></div>
 </div>

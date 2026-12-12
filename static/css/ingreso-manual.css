@@ -12,6 +12,11 @@
 .manual-identification .field { display: flex; flex-direction: column; }
 .manual-identification .field input:not([type=checkbox]), .manual-identification .field select { margin-top: auto; }
 .manual-identification input[type=checkbox] { align-self: flex-start; margin-top: .75rem; width: 1.1rem; height: 1.1rem; }
+.manual-checks { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-top: .5rem; }
+.manual-checks .manual-checkbox { display: flex; flex-direction: row; align-items: center; gap: .6rem; }
+.manual-checkbox input { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; margin: 0; }
+.manual-checkbox label { margin: 0; cursor: pointer; }
+.manual-checkbox .optional-label { display: none; }
 .manual-values-heading { margin-top: 2rem; }
 .manual-values-heading h2 { margin-bottom: .5rem; }
 .manual-fill { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
@@ -29,6 +34,24 @@
 .manual-errors h2 { margin: 0 0 .5rem; }
 .manual-errors a { color: #8b1c24; text-decoration: underline; }
 .manual-page .field-invalid input, .manual-page .field-invalid select { border: 2px solid #b4232c; }
+.manual-table { table-layout: fixed; margin: 1.25rem 0; border: 1px solid var(--borde); border-radius: .4rem; }
+.manual-table thead th { position: static; }
+.manual-table thead th:first-child { width: 8%; }
+.manual-table thead th:nth-child(2) { width: 48%; }
+.manual-table .factor-code { background: white; font-size: .9rem; }
+.manual-table label { font-size: .85rem; line-height: 1.45; overflow-wrap: anywhere; }
+.manual-table input { text-align: right; font-variant-numeric: tabular-nums; width: 100%; min-width: 0; }
+.manual-table output { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.manual-table .factor-preview { text-align: right; }
+.manual-table .errors { font-size: .8rem; overflow-wrap: anywhere; }
+.manual-table .manual-group th { color: var(--navy-900); font-size: .9rem; background: #e8eff7; padding: .9rem; }
+.manual-table .manual-base { background: #f4f7fa; }
+.manual-table .manual-base th { background: transparent; }
+.manual-base output { font-weight: 700; }
+.stack-label { display: none; }
+.manual-live { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; color: var(--texto-2); font-size: .8rem; }
+.manual-actions > .manual-live { gap: .5rem 1rem; }
+.manual-live output { font-weight: 700; }
 .manual-pending { background: #f1f4f7; border-radius: .4rem; padding: 1rem; }
 .manual-development { color: var(--texto-2); margin: 1rem 0 1.5rem; }
 .manual-development summary { cursor: pointer; }
@@ -43,5 +66,18 @@
   .manual-mode a { flex: 1; text-align: center; }
   .manual-actions > div { width: 100%; justify-content: space-between; }
   .manual-actions button { flex: 1; max-width: 18rem; }
+  .manual-table, .manual-table tbody { display: block; width: 100%; }
+  .manual-table caption { display: block; width: 100%; }
+  .manual-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  .manual-table tr[data-factor-field] { display: grid; grid-template-columns: 3rem minmax(0,1fr); padding: .5rem; border-bottom: 1px solid var(--borde); }
+  .manual-table .factor-code { grid-column: 1; grid-row: 1; padding: .35rem; }
+  .manual-table .factor-concept { grid-column: 2; padding: .35rem; }
+  .manual-table .factor-entry, .manual-table .factor-preview { grid-column: 2; padding: .35rem; }
+  .manual-table th, .manual-table td { border: 0; min-width: 0; }
+  .manual-table .manual-group, .manual-table .manual-pending { display: block; }
+  .manual-table .manual-group th, .manual-table .manual-pending td { display: block; }
+  .manual-table .manual-base { display: flex; justify-content: space-between; flex-wrap: wrap; }
+  .stack-label { display: block; font-size: .75rem; margin-bottom: .3rem; color: var(--texto-2); }
+  .manual-actions > .manual-live { justify-content: flex-start; }
 }
 @media print { .manual-actions { position: static; } }

@@ -49,7 +49,7 @@ class OracleCalificacionesTests(TestCase):
         self.sesion()
         token = self.previa()
         response = self.client.post(reverse("calificaciones:nuevo"), {"accion": "editar", "token": token})
-        self.assertContains(response, "Revisar datos")
+        self.assertContains(response, "Calcular y revisar")
         self.assertEqual(response.context["form"]["f8"].value(), "60")
         self.client.get(reverse("calificaciones:listado"))
         self.assertEqual(Calificacion.objects.count(), 0)

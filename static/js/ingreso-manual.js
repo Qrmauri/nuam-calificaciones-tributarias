@@ -1,80 +1,129 @@
-/* Solo interacción del formulario. Los cálculos y validaciones siguen en Django. */
+/* Interacción y vista previa. Django mantiene permisos, cálculo y confirmación. */
 (() => {
   const form = document.getElementById('manual-entry');
   if (!form) return;
+  const direct = form.dataset.mode === 'FACTORES';
+  const factors = [...form.querySelectorAll('[data-factor-field] input')];
   const controls = [...form.elements].filter(el => el.name && !el.disabled &&
     !['hidden', 'submit', 'button'].includes(el.type));
-  const values = () => JSON.stringify(controls.map(el => [el.name,
-    el.type === 'checkbox' ? el.checked : el.value]));
+  const values = () => JSON.stringify(controls.map(el => [el.name, el.type === 'checkbox' ? el.checked : el.value]));
   const initial = values();
-  const hasReviewedValues = form.dataset.bound === 'true';
-  let leaving = false;
-  const dirty = () => !leaving && (hasReviewedValues || values() !== initial);
-  // Agrupar errores del servidor, conservando las mismas reglas en ambos modos.
-  form.noValidate = true;
-  form.addEventListener('submit', () => { leaving = true; });
-  window.addEventListener('pageshow', () => { leaving = false; });
-  window.addEventListener('beforeunload', event => {
-    if (!dirty()) return;
-    event.preventDefault();
-    event.returnValue = '';
-  });
-  document.addEventListener('click', event => {
-    const link = event.target.closest('a[href]');
-    if (!link || link.target === '_blank' || event.ctrlKey || event.metaKey ||
-      event.shiftKey || event.altKey || link.getAttribute('href').startsWith('#') || !dirty()) return;
-    if (!window.confirm('Tienes datos sin guardar. ¿Quieres descartarlos y salir de este formulario?')) {
-      event.preventDefault();
-    } else {
-      leaving = true;
-    }
-  });
-  const summary = document.getElementById('manual-errors');
-  if (summary) {
-    summary.focus();
-    summary.addEventListener('click', event => {
-      const link = event.target.closest('a[href^="#"]');
-      if (!link) return;
-      const target = document.getElementById(link.getAttribute('href').slice(1));
-      if (target) {
-        event.preventDefault();
-        const section = target.closest('details');
-        if (section) section.open = true;
-        target.focus();
-        target.scrollIntoView({block: 'center'});
-      }
-    });
-  }
-  const tools = form.querySelector('.manual-fill');
-  const fill = document.getElementById('fill-zeros');
+  let leaving = false, submitted = false, completed = [];
+  const touched = new Set();
+  const serverErrors = new Map(controls.filter(el => el.getAttribute('aria-invalid') === 'true').map(el =>
+    [el, document.getElementById(`${el.id}_error`)?.textContent.trim() || 'Revisa este campo.']));
+  const dirty = () => !leaving && (form.dataset.bound === 'true' || values() !== initial);
+  const summary = document.getElementById('client-errors');
   const undo = document.getElementById('undo-zeros');
   const status = document.getElementById('zero-status');
-  const factors = [...form.querySelectorAll('[data-factor-field] input')].filter(el => !el.disabled);
-  let completed = [];
-  tools.hidden = false;
-  fill.addEventListener('click', () => {
-    const empty = factors.filter(el => el.value.trim() === '');
-    if (!empty.length) {
-      status.textContent = 'Todos los campos ya tienen un valor.';
+  form.noValidate = true;
+  window.addEventListener('pageshow', () => { leaving = false; });
+  window.addEventListener('beforeunload', event => {
+    if (dirty()) { event.preventDefault(); event.returnValue = ''; }
+  });
+  function reveal(target) {
+    const details = target.closest('details');
+    if (details) details.open = true;
+    target.focus(); target.scrollIntoView({block: 'center'});
+  }
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    if (link.closest('.manual-errors') && link.hash) {
+      const target = document.getElementById(link.hash.slice(1));
+      if (target) { event.preventDefault(); reveal(target); }
       return;
     }
+    if (link.target === '_blank' || event.ctrlKey || event.metaKey || event.shiftKey ||
+      event.altKey || link.getAttribute('href').startsWith('#') || !dirty()) return;
+    if (!window.confirm('Vas a perder los valores ingresados. ¿Quieres continuar?')) event.preventDefault();
+    else leaving = true;
+  });
+  function label(el) { return el.labels?.[0]?.textContent.replace(/\s+/g, ' ').trim() || el.name; }
+  function validation(normalize = false) {
+    const result = ManualDecimal.evaluate(factors.map(el => el.value), direct);
+    const errors = new Map();
+    factors.forEach((el, index) => {
+      const parsed = result.parsed[index];
+      if (normalize && parsed.text !== undefined) el.value = parsed.text;
+      if (parsed.error) errors.set(el, parsed.error);
+      const preview = form.querySelector(`[data-preview="${el.name}"]`);
+      if (preview) preview.textContent = result.previews[index];
+    });
+    controls.filter(el => !factors.includes(el)).forEach(el => {
+      if (el.required && !el.value.trim()) errors.set(el, 'Este campo es obligatorio.');
+      else if (el.name === 'ejercicio' && !/^[1-9][0-9]{3}$/.test(el.value.trim())) errors.set(el, 'Escribe un año de cuatro dígitos.');
+      else if (!el.validity.valid) errors.set(el, el.validationMessage);
+    });
+    if (result.rule) errors.set(document.getElementById('factores-base'), result.rule);
+    form.querySelectorAll('[data-base]').forEach(el => {
+      el.textContent = result.base === null ? '—' : ManualDecimal.format(result.base, direct ? 8 : 2);
+    });
+    document.getElementById('complete-count').textContent = result.parsed.filter(p => !p.error).length;
+    const visible = new Map([...serverErrors, ...[...errors].filter(([el]) => submitted || touched.has(el) || !controls.includes(el))]);
+    controls.forEach(el => {
+      const message = visible.get(el) || '';
+      el.setAttribute('aria-invalid', message ? 'true' : 'false');
+      const output = document.getElementById(`${el.id}_client_error`);
+      if (output) output.textContent = errors.has(el) && visible.has(el) ? errors.get(el) : '';
+      el.closest('.field, .factor-entry')?.classList.toggle('field-invalid', Boolean(message));
+    });
+    document.getElementById('value-rule-error').textContent = result.rule;
+    document.getElementById('error-count').textContent = visible.size;
+    return errors;
+  }
+  function showSummary(errors) {
+    const list = summary.querySelector('ul'); list.replaceChildren();
+    errors.forEach((message, el) => {
+      const li = document.createElement('li'), link = document.createElement('a');
+      link.href = `#${el.id}`;
+      link.textContent = `${controls.includes(el) ? label(el) + ': ' : ''}${message}`;
+      li.append(link); list.append(li);
+    });
+    summary.hidden = errors.size === 0;
+  }
+  controls.forEach(el => {
+    el.addEventListener('input', () => {
+      serverErrors.delete(el);
+      const previous = document.getElementById(`${el.id}_error`);
+      if (previous) previous.textContent = '';
+      completed = completed.filter(field => field !== el); undo.hidden = completed.length === 0;
+      const errors = validation(); if (submitted) showSummary(errors);
+    });
+    el.addEventListener('blur', () => {
+      touched.add(el);
+      const errors = validation(true); if (submitted) showSummary(errors);
+    });
+  });
+  form.addEventListener('submit', event => {
+    submitted = true;
+    const errors = validation(true); showSummary(errors);
+    if (errors.size) { event.preventDefault(); reveal(errors.keys().next().value); }
+    else leaving = true;
+  });
+  form.querySelector('.manual-fill').hidden = false;
+  document.getElementById('fill-zeros').addEventListener('click', () => {
+    const empty = factors.filter(el => !el.value.trim());
+    if (!empty.length) { status.textContent = 'Todos los campos ya tienen un valor.'; return; }
     if (!window.confirm(`¿Quieres poner 0 en los ${empty.length} campos vacíos? Los valores que ya escribiste se conservarán.`)) return;
-    // Nunca reemplaza valores escritos ni completa los factores bloqueados.
-    completed = [...new Set([...completed, ...empty])];
-    empty.forEach(el => { el.value = '0'; });
-    undo.hidden = false;
-    status.textContent = `${empty.length} campos completados con 0. Revisa los valores antes de continuar.`;
+    const filled = ManualDecimal.fillEmpty(factors.map(el => el.value));
+    empty.forEach(el => {
+      el.value = filled[factors.indexOf(el)]; touched.add(el); serverErrors.delete(el);
+      const old = document.getElementById(`${el.id}_error`); if (old) old.textContent = '';
+    });
+    completed = [...new Set([...completed, ...empty])]; undo.hidden = false;
+    status.textContent = `${empty.length} campos completados con 0. Puedes deshacer esta acción.`;
+    const errors = validation(); if (submitted) showSummary(errors);
   });
-  // Un valor tocado después deja de pertenecer a la acción de completar ceros.
-  factors.forEach(el => el.addEventListener('input', () => {
-    completed = completed.filter(field => field !== el);
-    undo.hidden = completed.length === 0;
-  }));
   undo.addEventListener('click', () => {
-    let count = 0;
-    completed.forEach(el => { if (el.value === '0') { el.value = ''; count++; } });
-    completed = [];
-    undo.hidden = true;
-    status.textContent = `Se deshizo el llenado de ${count} campos. Tus valores editados se conservaron.`;
+    completed.forEach(el => { if (el.value === '0') el.value = ''; });
+    completed = []; undo.hidden = true;
+    status.textContent = 'Se deshizo el llenado. Tus valores editados se conservaron.';
+    const errors = validation(); if (submitted) showSummary(errors);
   });
+  validation();
+  const firstServerError = document.querySelector('#manual-errors a[href^="#"]');
+  if (firstServerError) {
+    const target = document.getElementById(firstServerError.hash.slice(1)); if (target) reveal(target);
+  }
 })();

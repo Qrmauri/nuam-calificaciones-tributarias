@@ -1,4 +1,5 @@
 from decimal import Decimal
+from html.parser import HTMLParser
 
 from django.test import SimpleTestCase
 from django.template.loader import render_to_string
@@ -18,6 +19,34 @@ def datos_ingreso(modo="MONTOS", **cambios):
 
 
 class IngresoManualTests(SimpleTestCase):
+    def test_widget_names_ids_and_successful_values_preserve_post_contract(self):
+        class Fields(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.inputs = {}; self.select = None; self.options = []
+            def handle_starttag(self, tag, attrs):
+                data = dict(attrs)
+                if tag == 'input' and data.get('name') and 'disabled' not in data:
+                    if data.get('type') != 'checkbox' or 'checked' in data:
+                        self.inputs[data['name']] = (data.get('id'), data.get('value', 'on' if data.get('type') == 'checkbox' else ''))
+                elif tag == 'select' and 'disabled' not in data:
+                    self.select = data; self.options = []
+                elif tag == 'option' and self.select:
+                    self.options.append(data)
+            def handle_endtag(self, tag):
+                if tag == 'select' and self.select:
+                    selected = next((x for x in self.options if 'selected' in x), self.options[0])
+                    self.inputs[self.select['name']] = (self.select.get('id'), selected.get('value', ''))
+                    self.select = None
+        for modo in ('MONTOS', 'FACTORES'):
+            form = IngresoManualForm(datos_ingreso(modo, numero_dividendo='3', factor_actualizacion='1.00000000', acogido_isfut='on'))
+            self.assertTrue(form.is_valid(), form.errors)
+            old = Fields(); new = Fields()
+            old.feed(f'<input type="hidden" name="modo" value="{modo}">')
+            old.feed(''.join(str(field) for field in form.identificacion + form.valores if field.name != 'modo'))
+            new.feed(render_to_string('calificaciones/nuevo.html', {'form': form}))
+            for extra in ('csrfmiddlewaretoken',): new.inputs.pop(extra, None)
+            self.assertEqual(new.inputs, old.inputs)
+
     def test_oracle_zero_and_small_factors_display_eight_decimal_places(self):
         self.assertEqual(factor8(Decimal("0E-8")), "0.00000000")
         self.assertEqual(factor8(Decimal("1E-8")), "0.00000001")
@@ -30,7 +59,7 @@ class IngresoManualTests(SimpleTestCase):
             self.assertNotIn('value="<select', page)
 
     def test_manual_ui_keeps_every_factor_once_and_pending_fields_unavailable(self):
-        for modo, button in (("MONTOS", "Revisar datos"), ("FACTORES", "Revisar datos")):
+        for modo, button in (("MONTOS", "Calcular y revisar"), ("FACTORES", "Revisar factores")):
             page = render_to_string("calificaciones/nuevo.html", {"form": IngresoManualForm(modo=modo)})
             for n in range(8, 34):
                 self.assertEqual(page.count(f'name="f{n}"'), 1)
@@ -40,6 +69,10 @@ class IngresoManualTests(SimpleTestCase):
             self.assertIn('id="factores-base"', page)
             self.assertIn('id="factores-adicionales"', page)
             self.assertIn('type="button" class="secondary" id="fill-zeros"', page)
+            self.assertIn('type="text"', page)
+            self.assertIn('Desde 2017 (F20–F28)', page)
+            self.assertIn('Hasta 2016 (F29–F33)', page)
+            self.assertEqual(page.count('data-preview='), 0 if modo == 'FACTORES' else 26)
 
     def test_optional_fields_remain_available_and_errors_open_the_section(self):
         for form in (IngresoManualForm(), IngresoManualForm(datos_ingreso(factor_actualizacion="ABC"))):
