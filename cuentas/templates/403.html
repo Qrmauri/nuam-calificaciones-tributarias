@@ -1,0 +1,14 @@
+{% extends "cuentas/base.html" %}
+{% block title %}Sin acceso{% endblock %}
+{% block content %}
+{% if request.user.is_authenticated %}
+<h1>No tienes acceso a esta página</h1>
+<p>Tu cuenta no puede abrir esta página ni hacer esta operación. Si crees que deberías poder, consulta al equipo administrador.</p>
+{% if admin_contexto and not corredor_admin %}<p>Para trabajar con calificaciones o cargas, primero <a href="{% url 'cuentas:seleccionar-corredor' %}">elige un corredor</a>.</p>{% endif %}
+<div class="actions"><a class="button" href="{% url 'calificaciones:listado' %}">Ir a Calificaciones</a><a href="{% url 'cuentas:cuenta' %}">Ver mi cuenta</a></div>
+{% else %}
+<h1>Vuelve a iniciar sesión</h1>
+<p>Tu sesión dejó de ser válida, por ejemplo porque cambiaron los datos de tu cuenta.</p>
+<div class="actions"><a class="button" href="{% url 'cuentas:ingresar' %}">Iniciar sesión</a></div>
+{% endif %}
+{% endblock %}
