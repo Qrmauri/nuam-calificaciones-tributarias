@@ -6,39 +6,34 @@
 {% block extra_scripts %}<script src="{% static 'js/ingreso-manual.js' %}" defer></script>{% endblock %}
 {% block content %}
 <h1>{{ titulo|default:'Ingreso manual' }}</h1>
-<p>Completa los datos y revisa el resultado. Guardarás la calificación al confirmar en la siguiente pantalla.</p>
+<p>Completa los datos del pago y sus valores. Después podrás revisarlos antes de guardar.</p>
 {% if edicion %}<p class="notice">Se conserva la llave del registro. Corregir una fuente de Bolsa crea o reactiva la versión local del corredor.</p>{% endif %}
-<ol class="manual-steps" aria-label="Etapas del ingreso"><li><span>1</span> Identificar el pago</li><li><span>2</span> Completar {% if form.modo_ingreso == 'FACTORES' %}factores{% else %}montos{% endif %}</li><li><span>3</span> Revisar y confirmar</li></ol>
 <div class="manual-mode" aria-label="Forma de ingreso">
-  <a href="?modo=MONTOS" {% if form.modo_ingreso == 'MONTOS' %}aria-current="page"{% endif %}>Ingresar montos</a>
-  <a href="?modo=FACTORES" {% if form.modo_ingreso == 'FACTORES' %}aria-current="page"{% endif %}>Ingresar factores directos</a>
+  <a href="?modo=MONTOS" {% if form.modo_ingreso == 'MONTOS' %}aria-current="page"{% endif %}>Tengo montos</a>
+  <a href="?modo=FACTORES" {% if form.modo_ingreso == 'FACTORES' %}aria-current="page"{% endif %}>Tengo factores</a>
 </div>
-<p class="muted mode-help">Elige cómo ingresar. Cambiar de modo abre un formulario nuevo; los valores no se convierten.</p>
+<p class="muted mode-help">{% if form.modo_ingreso == 'FACTORES' %}Escribe los factores que ya tienes calculados.{% else %}Escribe los montos y calcularemos los factores por ti.{% endif %}</p>
 <noscript><p class="notice">Antes de cambiar de modo, termina o descarta lo escrito: sin JavaScript se abrirá un formulario vacío.</p></noscript>
 <form method="post" id="manual-entry" data-bound="{{ form.is_bound|yesno:'true,false' }}">
   {% csrf_token %}
   {% if edicion %}<input type="hidden" name="token_base" value="{{ token_base }}">{% endif %}
   {% if form.tiene_ajustes %}<p class="notice">Este cálculo tiene factores ajustados. Se conservarán hasta que confirmes que quieres descartarlos.</p><input type="hidden" name="aplicar_ajustes" value="on">{% for ajuste in form.ajustes_ingresados %}<input type="hidden" name="{{ ajuste.name }}" value="{{ ajuste.value|unlocalize }}">{% endfor %}<div class="field">{{ form.confirmar_recalculo.label_tag }}{{ form.confirmar_recalculo }}</div>{% endif %}
-  {% if form.errors %}<div class="manual-errors" id="manual-errors" role="alert" tabindex="-1"><h2>Revisa {{ form.errors|length }} campo{{ form.errors|length|pluralize:'s' }} o regla{{ form.errors|length|pluralize:'s' }}</h2><ul>{% for error in form.non_field_errors %}<li><a href="#factores-base">{{ error }}</a></li>{% endfor %}{% for field in form %}{% if field.errors %}<li><a href="#{% if field.is_hidden %}identificacion{% else %}{{ field.id_for_label }}{% endif %}">{{ field.label }}: {{ field.errors|striptags }}</a></li>{% endif %}{% endfor %}</ul></div>{% endif %}
-  <div class="manual-section-links" aria-label="Secciones del formulario"><a href="#identificacion">Datos del pago</a><a href="#factores-base">F8–F19</a><a href="#factores-adicionales">F20–F33</a></div>
-  <fieldset id="identificacion"><legend>1. Identificación del pago</legend>
+  {% if form.errors %}<div class="manual-errors" id="manual-errors" role="alert" tabindex="-1"><h2>Hay datos que necesitas revisar</h2><ul>{% for error in form.non_field_errors %}<li><a href="#factores-base">{{ error }}</a></li>{% endfor %}{% for field in form %}{% if field.errors %}<li><a href="#{% if field.is_hidden %}identificacion{% else %}{{ field.id_for_label }}{% endif %}">{{ field.label }}: {{ field.errors|striptags }}</a></li>{% endif %}{% endfor %}</ul></div>{% endif %}
+  <fieldset id="identificacion"><legend>Datos del pago</legend>
     <p class="muted">Los campos con * son obligatorios.</p>
     <input type="hidden" name="modo" value="{{ form.modo_ingreso }}">
-    <div class="grid manual-identification">{% for field in form.identificacion %}{% if field.name != 'modo' %}{% include 'calificaciones/_manual_field.html' %}{% endif %}{% endfor %}</div>
-    <p class="muted">Dividendo y factor de actualización vacíos se guardan como 0. {% if edicion %}La secuencia se conserva.{% else %}La secuencia se asigna al confirmar.{% endif %}</p>
+    <div class="grid manual-identification">{% for field in form.identificacion %}{% if field.name != 'modo' and field.field.required %}{% include 'calificaciones/_manual_field.html' %}{% endif %}{% endfor %}</div>
+    <details class="manual-optional"{% if form.errors %} open{% endif %}><summary>Más datos del pago (opcional)</summary><div class="grid manual-identification">{% for field in form.identificacion %}{% if field.name != 'modo' and not field.field.required %}{% include 'calificaciones/_manual_field.html' %}{% endif %}{% endfor %}</div><p class="muted">Si dejas vacíos el dividendo o el factor de actualización, se guardarán como 0.</p></details>
   </fieldset>
-  <div class="manual-values-heading"><div><h2>2. {% if form.modo_ingreso == 'FACTORES' %}Factores directos{% else %}Montos para calcular factores{% endif %}</h2><p>{% if form.modo_ingreso == 'FACTORES' %}Valores entre 0 y 1, con hasta 8 decimales.{% else %}Hasta 2 decimales por monto. La base es la suma de los montos F8–F19.{% endif %}</p><p class="muted">Todos los valores F8–F33 son obligatorios. Usa punto decimal, sin separadores de miles; escribe 0 cuando corresponda.</p></div></div>
-  <div class="manual-fill" hidden><button type="button" class="secondary" id="fill-zeros">Completar vacíos con 0</button><button type="button" class="secondary" id="undo-zeros" hidden>Deshacer ceros completados</button><p id="zero-status" role="status" aria-live="polite"></p></div>
-  <fieldset id="factores-base" class="manual-factor-group" tabindex="-1"><legend>F8–F19 {% if form.modo_ingreso == 'FACTORES' %}— control de suma{% else %}— forman la base{% endif %}</legend>
-    <p class="group-help">{% if form.modo_ingreso == 'FACTORES' %}La suma de estos doce factores no puede superar 1.{% else %}Estos doce montos forman la base de cálculo. Una base igual a cero se rechaza.{% endif %}</p>
+  <div class="manual-values-heading"><h2>{% if form.modo_ingreso == 'FACTORES' %}Factores{% else %}Montos{% endif %} del pago</h2><p class="muted">Completa todos los valores. Escribe 0 donde no corresponda un importe. Usa punto decimal, sin separadores de miles.</p></div>
+  <div class="manual-fill" hidden><button type="button" class="secondary" id="fill-zeros">Usar 0 en los campos vacíos</button><button type="button" class="secondary" id="undo-zeros" hidden>Deshacer</button><p id="zero-status" role="status" aria-live="polite"></p></div>
+  <fieldset id="factores-base" class="manual-factor-group" tabindex="-1"><legend>{% if form.modo_ingreso == 'FACTORES' %}Factores principales{% else %}Montos principales{% endif %} <span class="factor-range">F8–F19</span></legend>
     <div class="manual-factor-grid">{% for field in form.valores|slice:':12' %}<div data-factor-field>{% include 'calificaciones/_manual_field.html' %}</div>{% endfor %}</div>
   </fieldset>
-  <fieldset id="factores-adicionales" class="manual-factor-group" tabindex="-1"><legend>F20–F33 {% if form.modo_ingreso == 'FACTORES' %}— factores adicionales{% else %}— no forman la base{% endif %}</legend>
-    <p class="group-help">{% if form.modo_ingreso == 'FACTORES' %}Estos factores también deben estar entre 0 y 1.{% else %}Cada factor se obtiene dividiendo su monto por la misma base F8–F19. Estos montos no se suman a la base.{% endif %}</p>
+  <fieldset id="factores-adicionales" class="manual-factor-group" tabindex="-1"><legend>{% if form.modo_ingreso == 'FACTORES' %}Otros factores{% else %}Otros montos{% endif %} <span class="factor-range">F20–F33</span></legend>
     <div class="manual-factor-grid">{% for field in form.valores|slice:'12:' %}<div data-factor-field>{% include 'calificaciones/_manual_field.html' %}</div>{% endfor %}</div>
   </fieldset>
-  <p class="manual-pending"><strong>F34–F37 no disponibles.</strong> Su definición está pendiente de validación con nuam; no admiten ingreso.</p>
-  <details class="manual-development"><summary>Reglas provisionales de desarrollo</summary><p>La homologación y las reglas tributarias requieren validación de nuam. Se mantiene aritmética decimal y redondeo a 8 decimales. Los factores F8–F19 no pueden sumar más de 1.</p></details>
-  <div class="manual-actions"><p>Aún no se guardará ningún cambio.</p><div><a href="{% url 'calificaciones:listado' %}">Cancelar</a><button type="submit">{% if form.modo_ingreso == 'FACTORES' %}Revisar factores{% else %}Calcular y revisar{% endif %}</button></div></div>
+  <details class="manual-development"><summary>Ayuda para completar los valores</summary><p>{% if form.modo_ingreso == 'FACTORES' %}Los factores deben estar entre 0 y 1 y tener hasta 8 decimales. La suma F8–F19 no puede superar 1.{% else %}Los montos admiten hasta 2 decimales. Calculamos la base sumando los montos F8–F19 y dividimos cada monto por esa base. La base no puede ser cero.{% endif %}</p><p>F34–F37 no están disponibles. Las reglas tributarias y la correspondencia de campos siguen pendientes de validación con nuam.</p></details>
+  <div class="manual-actions"><p>Podrás revisar antes de guardar.</p><div><a href="{% url 'calificaciones:listado' %}">Cancelar</a><button type="submit">Revisar datos</button></div></div>
 </form>
 {% endblock %}

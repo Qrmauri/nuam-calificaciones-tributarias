@@ -4,18 +4,24 @@ Rama de trabajo: `feature/ux-ingreso-manual`, basada en main `a87a77d`.
 
 ## Comportamiento
 
+Simplificación posterior solicitada por el usuario: se retiran el indicador de pasos
+y los accesos internos. Se muestran «Tengo montos / Tengo factores» y «Revisar datos».
+Los datos opcionales se agrupan en «Más datos del pago»; se abren al mostrar errores
+y al seguir un enlace hacia un campo oculto. Las fórmulas y pendientes se consultan
+en «Ayuda para completar los valores». Los conceptos tributarios conservan su nombre.
+
 - Modos montos/factores con selección visible. Cambiar de modo, cancelar o salir
   con entradas modificadas solicita confirmación; no convierte los valores.
 - Secciones F8–F19 y F20–F33 con explicación del papel de la base, sin cambiar
   el cálculo. Dos columnas en escritorio y una en pantallas angostas.
 - Identificación de campos obligatorios y opcionales; conceptos completos y
-  alineación de entradas. Enlaces internos para recorrer las secciones.
+  alineación de entradas, con instrucciones breves.
 - Resumen de errores del servidor con enlaces a los campos; conserva lo ingresado.
-- Botón explícito para completar únicamente factores vacíos con 0, previa
+- Botón «Usar 0 en los campos vacíos» para completar únicamente factores vacíos, previa
   confirmación. Deshacer respeta los valores editados después. No completa F34–F37.
 - F34–F37 se explican en un aviso compacto y continúan bloqueados en el servidor.
-- Barra de acciones al desplazarse. Montos: «Calcular y revisar»; factores:
-  «Revisar factores». La revisión firmada y la confirmación definitiva se conservan.
+- Barra de acciones al desplazarse con «Revisar datos». La revisión firmada y la
+  confirmación definitiva se conservan.
 - Los scripts no calculan factores, no usan float ni guardan entradas en el
   navegador. Sin JavaScript se conserva el formulario y la validación del servidor;
   se advierte que cambiar de modo no conserva valores.
@@ -32,8 +38,8 @@ permisos ni transacciones de guardado/auditoría.
 
 ## Verificación realizada
 
-- 111 pruebas sin SQL aprobadas, incluidas dos nuevas comprobaciones de factores,
-  errores enlazados y conservación de valores.
+- 112 pruebas sin SQL aprobadas, incluidas comprobaciones de factores,
+  errores enlazados, conservación de valores y disponibilidad de datos opcionales.
 - 107 pruebas con Oracle/MongoDB reales aprobadas, con permisos, precisión,
   correcciones, confirmaciones y rollback de auditoría.
 - Imagen Docker construida con collectstatic y aplicación local iniciada.

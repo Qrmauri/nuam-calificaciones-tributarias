@@ -38,6 +38,8 @@
       const target = document.getElementById(link.getAttribute('href').slice(1));
       if (target) {
         event.preventDefault();
+        const section = target.closest('details');
+        if (section) section.open = true;
         target.focus();
         target.scrollIntoView({block: 'center'});
       }
@@ -53,10 +55,10 @@
   fill.addEventListener('click', () => {
     const empty = factors.filter(el => el.value.trim() === '');
     if (!empty.length) {
-      status.textContent = 'No hay campos de factores vacíos.';
+      status.textContent = 'Todos los campos ya tienen un valor.';
       return;
     }
-    if (!window.confirm(`Se escribirán ceros en ${empty.length} campos vacíos. Confirma que corresponde antes de continuar.`)) return;
+    if (!window.confirm(`¿Quieres poner 0 en los ${empty.length} campos vacíos? Los valores que ya escribiste se conservarán.`)) return;
     // Nunca reemplaza valores escritos ni completa los factores bloqueados.
     completed = [...new Set([...completed, ...empty])];
     empty.forEach(el => { el.value = '0'; });

@@ -30,7 +30,7 @@ class IngresoManualTests(SimpleTestCase):
             self.assertNotIn('value="<select', page)
 
     def test_manual_ui_keeps_every_factor_once_and_pending_fields_unavailable(self):
-        for modo, button in (("MONTOS", "Calcular y revisar"), ("FACTORES", "Revisar factores")):
+        for modo, button in (("MONTOS", "Revisar datos"), ("FACTORES", "Revisar datos")):
             page = render_to_string("calificaciones/nuevo.html", {"form": IngresoManualForm(modo=modo)})
             for n in range(8, 34):
                 self.assertEqual(page.count(f'name="f{n}"'), 1)
@@ -40,6 +40,17 @@ class IngresoManualTests(SimpleTestCase):
             self.assertIn('id="factores-base"', page)
             self.assertIn('id="factores-adicionales"', page)
             self.assertIn('type="button" class="secondary" id="fill-zeros"', page)
+
+    def test_optional_fields_remain_available_and_errors_open_the_section(self):
+        for form in (IngresoManualForm(), IngresoManualForm(datos_ingreso(factor_actualizacion="ABC"))):
+            page = render_to_string("calificaciones/nuevo.html", {"form": form})
+            self.assertEqual(page.count('name="factor_actualizacion"'), 1)
+            self.assertEqual(page.count('name="acogido_isfut"'), 1)
+            self.assertEqual(page.count('name="no_inscrito"'), 1)
+            self.assertIn('Más datos del pago (opcional)', page)
+            if form.is_bound:
+                self.assertIn('class="manual-optional" open', page)
+                self.assertIn('href="#id_factor_actualizacion"', page)
 
     def test_error_summary_links_to_invalid_field_and_retains_entered_values(self):
         form = IngresoManualForm(datos_ingreso(f8="-1", instrumento="PAGO-QUE-DEBE-CONSERVARSE"))
