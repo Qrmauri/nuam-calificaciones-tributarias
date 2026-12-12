@@ -8,6 +8,11 @@ Referencia funcional: [prototipo del grupo](https://giant-weta-skjd52.my.canva.s
 Las fórmulas, la homologación tributaria y el formato CSV siguen siendo propuestas
 de desarrollo pendientes de validar con nuam.
 
+Para trabajar con compañeros que usan distintas IA, seguir
+[la guía compartida](COLABORACION.md#usar-distintas-ia). Las reglas están en
+[AGENTS.md](AGENTS.md) y el avance/pendientes en
+[CONTEXTO_COMPARTIDO.md](docs/CONTEXTO_COMPARTIDO.md).
+
 ## Qué incluye
 
 - Ingreso manual por montos o factores, revisión y confirmación firmada.

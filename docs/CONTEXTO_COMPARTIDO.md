@@ -1,0 +1,71 @@
+# Contexto compartido del grupo
+
+Actualizado el 12/12/2026. Base funcional revisada: `05a9c34` de `main`, versión
+0.6.0. Este documento es un punto de partida: comprobar siempre la rama y el
+código actual. Las instrucciones comunes están en [AGENTS.md](../AGENTS.md).
+
+## Qué está implementado
+
+Proyecto Integrado de INACAP: Mantenedor de Calificaciones Tributarias de nuam.
+Monolito Django con Oracle como fuente de verdad y MongoDB para informes CSV.
+Docker Compose permite reproducir el entorno en cada computador; no conecta
+automáticamente las bases de todos los integrantes.
+
+| Dónde buscar | Responsabilidad |
+| --- | --- |
+| `calificaciones/` | Consulta, ingreso manual por montos/factores, revisión, confirmación, modificación, anulación, reactivación e historial. |
+| `calculo/` y `catalogo/factores.py` | Cálculo decimal y reglas provisionales `desarrollo-1`. |
+| `cargas/` | Plantillas de montos/factores, validación, previsualización, confirmación por fila y reanudación. |
+| `cargas/repositories/mongo.py` | Repositorio PyMongo; colección `informes_validacion`, con filtro por corredor. |
+| `cuentas/` | Sesiones, permisos, administración completa y selector de corredor de ADMIN. |
+| `auditoria/` | Registros inmutables, en la misma transacción Oracle que el cambio. |
+| `scripts/` y `ORACLE_LOCAL.md` | Instalación, secretos locales, verificación y runner de Oracle Free. |
+
+El ingreso manual tiene una interfaz simplificada y ajustes explícitos de factores.
+Los montos/base originales se conservan; recalcular pide confirmar el descarte
+de ajustes. Las fuentes ficticias de Bolsa son de lectura; las correcciones son
+locales al corredor. No existe sincronización real con Bolsa.
+
+Usar la matriz de [ADMINISTRACION.md](../ADMINISTRACION.md): ADMIN tiene gestión
+global y auditoría global; para operar calificaciones o cargas selecciona un
+corredor. OPERADOR no modifica manualmente ni anula; sí crea/actualiza por CSV
+en su corredor. REVISION revisa, modifica, anula y reactiva, sin subir CSV.
+
+CSV actual: UTF-8, separador `;`, punto decimal, fecha DD-MM-AAAA, máximo 1 MiB
+y 500 filas. Descargar plantillas de la aplicación; los campos de montos usan
+`m8`…`m37` y los de factores `f8`…`f37`. F34–F37 deben quedar vacíos.
+La cabecera y totales CARGA quedan en Oracle, el informe en MongoDB. No existe
+transacción distribuida entre bases; la reanudación consulta los logs Oracle.
+
+## Evidencia y pendientes
+
+El [registro de pruebas](RESULTADOS_PRUEBAS.md) documenta 140 pruebas sin SQL,
+139 con Oracle/MongoDB y 8 JavaScript para la integración y correcciones de interfaz.
+Son resultados históricos de distintos controles; no implican una nueva ejecución
+ni deben sumarse a los recuentos antiguos del mismo archivo.
+
+Pendiente de evidencia del **QA de Dante**: PF-01, PF-02, PS-01 y PS-02,
+con fecha, usuario y capturas de resultados. Las pruebas locales no cierran esas
+tarjetas. Solicitar el acceso al ambiente; no inventar URL ni credenciales.
+
+Pendiente de nuam: aceptación de HU08/DJ1948, año/versión de la plantilla,
+homologación, fórmulas completas, redondeo definitivo y reglas de F34–F37.
+`ROUND_HALF_UP` y el contrato CSV son propuestas de desarrollo.
+Una planilla antigua con encabezados como `Monto_08` y `FechaPago` no coincide
+con el CSV actual: falta decidir y validar cómo homologarla, sin cambiar el
+contrato automáticamente.
+
+La revisión complementaria de HU08 produjo un kit local con 8 CSV ficticios y
+12 comprobaciones adicionales. Ese kit no forma parte de las suites de `main`
+ni acredita aceptación de nuam; solicitar el anexo al grupo si se necesita.
+También quedan la integración real de Bolsa y la preparación para producción
+(restauración de respaldos, operación y pruebas de carga).
+
+## Cómo continuar sin el chat anterior
+
+Leer [README.md](../README.md) para instalar/actualizar y
+[COLABORACION.md](../COLABORACION.md) para trabajar con otra IA.
+Las notas de Obsidian, Drive y conversaciones personales no se sincronizan
+con el repositorio. Incorporar decisiones aprobadas a este archivo en el PR
+que las implementa; dejar evidencia y tareas concretas en su descripción.
+No subir documentos de cliente o datos reales sin autorización para compartirlos.
