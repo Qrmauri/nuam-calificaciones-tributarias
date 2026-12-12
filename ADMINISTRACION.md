@@ -17,8 +17,10 @@ Esta decisión reemplaza el alcance inicial de ADMIN limitado a auditoría.
 | Consultar calificaciones e informes CSV | Su corredor | Su corredor | Corredor seleccionado |
 | Ingreso manual por montos o factores | Su corredor | No | Corredor seleccionado |
 | Modificación y anulación local | No | Su corredor | Corredor seleccionado |
+| Reactivar una anulada desde el historial | No | Su corredor | Corredor seleccionado |
 | Historial por llave | Su corredor | Su corredor | Corredor seleccionado |
 | Subir CSV y crear/actualizar por llave | Su corredor | No | Corredor seleccionado |
+| Reactivar una anulada por CSV | No; la fila se rechaza | No | Corredor seleccionado, con aviso |
 | Confirmar o cancelar cargas | Propias, de su corredor | No | Cualquier autor, del corredor seleccionado |
 | Consultar auditoría | No | Su corredor | Global, incluso con corredor activo |
 | Crear usuarios, cambiar rol/estado y restablecer contraseña | No | No | Sí |
@@ -32,6 +34,21 @@ versión. Una corrección de Bolsa crea o reactiva la versión local; la fuente 
 intacta. El historial se limita al corredor de sesión. La sincronización con Bolsa
 real sigue pendiente; solo existen fuentes ficticias para demostrar la prevalencia.
 Las fórmulas provisionales y el bloqueo de F34–F37 se conservan.
+
+### Calificaciones anuladas
+
+- **CSV del OPERADOR:** no reactiva una calificación anulada. La fila se rechaza e indica
+  que fue anulada; las demás filas válidas de la carga siguen su curso.
+- **CSV de ADMIN:** puede reactivarla. La previsualización lo avisa antes de confirmar.
+- **Anulación por error:** REVISION, en su corredor, o ADMIN, en el corredor elegido, la
+  reactivan desde el historial. Vuelve con los datos que tenía al anularse y la acción
+  queda en la auditoría.
+
+### Por qué ADMIN debe elegir un corredor
+
+Toda calificación pertenece a un corredor y ADMIN no tiene uno asignado. Elegirlo antes
+de operar evita trabajar en la empresa equivocada, y cada cambio de corredor queda
+auditado. La gestión de cuentas, el catálogo y la auditoría global no lo necesitan.
 
 ## Uso
 
@@ -51,9 +68,16 @@ Las fórmulas provisionales y el bloqueo de F34–F37 se conservan.
    recibe 404 al consultar un ID de otro corredor hasta cambiar explícitamente de contexto.
    Desde auditoría global se puede identificar el corredor para seleccionarlo.
 
-La cuenta de desarrollo existente `auditor` ahora muestra **Administrador del sistema**.
-No se cambia su nombre ni contraseña. Las credenciales locales siguen en el archivo
-privado generado en cada equipo, excluido de Git, Docker y el ZIP.
+### Cuenta `administrador`
+
+La cuenta ADMIN de demostración se llama `administrador`. En las bases creadas antes se
+llama `auditor`, y ninguna actualización la renombra. Para cambiarla, ingresar con ella,
+abrir **Administración → Usuarios**, editarla y escribir `administrador` como nombre de
+usuario. La contraseña no cambia, la sesión actual se conserva y el cambio queda auditado.
+No crear una segunda cuenta ADMIN: `crear_usuarios_demo` se detiene si encuentra `auditor`.
+
+Las credenciales locales siguen en el archivo privado generado en cada equipo, excluido
+de Git, Docker y el ZIP. Ese archivo no se actualiza al renombrar: seguirá diciendo `auditor`.
 
 ## Consistencia y sesiones
 

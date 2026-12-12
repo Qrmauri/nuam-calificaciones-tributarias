@@ -77,7 +77,8 @@ def detalle(request, pk):
                  "anterior": Decimal(anteriores[str(n)]) if str(n) in anteriores else None}
                 for n, concepto in catalogo_vigente()]
     return render(request, "auditoria/detalle.html", {
-        "item": item, "antes": json.dumps(item.antes, ensure_ascii=False, indent=2),
+        "item": item, "corredor_activo": contexto_de_sesion(request).corredor_id,
+        "comparar": bool(item.antes) and not item.solo_estado, "antes": json.dumps(item.antes, ensure_ascii=False, indent=2),
         "despues": json.dumps(item.despues, ensure_ascii=False, indent=2),
         "snapshot": item.despues, "factores": factores,
         "cambios": [{"campo": ETIQUETAS.get(campo, campo), "antes": item.antes.get("campos", {}).get(campo), "despues": valor}

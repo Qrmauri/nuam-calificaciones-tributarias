@@ -88,6 +88,12 @@ class ChangesHttpTests(ChangesFixture, TestCase):
         self.assertEqual(client.get(reverse("calificaciones:confirmar-modificacion", args=[item.pk])).status_code, 405)
         self.assertEqual(LogOperacion.objects.count(), 1)
 
+    def test_edit_form_names_the_operation_in_the_tab_title(self):
+        item = self.alta()
+        self.login()
+        response = self.client.get(reverse("calificaciones:modificar", args=[item.pk]))
+        self.assertContains(response, "<title>Modificar calificación · nuam</title>", html=True)
+
     def test_filters_include_origin_and_clean_can_empty_grid(self):
         self.alta()
         source = fuente_bolsa()
@@ -97,3 +103,7 @@ class ChangesHttpTests(ChangesFixture, TestCase):
         self.assertNotContains(response, "PRUEBA-FICTICIA")
         response = self.client.get(reverse("calificaciones:listado"), {"limpiar": 1})
         self.assertEqual(response.context["pagina"].paginator.count, 0)
+        self.assertContains(response, "Filtros limpios.")
+        self.assertNotContains(response, "No hay calificaciones que coincidan")
+        response = self.client.get(reverse("calificaciones:listado"), {"instrumento": "NO-EXISTE"})
+        self.assertContains(response, "No hay calificaciones que coincidan")

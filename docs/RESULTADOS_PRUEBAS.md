@@ -71,3 +71,49 @@ Validación de reglas y homologación por nuam, F34–F37, sincronización real 
 estrés/carga sostenida, corte real de red durante COMMIT, ensayo de restauración,
 retención y producción/HTTPS. Los fallos inyectados de MongoDB se distinguen de la
 FK real que falla al COMMIT. Estas comprobaciones no certifican producción.
+
+## Revisión de roles y navegación (rama `feature/revision-roles-navegacion`)
+
+Ejecutada el 11 de diciembre de 2026 sobre el commit `2303667`. Los totales de arriba
+corresponden a la unificación (`a87a77d`); estos los incluyen y agregan las pruebas nuevas.
+
+| Suite | Ambiente | Resultado |
+| --- | --- | --- |
+| `tests` | Python y dependencias locales, sin SQL | 135 pruebas aprobadas. |
+| `oracle_tests` | Oracle Free 23.26.4 y MongoDB 8.0.38 reales, en un proyecto de Compose aparte | 139 pruebas aprobadas. |
+
+Además, sobre una base Oracle con datos creados con `a87a77d`:
+
+- La migración `auditoria.0009` se aplicó, se revirtió y se volvió a aplicar sin perder
+  registros. El trigger quedó VALID y siguió rechazando UPDATE y DELETE con ORA-20001.
+- REVISION reactivó una calificación anulada; reenviar la confirmación no la duplicó y quedó
+  un solo registro `REACTIVA_MANUAL`. OPERADOR recibió 403 y REVISION de otro corredor, 404.
+- Un CSV de OPERADOR con esa calificación anulada rechazó la fila. El mismo archivo, subido
+  por ADMIN, mostró «Reactivar (anulada)» y la dejó vigente al confirmar.
+
+No se probó con dos conexiones simultáneas la reactivación ni la anulación durante la
+confirmación de un CSV; usan el mismo bloqueo de fila que modificar y anular.
+
+
+## Integración de ingreso manual y cambios del grupo (12/12/2026)
+
+Se integraron `feature/ux-ingreso-manual` y `main` en `fe146c2`, conservando
+roles, reactivación, reglas de CSV, cabecera y etiquetas de revisión del grupo.
+Los conflictos se limitaron a la plantilla de ingreso y sus pruebas de presentación.
+El botón de ceros usa el nuevo script con confirmación y deshacer; no se carga
+el manejador anterior en este formulario.
+
+| Suite | Ambiente | Resultado |
+| --- | --- | --- |
+| `tests` | Imagen Docker y dependencias fijadas, sin SQL | 139 pruebas aprobadas. |
+| `oracle_tests` | Oracle Free y MongoDB reales; esquema temporal aislado | 139 pruebas aprobadas. |
+| `node --test tests/manual-decimal.test.cjs` | Node local, sin dependencias adicionales | 5 pruebas aprobadas. |
+
+También aprobaron la construcción Docker, las comprobaciones de sintaxis JavaScript,
+`git diff --check`, `scripts/check_compose.py --oracle-local` y el escaneo contra
+los secretos locales. Las respuestas 403, 404 y 503 de las pruebas negativas son
+resultados previstos por la suite. No se cambiaron credenciales ni se borraron
+los datos de la aplicación para ejecutar estas pruebas.
+
+El recorrido visual previo y sus límites están en [INGRESO_MANUAL_UX.md](INGRESO_MANUAL_UX.md).
+Las pruebas locales no sustituyen la evidencia pendiente del QA de Dante.

@@ -1,15 +1,19 @@
 # Ingreso manual: tabla, vista previa y validaciones del cliente
 
-Implementado en la rama `feature/ux-ingreso-manual`, a partir de main `a87a77d`.
-La revisión posterior solicitó tabla y vista previa sobre la simplificación de `dd51e3b`.
-No se publicó ni se fusionó a main.
+Mejoras de ingreso manual para `main`, desarrolladas en `feature/ux-ingreso-manual`.
+La publicación incorpora también la revisión de roles y navegación de `fe146c2`.
+Se conservan el título de modificación, el corredor de la cabecera y las etiquetas
+legibles de la revisión. El nuevo script reemplaza la conexión del botón de ceros
+del script anterior para evitar dos manejadores sobre el mismo formulario.
 
 ## Reconocimiento y alcance
 
 Django 5.2, HTML/CSS nuam y JavaScript vanilla. La vista y el formulario de negocio
 siguen en calificaciones/views.py y forms.py. Backend: Decimal, base F8–F19,
 ROUND_HALF_UP a ocho decimales, factores entre 0 y 1 y suma F8–F19 <= 1.
-No se modificaron formularios de negocio, servicios, permisos, URLs, modelos ni migraciones.
+Los cambios de interfaz no modifican formularios de negocio, servicios, permisos,
+URLs, modelos ni migraciones. La integración conserva los cambios de negocio
+que el grupo ya había incorporado en `main`.
 El nuevo templatetag modifica únicamente widgets de presentación.
 
 Los conceptos de catalogo/factores.py respaldan F20–F28 Desde 2017 y F29–F33 Hasta 2016.
@@ -57,6 +61,12 @@ Los bloques de carga de CSS/JS del layout base se agregaron en el incremento ant
   de coma y se muestra una explicación. Se debe utilizar punto decimal.
 
 ## Verificación realizada
+
+Integración con la revisión de roles de `main` comprobada el 12/12/2026:
+139 pruebas sin SQL, 139 con Oracle/MongoDB y las 5 pruebas Node aprobadas.
+Se conservaron las pruebas de título de modificación y etiquetas de revisión;
+la prueba del botón de ceros se adaptó a la nueva tabla y a su script único.
+Los siguientes registros describen la verificación previa de la interfaz.
 
 - 113 pruebas sin SQL aprobadas; 107 con Oracle/MongoDB reales aprobadas.
 - 5 pruebas Node aprobadas: coma/precisión, ejemplo 368745318, HALF_UP en empate,

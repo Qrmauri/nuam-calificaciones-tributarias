@@ -66,6 +66,11 @@ class CsvFormatTests(SimpleTestCase):
                 report = leer_csv(archivo_csv(fila_csv(tipo, **cambios), tipo=tipo), tipo)
                 self.assertEqual(report["filas"][0]["validacion"], "RECHAZADA")
 
+    def test_sum_error_is_reported_for_the_row_without_internal_names(self):
+        row = leer_csv(archivo_csv(fila_csv(f8="0.60000001")), "FACTORES")["filas"][0]
+        self.assertEqual([error["campo"] for error in row["errores"]], ["fila"])
+        self.assertIn("1.00000001", row["errores"][0]["motivo"])
+
     def test_strict_date_boolean_society_sequence_and_numbers(self):
         for cambios in ({"fecha_pago": "2026-12-08"}, {"fecha_pago": "31-02-2026"}, {"tipo_sociedad": "B"},
                         {"secuencia": "1.0"}, {"secuencia": "10000000000"}, {"secuencia": "-1"},

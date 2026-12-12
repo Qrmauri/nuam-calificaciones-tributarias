@@ -55,6 +55,13 @@ class AdminHttpTests(CargasFixtureMixin, TestCase):
         self.assertEqual(self.client.post(reverse("calificaciones:nuevo"), datos_ingreso()).status_code, 403)
         self.assertEqual(self.client.get(reverse("cuentas:mi-corredor")).status_code, 403)
 
+    def test_listing_title_names_active_corredor_only_for_admin(self):
+        self.select(self.a)
+        response = self.client.get(reverse("calificaciones:listado"))
+        self.assertContains(response, f"<h1>Calificaciones de {self.a.nombre}</h1>", html=True)
+        response = self.login(self.op, Client()).get(reverse("calificaciones:listado"))
+        self.assertContains(response, "<h1>Calificaciones de mi corredor</h1>", html=True)
+
     def test_selector_csrf_signed_token_and_redirect_whitelist(self):
         client = self.login(self.admin, Client(enforce_csrf_checks=True))
         token = self.token("seleccionar-corredor", client=client)

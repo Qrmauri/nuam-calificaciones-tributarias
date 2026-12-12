@@ -1,6 +1,6 @@
 {% extends "cuentas/base.html" %}
 {% load l10n static %}
-{% block title %}Ingreso manual{% endblock %}
+{% block title %}{{ titulo|default:'Ingreso manual' }}{% endblock %}
 {% block main_class %}wide manual-page{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/ingreso-manual.css' %}">{% endblock %}
 {% block extra_scripts %}<script src="{% static 'js/manual-decimal.js' %}" defer></script><script src="{% static 'js/ingreso-manual.js' %}" defer></script>{% endblock %}

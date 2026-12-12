@@ -6,9 +6,8 @@
 <h1>Revisar antes de guardar</h1>
 <p class="notice">La calificación todavía no se ha guardado. La revisión vence en 30 minutos.</p>
 <dl class="summary">
-{% for field in form.identificacion %}{% if field.name != 'modo' %}<div><dt>{{ field.label }}</dt><dd>{{ field.value|default_if_none:'—' }}</dd></div>{% endif %}{% endfor %}
-  <div><dt>Forma de ingreso</dt><dd>{{ form.modo_ingreso }}</dd></div>
-  <div><dt>Base de cálculo</dt><dd>{{ form.resultado.base_calculo|default_if_none:'No aplica'|unlocalize }}</dd></div>
+{% for etiqueta, valor in form.resumen %}  <div><dt>{{ etiqueta }}</dt><dd>{{ valor }}</dd></div>
+{% endfor %}  <div><dt>Base de cálculo</dt><dd>{{ form.resultado.base_calculo|default_if_none:'No aplica'|unlocalize }}</dd></div>
   <div><dt>Suma F8–F19</dt><dd>{{ form.resultado.suma_f8_f19|factor8 }}</dd></div>
 </dl>
 <div class="table-scroll" role="region" aria-label="Factores previsualizados" tabindex="0">

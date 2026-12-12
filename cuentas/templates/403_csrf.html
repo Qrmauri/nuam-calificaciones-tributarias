@@ -1,0 +1,8 @@
+{% extends "cuentas/base.html" %}
+{% block title %}Envío no aceptado{% endblock %}
+{% block content %}
+<h1>No pudimos aceptar el envío</h1>
+<p>No se guardó ningún cambio. Suele ocurrir cuando la página estuvo abierta mucho tiempo, cuando iniciaste sesión en otra pestaña o cuando el navegador tiene las cookies desactivadas.</p>
+<p>Abre de nuevo el formulario y vuelve a enviarlo.</p>
+<div class="actions">{% if request.user.is_authenticated %}<a class="button" href="{% url 'calificaciones:listado' %}">Ir a Calificaciones</a><a href="{% url 'cargas:listado' %}">Ir a Cargas CSV</a>{% else %}<a class="button" href="{% url 'cuentas:ingresar' %}">Iniciar sesión</a>{% endif %}</div>
+{% endblock %}

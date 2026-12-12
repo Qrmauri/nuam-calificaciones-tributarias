@@ -5,6 +5,7 @@ from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from auditoria.models import LogOperacion
@@ -17,7 +18,8 @@ from catalogo.factores import ACTIVOS, VERSION_REGLAS
 from cuentas.access import Accion, actor_operativo_bloqueado, contexto_de_sesion, corredor_de_sesion
 
 SALT = "calificaciones.cambios.v1"
-PERMISOS = {"MODIFICAR": Accion.MODIFICAR, "ANULAR": Accion.ANULAR}
+# Reactivar deshace una anulación: lo autoriza el mismo permiso.
+PERMISOS = {"MODIFICAR": Accion.MODIFICAR, "ANULAR": Accion.ANULAR, "REACTIVAR": Accion.ANULAR}
 EDITABLES = ("descripcion", "valor_historico", "numero_dividendo", "factor_actualizacion",
              "acogido_isfut", "no_inscrito", "tipo_sociedad")
 
@@ -41,6 +43,17 @@ def _local(request, item, bloquear=False):
         return None
 
 
+def obtener_propia(request, pk):
+    """Registro del corredor de sesión en cualquier estado; las anuladas no son visibles en la consulta."""
+    return get_object_or_404(Calificacion, pk=pk, corredor_id=corredor_de_sesion(request))
+
+
+def version_anulada(request, item):
+    """Versión local anulada de la misma llave, también si se mira la fuente Bolsa que volvió a prevalecer."""
+    local = _local(request, item)
+    return local if local is not None and local.estado == "ANULADA" else None
+
+
 def _identidad(request, item, local=None):
     return {"id": item.pk, "version": item.version,
             "local_id": local.pk if local else None, "local_version": local.version if local else 0}
@@ -48,9 +61,11 @@ def _identidad(request, item, local=None):
 
 def preparar_formulario(request, pk, accion):
     contexto = _contexto(request, accion)
-    item = obtener_visible(request, pk)
+    item = obtener_propia(request, pk) if accion == "REACTIVAR" else obtener_visible(request, pk)
     if accion == "ANULAR" and item.corredor_id is None:
         raise PermissionDenied("La fuente Bolsa no se puede anular. Solo se anulan versiones locales.")
+    if accion == "REACTIVAR" and item.estado != "ANULADA":
+        raise ValidationError("La calificación ya está vigente; no hay nada que reactivar.")
     return signing.dumps({"usuario": contexto.usuario_id, "corredor": contexto.corredor_id,
         "acceso": request.user.version_acceso, "accion": accion, "reglas": VERSION_REGLAS,
         "objetivo": _identidad(request, item, _local(request, item)), "solicitud": str(uuid4())}, salt=SALT)
@@ -87,7 +102,7 @@ def preparar_modificacion(request, token, form):
     return signing.dumps(payload, salt=SALT)
 
 
-def _bloquear_objetivo(request, payload):
+def _bloquear_objetivo(request, payload, estado="VIGENTE"):
     esperado = payload["objetivo"]
     try:
         item = Calificacion.objects.using("default").select_for_update().get(pk=esperado["id"])
@@ -96,7 +111,7 @@ def _bloquear_objetivo(request, payload):
     if item.corredor_id is not None and item.corredor_id != corredor_de_sesion(request):
         raise Http404("Calificación no encontrada.")
     local = _local(request, item, bloquear=True)
-    if item.estado != "VIGENTE" or _identidad(request, item, local) != esperado:
+    if item.estado != estado or _identidad(request, item, local) != esperado:
         raise ValidationError("El registro cambió después de la revisión. Vuelve a abrirlo.")
     return item, local
 
@@ -167,4 +182,23 @@ def confirmar_anulacion(request, token):
         item.save(using="default", update_fields=["estado", "version", "modificada_en"])
         AuditoriaService.registrar_cambio(calificacion=item, usuario_id=contexto.usuario_id,
             operacion="ANULA_MANUAL", solicitud_id=solicitud, antes=antes, despues=snapshot_calificacion(item))
+        return item, True
+
+
+def confirmar_reactivacion(request, token):
+    payload = _leer(request, token, "REACTIVAR")
+    solicitud = UUID(payload["solicitud"])
+    with transaction.atomic(using="default", durable=True):
+        contexto = actor_operativo_bloqueado(request, Accion.ANULAR)
+        recibo = _recibo(request, solicitud)
+        if recibo:
+            return recibo.calificacion, False
+        _, item = _bloquear_objetivo(request, payload, estado="ANULADA")
+        if item.version >= 999999:
+            raise ValidationError("El registro alcanzó el límite de versiones.")
+        antes = snapshot_calificacion(item)
+        item.estado, item.version, item.modificada_en = "VIGENTE", item.version+1, timezone.now()
+        item.save(using="default", update_fields=["estado", "version", "modificada_en"])
+        AuditoriaService.registrar_cambio(calificacion=item, usuario_id=contexto.usuario_id,
+            operacion="REACTIVA_MANUAL", solicitud_id=solicitud, antes=antes, despues=snapshot_calificacion(item))
         return item, True

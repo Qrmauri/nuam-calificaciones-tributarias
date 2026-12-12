@@ -38,3 +38,6 @@ fieldset { border-color: var(--borde); border-radius: 6px; }
   .principal > main, .principal > main.wide { padding: 16px; }
   .lateral .menu a { font-size: 12px; }
 }
+
+/* La cabecera incluye el corredor de la cuenta: crece si el nombre es largo. */
+.cabecera { height: auto; min-height: 65px; padding-top: 8px; padding-bottom: 8px; gap: 16px; }

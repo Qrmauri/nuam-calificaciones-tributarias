@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import models
 
+from calificaciones.models import Calificacion
+
 
 class SoloInsercionQuerySet(models.QuerySet):
     def update(self, **kwargs):
@@ -21,6 +23,7 @@ class LogOperacion(models.Model):
         ACTUALIZA_CSV = "ACTUALIZA_CSV", "Actualización por archivo"
         MODIFICA_MANUAL = "MODIFICA_MANUAL", "Modificación manual"
         ANULA_MANUAL = "ANULA_MANUAL", "Anulación manual"
+        REACTIVA_MANUAL = "REACTIVA_MANUAL", "Reactivación manual"
         ALTA_BOLSA = "ALTA_BOLSA", "Ingreso de fuente Bolsa"
         ACTUALIZA_CATALOGO = "ACTUALIZA_CATALOGO", "Cambio de concepto del catálogo"
         ALTA_USUARIO = "ALTA_USUARIO", "Creación de usuario"
@@ -59,14 +62,14 @@ class LogOperacion(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["carga", "fila_carga"], name="log_carga_fila_uk"),
             models.CheckConstraint(condition=(models.Q(carga__isnull=True, fila_carga__isnull=True,
-                                                         operacion__in=["ALTA_MANUAL", "MODIFICA_MANUAL", "ANULA_MANUAL"])
+                                                         operacion__in=["ALTA_MANUAL", "MODIFICA_MANUAL", "ANULA_MANUAL", "REACTIVA_MANUAL"])
                                               | models.Q(carga__isnull=False, fila_carga__gte=2, fila_carga__isnull=False,
                                                          operacion__in=["ALTA_CSV", "ACTUALIZA_CSV"])
                                               | models.Q(entidad__in=["USUARIO", "CORREDOR", "CONTEXTO", "BOLSA", "CATALOGO"], carga__isnull=True,
                                                          fila_carga__isnull=True)), name="log_carga_fila_ck"),
             models.CheckConstraint(condition=(
                 models.Q(entidad="CALIFICACION", corredor__isnull=False, calificacion__isnull=False, objetivo_id__isnull=True,
-                         operacion__in=["ALTA_MANUAL", "ALTA_CSV", "ACTUALIZA_CSV", "MODIFICA_MANUAL", "ANULA_MANUAL"])
+                         operacion__in=["ALTA_MANUAL", "ALTA_CSV", "ACTUALIZA_CSV", "MODIFICA_MANUAL", "ANULA_MANUAL", "REACTIVA_MANUAL"])
                 | models.Q(entidad="BOLSA", corredor__isnull=True, calificacion__isnull=False,
                            objetivo_id__isnull=True, operacion="ALTA_BOLSA")
                 | models.Q(entidad="CATALOGO", corredor__isnull=True, calificacion__isnull=True,
@@ -79,6 +82,19 @@ class LogOperacion(models.Model):
                            operacion="CONTEXTO_ADMIN")
             ), name="log_entidad_ck"),
         ]
+
+    @property
+    def cambio_estado(self):
+        """«Vigente → Anulada» si la operación cambió el estado; vacío en las demás."""
+        antes, despues = self.antes.get("estado"), self.despues.get("estado")
+        if not antes or not despues or antes == despues:
+            return ""
+        nombres = dict(Calificacion.Estado.choices)
+        return f"{nombres.get(antes, antes)} → {nombres.get(despues, despues)}"
+
+    @property
+    def solo_estado(self):
+        return self.operacion in {self.Operacion.ANULA_MANUAL, self.Operacion.REACTIVA_MANUAL}
 
     def save(self, *args, **kwargs):
         if not self._state.adding:

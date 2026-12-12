@@ -20,6 +20,7 @@ from catalogo.factores import CATALOGO, PENDIENTES
 from catalogo.models import catalogo_vigente, etiquetar_formulario
 from cuentas.access import Accion, contexto_de_sesion, corredor_de_sesion
 from cuentas.decorators import requiere_corredor
+from cuentas.models import Corredor
 
 
 def iniciales(item, modo=None):
@@ -102,7 +103,7 @@ def anular(request, pk):
             messages.error(request, "Oracle no pudo confirmar la anulación y su auditoría. El cambio se revirtió.")
             return redirect("calificaciones:listado")
         texto = "Versión local anulada y auditoría confirmada." if changed else "Esta anulación ya estaba confirmada."
-        if vuelve_bolsa(item):
+        if item.estado == "ANULADA" and vuelve_bolsa(item):
             texto += " La fuente Bolsa vuelve a estar visible para este corredor."
         messages.success(request, texto)
         return redirect("calificaciones:historial", pk=item.pk)
@@ -113,16 +114,48 @@ def anular(request, pk):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
+@never_cache
+@requiere_corredor("calificaciones:listado")
+def reactivar(request, pk):
+    contexto_de_sesion(request).exigir(Accion.ANULAR)
+    item = changes.obtener_propia(request, pk)
+    try:
+        if request.method == "GET":
+            token = changes.preparar_formulario(request, pk, "REACTIVAR")
+            return render(request, "calificaciones/reactivar.html", {"item": item, "token": token,
+                "prevalece_bolsa": vuelve_bolsa(item)})
+        payload = changes._leer(request, request.POST.get("token"), "REACTIVAR")
+        if payload["objetivo"]["id"] != pk:
+            raise ValidationError("El formulario corresponde a otro registro.")
+        item, changed = changes.confirmar_reactivacion(request, request.POST.get("token"))
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    except DatabaseError:
+        messages.error(request, "Oracle no pudo confirmar la reactivación y su auditoría. El cambio se revirtió.")
+    else:
+        texto = "Calificación reactivada y auditoría confirmada." if changed else "Esta reactivación ya estaba confirmada; no se duplicó."
+        if item.estado == "VIGENTE" and vuelve_bolsa(item):
+            texto += " Vuelve a prevalecer sobre la fuente Bolsa para este corredor."
+        messages.success(request, texto)
+    # Una anulada no está en la consulta: su historial es la única página que siempre la muestra.
+    return redirect("calificaciones:historial", pk=pk)
+
+
+@login_required
 @require_GET
 @never_cache
 @requiere_corredor("calificaciones:listado")
 def historial(request, pk):
-    contexto_de_sesion(request).exigir(Accion.HISTORICO)
+    contexto = contexto_de_sesion(request)
+    contexto.exigir(Accion.HISTORICO)
     corredor = corredor_de_sesion(request)
     item = get_object_or_404(Calificacion.objects.filter(Q(corredor_id=corredor) |
         Q(origen="SISTEMA", corredor__isnull=True)), pk=pk)
     logs = LogOperacion.objects.filter(corredor_id=corredor,
         **{"calificacion__"+campo: valor for campo, valor in llave(item).items()}).select_related("usuario")
-    return render(request, "calificaciones/historial.html", {"item": item, "eventos": [
+    return render(request, "calificaciones/historial.html", {"item": item,
+        "corredor": Corredor.objects.get(pk=corredor), "anulada": changes.version_anulada(request, item),
+        "puede_reactivar": contexto.permite(Accion.ANULAR), "eventos": [
         {"log": log, "antes": json.dumps(log.antes, ensure_ascii=False, indent=2),
          "despues": json.dumps(log.despues, ensure_ascii=False, indent=2)} for log in logs]})

@@ -55,8 +55,11 @@ al recalcular requiere confirmación.
 Las fuentes de Bolsa se crean exclusivamente para demostración mediante:
 
 ```powershell
-docker compose --env-file .env --env-file .env.oracle.local -f compose.yaml -f compose.oracle.yaml --profile oracle-local exec web python manage.py crear_bolsa_demo --actor auditor --confirmar
+docker compose --env-file .env --env-file .env.oracle.local -f compose.yaml -f compose.oracle.yaml --profile oracle-local exec web python manage.py crear_bolsa_demo --actor administrador --confirmar
 ```
+
+En una base anterior donde la cuenta ADMIN aún se llama `auditor`, usar ese nombre en
+`--actor` o renombrarla antes en **Administración → Usuarios**.
 
 El comando crea SIM-A, SIM-B y SIM-C con un log global por fuente, sin cambiar
 fuentes ya creadas. No importa datos reales ni sincroniza con Bolsa. No crea ni
