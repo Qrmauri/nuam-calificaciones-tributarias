@@ -8,7 +8,7 @@ class AuditoriaService:
     def registrar_cambio(*, calificacion, usuario_id, operacion, solicitud_id, antes, despues):
         if not connections["default"].in_atomic_block or calificacion.corredor_id is None:
             raise RuntimeError("El cambio local y su log requieren la misma transacción Oracle.")
-        if operacion not in {"MODIFICA_MANUAL", "ANULA_MANUAL"}:
+        if operacion not in {"MODIFICA_MANUAL", "ANULA_MANUAL", "REACTIVA_MANUAL"}:
             raise ValueError("Operación manual no permitida.")
         return LogOperacion.objects.using("default").create(usuario_id=usuario_id,
             corredor_id=calificacion.corredor_id, calificacion=calificacion, operacion=operacion,
