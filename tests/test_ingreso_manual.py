@@ -29,6 +29,28 @@ class IngresoManualTests(SimpleTestCase):
             self.assertIn(f'name="modo" value="{modo}"', page)
             self.assertNotIn('value="<select', page)
 
+    def test_manual_ui_keeps_every_factor_once_and_pending_fields_unavailable(self):
+        for modo, button in (("MONTOS", "Calcular y revisar"), ("FACTORES", "Revisar factores")):
+            page = render_to_string("calificaciones/nuevo.html", {"form": IngresoManualForm(modo=modo)})
+            for n in range(8, 34):
+                self.assertEqual(page.count(f'name="f{n}"'), 1)
+            for n in range(34, 38):
+                self.assertNotIn(f'name="f{n}"', page)
+            self.assertIn(button, page)
+            self.assertIn('id="factores-base"', page)
+            self.assertIn('id="factores-adicionales"', page)
+            self.assertIn('type="button" class="secondary" id="fill-zeros"', page)
+
+    def test_error_summary_links_to_invalid_field_and_retains_entered_values(self):
+        form = IngresoManualForm(datos_ingreso(f8="-1", instrumento="PAGO-QUE-DEBE-CONSERVARSE"))
+        self.assertFalse(form.is_valid())
+        page = render_to_string("calificaciones/nuevo.html", {"form": form})
+        self.assertIn('id="manual-errors"', page)
+        self.assertIn('href="#id_f8"', page)
+        self.assertIn('value="PAGO-QUE-DEBE-CONSERVARSE"', page)
+        self.assertIn('value="-1"', page)
+        self.assertIn('data-bound="true"', page)
+
     def test_excel_example_uses_only_distribution_amounts_in_denominator(self):
         data = datos_ingreso(f8="192770580", f9="64161878", f11="111812860", f25="71298705", f30="15837333")
         form = IngresoManualForm(data)

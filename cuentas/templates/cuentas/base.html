@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="{% static 'css/nuam.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <link rel="stylesheet" href="{% static 'css/integracion.css' %}">
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -46,5 +47,6 @@
     <footer class="pie-pagina">nuam · Mantenedor de Calificaciones Tributarias · Entorno de desarrollo</footer>
   </div>
 </div>
+{% block extra_scripts %}{% endblock %}
 </body>
 </html>
