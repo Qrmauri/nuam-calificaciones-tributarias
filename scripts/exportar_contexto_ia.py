@@ -1,7 +1,9 @@
 """Reúne solo las guías públicas elegidas; nunca recorre el proyecto completo."""
 
 from pathlib import Path
+import os
 import subprocess
+from tempfile import NamedTemporaryFile
 
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -47,6 +49,19 @@ def git_context(root):
 
 def export_context(root):
     root = Path(root).resolve()
+    target = project_path(root, OUTPUT)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    lock = project_path(root, ".contexto-ia/exportar.lock")
+    # Exclusión entre exportadores; no protege frente a cambios ajenos en la carpeta.
+    handle = lock.open("x", encoding="utf-8")
+    try:
+        with handle:
+            return export_locked(root, target)
+    finally:
+        lock.unlink()
+
+
+def export_locked(root, target):
     sections = [
         "# Contexto para trabajar con otra IA\n\n"
         "Generado desde una lista fija de cinco guías. No incluye código de la "
@@ -58,9 +73,18 @@ def export_context(root):
         content = project_path(root, relative).read_text(encoding="utf-8-sig")
         sections.append(f"## Archivo: {relative}\n\n{content.strip()}")
 
-    target = project_path(root, OUTPUT)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("\n\n---\n\n".join(sections) + "\n", encoding="utf-8")
+    temporary = None
+    try:
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=target.parent,
+            prefix="contexto-", suffix=".tmp", delete=False,
+        ) as stream:
+            temporary = Path(stream.name)
+            stream.write("\n\n---\n\n".join(sections) + "\n")
+        os.replace(temporary, target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     return target
 
 

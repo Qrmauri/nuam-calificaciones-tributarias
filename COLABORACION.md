@@ -114,6 +114,11 @@ Revisar siempre lo que se comparte; no adjuntar carpetas privadas completas.
 
 Regenerar el paquete al cambiar de rama o actualizar `main`; una copia antigua
 no se actualiza sola. Sus enlaces y rutas corresponden al repositorio original.
+Ejecutar sobre un clon de confianza, sin editar las guías mientras se exportan;
+el generador no es un aislamiento de seguridad frente a otros procesos locales.
+Dos exportaciones simultáneas se bloquean entre sí. Si una ejecución termina de
+forma abrupta y queda `.contexto-ia/exportar.lock`, comprobar que ya no haya un
+exportador activo antes de borrar ese archivo y volver a ejecutar.
 Una IA sin herramientas de ejecución no puede verificar pruebas ni hacer commits:
 el integrante debe aplicar y comprobar sus propuestas en su computador.
 

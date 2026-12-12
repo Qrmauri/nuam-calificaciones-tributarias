@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from scripts.exportar_contexto_ia import GUIDES, OUTPUT, export_context, project_path
 
@@ -42,10 +43,28 @@ class ContextExportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             project_path(self.root, "../archivo_privado.txt")
 
+    def test_failed_replacement_preserves_packet_and_releases_lock(self):
+        export_context(self.root)
+        previous = (self.root / OUTPUT).read_bytes()
+        with patch("scripts.exportar_contexto_ia.os.replace", side_effect=OSError("fallo")):
+            with self.assertRaises(OSError):
+                export_context(self.root)
+        self.assertEqual((self.root / OUTPUT).read_bytes(), previous)
+        self.assertFalse((self.root / ".contexto-ia/exportar.lock").exists())
+        self.assertEqual(list((self.root / ".contexto-ia").glob("*.tmp")), [])
+
+    def test_concurrent_export_cannot_overwrite_packet(self):
+        export_context(self.root)
+        previous = (self.root / OUTPUT).read_bytes()
+        lock = self.root / ".contexto-ia/exportar.lock"
+        lock.write_text("otra ejecución", encoding="utf-8")
+        with self.assertRaises(FileExistsError):
+            export_context(self.root)
+        self.assertEqual((self.root / OUTPUT).read_bytes(), previous)
+        self.assertEqual(lock.read_text(encoding="utf-8"), "otra ejecución")
+
     def test_zip_copy_does_not_inherit_parent_repository(self):
         # No hace falta Git ni un repositorio real para simular este resultado.
-        from unittest.mock import patch
-
         parent_git = subprocess.CompletedProcess(
             args=[], returncode=0, stdout=str(self.root.parent), stderr=""
         )

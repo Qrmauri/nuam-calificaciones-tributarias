@@ -25,8 +25,9 @@ La guía del equipo está en `COLABORACION.md`.
   `cargas/repositories/mongo.py`. No usar Djongo ni django-mongodb-backend.
 - El corredor operativo se obtiene de la sesión validada. Solo el selector de
   ADMIN establece ese contexto; ningún formulario tributario o CSV puede elegirlo.
-- Mantener la matriz vigente de `ADMINISTRACION.md`: OPERADOR ingresa y carga
-  CSV de su corredor; REVISION modifica, anula y reactiva; ADMIN gestiona usuarios,
+- Mantener la matriz vigente de `ADMINISTRACION.md`: OPERADOR crea por ingreso
+  manual y crea/actualiza por CSV en su corredor; REVISION modifica, anula y reactiva;
+  ADMIN gestiona usuarios,
   roles, corredores y catálogo, consulta auditoría global y opera dentro de un
   corredor seleccionado. Ningún rol edita o borra logs.
 - Cada cambio y su auditoría se confirman en la misma transacción Oracle.
