@@ -32,11 +32,21 @@ class OracleDemoTests(TestCase):
                 self.assertEqual(user.corredor.nombre if user.corredor_id else None, account["corredor"])
 
     def test_existing_accounts_are_not_reset_or_partially_created(self):
-        Usuario.objects.create_user(username="auditor", rol="ADMIN")
+        Usuario.objects.create_user(username="administrador", rol="ADMIN")
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "cuentas.json"
             with self.assertRaises(CommandError):
                 call_command("crear_usuarios_demo", archivo_credenciales=target)
             self.assertFalse(target.exists())
         self.assertEqual(Usuario.objects.count(), 1)
+        self.assertEqual(Corredor.objects.count(), 0)
+
+    def test_previous_admin_name_blocks_a_second_admin(self):
+        Usuario.objects.create_user(username="auditor", rol="ADMIN")
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "cuentas.json"
+            with self.assertRaisesMessage(CommandError, "Administración → Usuarios"):
+                call_command("crear_usuarios_demo", archivo_credenciales=target)
+            self.assertFalse(target.exists())
+        self.assertEqual(Usuario.objects.filter(rol="ADMIN").count(), 1)
         self.assertEqual(Corredor.objects.count(), 0)

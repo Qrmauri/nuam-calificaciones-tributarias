@@ -1,0 +1,7 @@
+{% extends "cuentas/base.html" %}
+{% block title %}Página no encontrada{% endblock %}
+{% block content %}
+<h1>No encontramos lo que buscas</h1>
+<p>La página o el registro no existe, o no está disponible para ti. Revisa la dirección o vuelve a buscarlo desde el listado.</p>
+<div class="actions">{% if request.user.is_authenticated %}<a class="button" href="{% url 'calificaciones:listado' %}">Ir a Calificaciones</a><a href="{% url 'cargas:listado' %}">Ir a Cargas CSV</a>{% else %}<a class="button" href="{% url 'cuentas:ingresar' %}">Iniciar sesión</a>{% endif %}</div>
+{% endblock %}

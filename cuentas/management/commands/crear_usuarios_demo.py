@@ -15,8 +15,11 @@ CUENTAS = (
     ("revision_a", Usuario.Rol.REVISION, "Corredor Demo A"),
     ("operador_b", Usuario.Rol.OPERADOR, "Corredor Demo B"),
     ("revision_b", Usuario.Rol.REVISION, "Corredor Demo B"),
-    ("auditor", Usuario.Rol.ADMIN, None),
+    ("administrador", Usuario.Rol.ADMIN, None),
 )
+
+# Nombre de la cuenta ADMIN en las bases creadas antes del cambio a administrador.
+NOMBRE_ADMIN_ANTERIOR = "auditor"
 
 
 class Command(BaseCommand):
@@ -37,6 +40,9 @@ class Command(BaseCommand):
             raise CommandError("No se pudo crear el archivo privado de credenciales.") from None
         try:
             with transaction.atomic(), stream:
+                if Usuario.objects.filter(username=NOMBRE_ADMIN_ANTERIOR).exists():
+                    raise CommandError("Ya existe la cuenta auditor, nombre anterior de administrador. No se creó otra: "
+                                       "cámbiale el nombre en Administración → Usuarios.")
                 if Usuario.objects.filter(username__in=[cuenta[0] for cuenta in CUENTAS]).exists():
                     raise CommandError("Ya existen cuentas con esos nombres; se conservan sin cambios.")
                 if Corredor.objects.filter(nombre__in=["Corredor Demo A", "Corredor Demo B"]).exists():
