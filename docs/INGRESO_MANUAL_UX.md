@@ -97,6 +97,13 @@ docker compose --env-file .env --env-file .env.oracle.local -f compose.yaml -f c
 
 ## Límites y decisiones
 
+Corrección visual posterior: la ayuda de Ejercicio hacía que `margin-top:auto`
+desplazara Mercado e Instrumento hacia abajo. En la identificación se alinean los
+campos al inicio, se elimina ese margen y se unifica la altura a 44 px. Se comprobó
+la misma coordenada superior de la primera fila en ambos modos y adaptación sin
+desborde a 320/768/1024/1440 px. Solo cambió CSS; no se repitieron las suites de
+backend porque no cambió el comportamiento. Captura: ingreso-identificacion-alineada.jpg.
+
 - No se agregó pegado múltiple desde Excel: era opcional; se conserva el pegado
   normal de cada campo para evitar sobreescribir valores vecinos sin revisión.
 - La prueba manual se hizo en el entorno local, no en QA de Dante.
