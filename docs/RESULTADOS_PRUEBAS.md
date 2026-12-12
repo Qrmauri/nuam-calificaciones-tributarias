@@ -71,3 +71,25 @@ Validación de reglas y homologación por nuam, F34–F37, sincronización real 
 estrés/carga sostenida, corte real de red durante COMMIT, ensayo de restauración,
 retención y producción/HTTPS. Los fallos inyectados de MongoDB se distinguen de la
 FK real que falla al COMMIT. Estas comprobaciones no certifican producción.
+
+## Revisión de roles y navegación (rama `feature/revision-roles-navegacion`)
+
+Ejecutada el 11 de diciembre de 2026 sobre el commit `2303667`. Los totales de arriba
+corresponden a la unificación (`a87a77d`); estos los incluyen y agregan las pruebas nuevas.
+
+| Suite | Ambiente | Resultado |
+| --- | --- | --- |
+| `tests` | Python y dependencias locales, sin SQL | 135 pruebas aprobadas. |
+| `oracle_tests` | Oracle Free 23.26.4 y MongoDB 8.0.38 reales, en un proyecto de Compose aparte | 139 pruebas aprobadas. |
+
+Además, sobre una base Oracle con datos creados con `a87a77d`:
+
+- La migración `auditoria.0009` se aplicó, se revirtió y se volvió a aplicar sin perder
+  registros. El trigger quedó VALID y siguió rechazando UPDATE y DELETE con ORA-20001.
+- REVISION reactivó una calificación anulada; reenviar la confirmación no la duplicó y quedó
+  un solo registro `REACTIVA_MANUAL`. OPERADOR recibió 403 y REVISION de otro corredor, 404.
+- Un CSV de OPERADOR con esa calificación anulada rechazó la fila. El mismo archivo, subido
+  por ADMIN, mostró «Reactivar (anulada)» y la dejó vigente al confirmar.
+
+No se probó con dos conexiones simultáneas la reactivación ni la anulación durante la
+confirmación de un CSV; usan el mismo bloqueo de fila que modificar y anular.

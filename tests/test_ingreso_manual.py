@@ -5,6 +5,7 @@ from django.template.loader import render_to_string
 
 from calificaciones.forms import IngresoManualForm
 from calificaciones.templatetags.decimales import factor8
+from catalogo.factores import ACTIVOS, PENDIENTES
 
 
 def datos_ingreso(modo="MONTOS", **cambios):
@@ -28,6 +29,39 @@ class IngresoManualTests(SimpleTestCase):
             page = render_to_string("calificaciones/nuevo.html", {"form": IngresoManualForm(modo=modo)})
             self.assertIn(f'name="modo" value="{modo}"', page)
             self.assertNotIn('value="<select', page)
+
+    def test_zero_fill_button_is_offered_by_script_and_only_reaches_enabled_values(self):
+        page = render_to_string("calificaciones/nuevo.html", {"form": IngresoManualForm(), "pendientes": PENDIENTES})
+        self.assertRegex(page, r'<button type="button"[^>]* data-completar-ceros hidden>Completar vacíos con 0</button>')
+        self.assertIn('src="/static/js/ingreso.js"', page)
+        valores = page[page.index("data-valores"):page.index("</fieldset>", page.index("data-valores"))]
+        for numero in ACTIVOS:
+            self.assertIn(f'name="f{numero}"', valores)
+        for numero in PENDIENTES:
+            self.assertNotIn(f"F{numero} ·", valores)
+            self.assertRegex(page, rf'id="pendiente_{numero}"[^>]* disabled>')
+
+    def test_tab_title_matches_the_operation(self):
+        page = render_to_string("calificaciones/nuevo.html", {"form": IngresoManualForm()})
+        self.assertInHTML("<title>Ingreso manual · nuam</title>", page)
+        page = render_to_string("calificaciones/nuevo.html", {"form": IngresoManualForm(), "titulo": "Modificar calificación"})
+        self.assertInHTML("<title>Modificar calificación · nuam</title>", page)
+
+    def test_review_summary_uses_labels_without_changing_signed_data(self):
+        form = IngresoManualForm(datos_ingreso("FACTORES", acogido_isfut="on", numero_dividendo=""))
+        self.assertTrue(form.is_valid(), form.errors)
+        firmados = form.datos_serializables()
+        resumen = dict(form.resumen)
+        for etiqueta, valor in {"Mercado": "Acciones", "Forma de ingreso": "Factores directos", "Fecha de pago": "2026-12-01",
+                                "Acogido a ISFUT": "Sí", "Instrumento no inscrito": "No", "Tipo de sociedad": "Sin especificar",
+                                "Número de dividendo": "0", "Factor de actualización": "0.00000000"}.items():
+            self.assertEqual(resumen[etiqueta], valor)
+        self.assertEqual(form.datos_serializables(), firmados)
+        self.assertEqual((firmados["mercado"], firmados["modo"], firmados["acogido_isfut"]), ("ACC", "FACTORES", True))
+        page = render_to_string("calificaciones/previa.html", {"form": form, "token": "ficticio", "factores": []})
+        for codigo in ("ACC", "FACTORES", "True", "False"):
+            self.assertNotIn(f"<dd>{codigo}</dd>", page)
+        self.assertInHTML("<dd>Factores directos</dd>", page)
 
     def test_excel_example_uses_only_distribution_amounts_in_denominator(self):
         data = datos_ingreso(f8="192770580", f9="64161878", f11="111812860", f25="71298705", f30="15837333")

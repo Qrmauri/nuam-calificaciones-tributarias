@@ -13,7 +13,7 @@ de desarrollo pendientes de validar con nuam.
 - Ingreso manual por montos o factores, revisión y confirmación firmada.
 - Ajuste explícito de factores calculados, conservando montos/base y registrando
   los valores finales. El recálculo pide confirmar el descarte de ajustes previos.
-- Consulta con filtros, modificación, anulación lógica e historial por llave.
+- Consulta con filtros, modificación, anulación lógica, reactivación e historial por llave.
 - Fuentes ficticias de Bolsa de solo lectura: una versión local vigente prevalece
   para su corredor; anularla permite volver a ver la fuente original.
 - CSV de **montos y factores**, validación, previsualización, rechazos y
@@ -49,7 +49,9 @@ django-mongodb-backend. No existe una transacción distribuida entre las dos bas
 | Consulta e historial | Su corredor y fuente Bolsa disponible | Su corredor y fuente Bolsa disponible | Corredor seleccionado |
 | Ingreso manual | Su corredor | No | Corredor seleccionado |
 | Modificación y anulación local | No | Su corredor | Corredor seleccionado |
+| Reactivar una anulada desde el historial | No | Su corredor | Corredor seleccionado |
 | Subida CSV de montos/factores | Su corredor | No | Corredor seleccionado |
+| Reactivar una anulada por CSV | No; la fila se rechaza | No | Corredor seleccionado, con aviso |
 | Confirmar/cancelar cargas | Propias de su corredor | No | Cualquier autor del corredor seleccionado |
 | Consultar informes CSV | Su corredor | Su corredor | Corredor seleccionado |
 | Auditoría | No, salvo historial del registro | Su corredor | Global, incluso con corredor activo |
@@ -59,6 +61,14 @@ El corredor operativo siempre se obtiene de la sesión. El selector validado de
 ADMIN es el único formulario que establece ese contexto; los campos de un CSV o
 formulario tributario no pueden reemplazarlo. La fuente Bolsa es global de lectura;
 las correcciones son locales y no exponen datos de otros corredores.
+
+ADMIN debe elegir un corredor antes de operar porque toda calificación pertenece a
+uno: así se evita trabajar en la empresa equivocada y el cambio de corredor queda auditado.
+
+Una calificación anulada no vuelve a quedar vigente sin que se note. Si el CSV de un
+OPERADOR la incluye, la fila se rechaza e indica que fue anulada. ADMIN sí puede
+reactivarla por CSV, con un aviso antes de confirmar. Si se anuló por error, REVISION
+o ADMIN la reactivan desde su historial, y la acción queda en la auditoría.
 
 ADMIN no puede desactivarse ni quitarse su propio rol. Cambiar acceso o contraseña
 invalida sesiones anteriores; `is_staff`/`is_superuser` no sustituyen el rol de negocio.
@@ -101,8 +111,9 @@ python scripts/init_oracle_env.py
 
 Los generadores crean secretos propios y se niegan a sobrescribir archivos
 existentes. `seed` guarda las credenciales de demostración en el archivo privado
-`.secrets/usuarios-desarrollo.json`; no las imprime. La cuenta `auditor` es ADMIN
-completo. Cada integrante genera sus propias claves; no compartir `.env` ni `.secrets`.
+`.secrets/usuarios-desarrollo.json`; no las imprime. La cuenta
+`administrador` es ADMIN completo. Cada integrante genera sus propias claves; no
+compartir `.env` ni `.secrets`.
 
 La web usa `http://127.0.0.1:8000/cuenta/ingresar/` por defecto. El puerto depende
 de `WEB_PORT`; en el equipo de desarrollo original se utiliza **18000**.
@@ -116,6 +127,8 @@ esquema; SYS/SYSTEM se reserva al aprovisionamiento y al runner temporal de prue
 
 Conservar `.env`, `.env.oracle.local`, `.secrets` y los volúmenes. Obtener `main`
 y ejecutar `up`, `migrate` y `check`; **no repetir seed ni regenerar contraseñas**.
+Si la base tiene la cuenta `auditor`, su nombre anterior, cambiarlo a `administrador`
+en **Administración → Usuarios**; la contraseña no cambia.
 Las migraciones agregan campos/tablas y reparan la compilación del trigger del log.
 Se comprobaron sobre el Oracle local conservando todas las filas y contraseñas anteriores.
 

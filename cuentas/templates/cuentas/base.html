@@ -34,6 +34,7 @@
       {% if request.user.is_authenticated %}<div class="usuario">
         <div class="avatar" aria-hidden="true">{{ request.user.username|first|upper }}</div>
         <a href="{% url 'cuentas:cuenta' %}">Mi cuenta · {{ request.user.username }}</a>
+        {% if request.user.corredor_id %}<span>Corredor: {{ request.user.corredor.nombre }}</span>{% endif %}
         <span class="rol rol-{{ request.user.rol }}">{{ request.user.get_rol_display }}</span>
         <form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}<button type="submit" class="secondary">Salir</button></form>
       </div>{% endif %}
