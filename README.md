@@ -194,6 +194,18 @@ Conserva los archivos `.env`, `.env.oracle.local` y los volúmenes existentes.
 La migración de auditoría de la revisión de roles también debe aplicarse al actualizar.
 No es necesario volver a crear usuarios ni regenerar contraseñas.
 
+## Autoría y uso de IA
+
+Proyecto desarrollado por el Grupo 2, Sección 2 de Proyecto Integrado (INACAP):
+Mauricio, Dante y Montserrat. El equipo es responsable del diseño, el código,
+las decisiones y la entrega.
+
+El grupo usó asistentes de IA como apoyo, entre ellos Claude (Anthropic) mediante
+Claude Code y GitHub Copilot, para revisar código, redactar documentación y proponer
+cambios. Cada propuesta fue revisada e integrada por un integrante mediante pull request.
+Los commits hechos con ayuda de una IA la identifican con la línea `Co-Authored-By`;
+ver [COLABORACION.md](COLABORACION.md#reconocer-el-aporte-de-una-ia).
+
 ## Documentación y trabajo del grupo
 
 - [INTEGRACION.md](INTEGRACION.md): decisiones de unificación, conservación y actualización.
