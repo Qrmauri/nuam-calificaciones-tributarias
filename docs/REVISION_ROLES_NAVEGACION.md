@@ -1,6 +1,6 @@
 # Revisión de roles, navegación, pantallas y permisos
 
-Fecha: 11/12/2026. Commit revisado: `a87a77d`. Estado: análisis terminado; los cambios están propuestos, no aplicados.
+Fecha: 11/12/2026. Commit revisado: `a87a77d`. Estado: análisis terminado. Describe el commit revisado, antes de los cambios decididos al final.
 
 ## Cómo se revisó
 
@@ -26,7 +26,7 @@ Fecha: 11/12/2026. Commit revisado: `a87a77d`. Estado: análisis terminado; los 
 | Modificar | No | Sí | No | Sí | Igual para el 15/12; después, evaluar quitarlo a ADMIN |
 | Anular (solo versión local) | No | Sí | No | Sí | Igual para el 15/12; después, evaluar quitarlo a ADMIN |
 | Cargar CSV (crea y actualiza) | Sí | No | No | Sí | Igual para el 15/12; después, evaluar quitarlo a ADMIN |
-| Reactivar una anulada por CSV | **Sí, sin aviso** | No | No | Sí, sin aviso | Avisar o rechazar (pendiente de decidir) |
+| Reactivar una anulada por CSV | **Sí, sin aviso** | No | No | Sí, sin aviso | Rechazar al OPERADOR; avisar a ADMIN |
 | Confirmar o cancelar una carga | Solo las propias | No | No | Las de cualquier autor | Después: registrar quién cancela |
 | Revisar o aprobar | No existe | No existe | No existe | No existe | No agregar; no está en las historias |
 | Ver auditoría | No | Su corredor | Global | Global | Igual |
@@ -79,11 +79,17 @@ Origen en el código: `cuentas/access.py:31-40`.
 
 Rol ausente en la auditoría (ROL-8), huecos en las pruebas de permisos (ROL-9), menú sin marcar en el catálogo y los alias (NAV-10), destinos de «Volver» y selección de corredor (NAV-8, NAV-9, NAV-11), datos en la pantalla de anular y mensajes de lista vacía (PAN-14, PAN-15), tareas de ADMIN (PAN-16), textos técnicos, accesibilidad y nombres de origen (PAN-17 a PAN-19), cambio de corredor simultáneo con una carga (SEG-8), cookies `Secure` (SEG-9) y límite de la inmutabilidad frente al dueño del esquema (SEG-10).
 
-## Decisiones pendientes
+## Decisiones (11/12/2026)
 
-1. ¿ADMIN opera calificaciones o solo administra y audita?
-2. ¿Qué pasa cuando un CSV coincide con una calificación anulada: se avisa, se rechaza o se deja igual?
-3. ¿Se registran los accesos denegados o se corrigen los textos que lo afirman?
-4. ¿Cómo se declara la carga CSV de montos (HU08)? Funciona, con un formato pendiente de validar por nuam.
-5. ¿«Bolsa» o «Sistema»? Hoy se usan las dos palabras para el mismo origen.
-6. ¿Cada usuario podrá cambiar su propia clave? Hoy solo un ADMIN puede restablecerla.
+Tomadas por Dante; falta comentarlas con el grupo. Las reglas de negocio siguen siendo provisionales hasta que nuam las valide.
+
+| Tema | Decisión |
+| --- | --- |
+| ADMIN y las calificaciones | Conserva sus permisos, siempre dentro de un corredor elegido. Se corrigen informe y presentación. |
+| CSV sobre una calificación anulada | Al OPERADOR se le rechaza la fila e indica que fue anulada. ADMIN puede reactivarla, con aviso antes de confirmar. |
+| Anulación por error | REVISION y ADMIN podrán reactivar la calificación; la acción queda en la auditoría. |
+| Accesos denegados | No se registran. Se quita esa afirmación de informe, guion y preguntas. |
+| Cuenta ADMIN de demostración | Pasa de `auditor` a `administrador`. |
+| CSV de montos (HU08) | Se declara construido, con formato provisional. |
+
+Pendientes: usar «Bolsa» o «Sistema» para el mismo origen, y si cada usuario podrá cambiar su propia clave.
