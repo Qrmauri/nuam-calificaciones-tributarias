@@ -63,7 +63,7 @@ Los bloques de carga de CSS/JS del layout base se agregaron en el incremento ant
 ## Verificación realizada
 
 Integración con la revisión de roles de `main` comprobada el 12/12/2026:
-139 pruebas sin SQL, 139 con Oracle/MongoDB y las 5 pruebas Node aprobadas.
+140 pruebas sin SQL, 139 con Oracle/MongoDB y 8 pruebas Node aprobadas.
 Se conservaron las pruebas de título de modificación y etiquetas de revisión;
 la prueba del botón de ceros se adaptó a la nueva tabla y a su script único.
 Los siguientes registros describen la verificación previa de la interfaz.
@@ -92,7 +92,7 @@ Los siguientes registros describen la verificación previa de la interfaz.
 ## Reproducir
 
 ```powershell
-node --test tests/manual-decimal.test.cjs
+node --test tests/manual-decimal.test.cjs tests/manual-interaction.test.cjs
 node --check static/js/ingreso-manual.js
 node --check static/js/manual-decimal.js
 .\scripts\oracle_local.ps1 up
@@ -119,3 +119,18 @@ backend porque no cambió el comportamiento. Captura: ingreso-identificacion-ali
 - La prueba manual se hizo en el entorno local, no en QA de Dante.
 - No se modificaron las reglas provisionales ni se certificó su aprobación tributaria.
 - Las capturas muestran información ficticia. No contienen contraseñas ni sesiones.
+
+
+## Correcciones de revisión antes de publicar
+
+El factor de actualización opcional se comprueba también en el cliente con el límite
+existente del servidor: 10 enteros y 8 decimales. Modificar un monto invalida los
+mensajes previos del servidor sobre factores y vuelve a comprobarlos con la nueva
+base. Al corregir un campo se retira su entrada del resumen de errores del servidor.
+Los errores generales del servidor se mantienen para la siguiente revisión.
+
+Dos pruebas Node ejecutan los eventos del script real con un DOM mínimo para
+comprobar errores cruzados, resumen y actualización. No sustituyen el recorrido
+visual en navegador. Una prueba adicional Django verifica que los ceros iniciales
+no aumentan la precisión del coeficiente Decimal; esa observación de revisión no
+requería cambiar el parser. El comportamiento se conserva en ambos modos.

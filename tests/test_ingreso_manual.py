@@ -159,6 +159,12 @@ class IngresoManualTests(SimpleTestCase):
         for valor in ("1.00000001", "0.123456789", "NaN", "Infinity"):
             self.assertFalse(IngresoManualForm(datos_ingreso("FACTORES", f8=valor)).is_valid())
 
+    def test_leading_zeros_do_not_increase_decimal_coefficient_precision(self):
+        for modo, valor in (("MONTOS", "000000000000000000000060.00"), ("FACTORES", "00000000000000000000000.60")):
+            form = IngresoManualForm(datos_ingreso(modo, f8=valor, factor_actualizacion="00000000000000001.00000000"))
+            self.assertTrue(form.is_valid(), form.errors)
+            self.assertEqual(form.cleaned_data["factor_actualizacion"], Decimal(1))
+
     def test_total_base_cannot_overflow_storage(self):
         form = IngresoManualForm(datos_ingreso(f8="9999999999999999.99", f9="9999999999999999.99"))
         self.assertFalse(form.is_valid())

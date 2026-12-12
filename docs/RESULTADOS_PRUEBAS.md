@@ -117,3 +117,11 @@ los datos de la aplicación para ejecutar estas pruebas.
 
 El recorrido visual previo y sus límites están en [INGRESO_MANUAL_UX.md](INGRESO_MANUAL_UX.md).
 Las pruebas locales no sustituyen la evidencia pendiente del QA de Dante.
+
+
+Correcciones posteriores de la revisión de interfaz, sin cambios de backend:
+140 pruebas sin SQL y 8 pruebas Node aprobadas. Se añadieron comprobaciones del
+límite de actualización, retiro de errores corregidos y errores cruzados al cambiar
+la base. Una prueba Django confirma que los ceros iniciales se aceptan igual que
+antes. Las 139 pruebas con Oracle/MongoDB corresponden al backend integrado, que
+no cambió en esta corrección de JavaScript.

@@ -2,6 +2,14 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const decimal = require('../static/js/manual-decimal.js');
 
+test('factor de actualización respeta 10 enteros y 8 decimales sin limitarlo a uno', () => {
+  assert.equal(decimal.parse('9999999999.99999999', 8, 10).units, 999999999999999999n);
+  assert.equal(decimal.parse('0000000000000000000001.00', 8, 10).units, 100000000n);
+  assert.ok(decimal.parse('10000000000', 8, 10).error);
+  assert.ok(decimal.parse('1.000000001', 8, 10).error);
+  assert.ok(decimal.parse('-1', 8, 10).error);
+});
+
 test('normaliza solo una coma sin punto y conserva el texto válido para el POST', () => {
   assert.equal(decimal.parse('1234,56').text, '1234.56');
   assert.equal(decimal.parse('1,500').text, '1.500');

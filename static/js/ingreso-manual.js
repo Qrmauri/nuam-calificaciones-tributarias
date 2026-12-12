@@ -54,6 +54,10 @@
       if (el.required && !el.value.trim()) errors.set(el, 'Este campo es obligatorio.');
       else if (el.name === 'ejercicio' && !/^[1-9][0-9]{3}$/.test(el.value.trim())) errors.set(el, 'Escribe un año de cuatro dígitos.');
       else if (!el.validity.valid) errors.set(el, el.validationMessage);
+      else if (el.name === 'factor_actualizacion' && el.value.trim()) {
+        const parsed = ManualDecimal.parse(el.value, 8, 10);
+        if (parsed.error) errors.set(el, parsed.error);
+      }
     });
     if (result.rule) errors.set(document.getElementById('factores-base'), result.rule);
     form.querySelectorAll('[data-base]').forEach(el => {
@@ -82,11 +86,26 @@
     });
     summary.hidden = errors.size === 0;
   }
+  function clearServerError(el) {
+    if (serverErrors.has(el)) touched.add(el);
+    serverErrors.delete(el);
+    const previous = document.getElementById(`${el.id}_error`);
+    if (previous) previous.textContent = '';
+    const serverSummary = document.getElementById('manual-errors');
+    if (serverSummary) {
+      serverSummary.querySelectorAll('li').forEach(item => {
+        if (item.querySelector('a')?.getAttribute('href') === `#${el.id}`) item.remove();
+      });
+      serverSummary.hidden = !serverSummary.querySelector('li');
+    }
+  }
+  // Un monto puede cambiar la base y los errores cruzados de otros factores.
+  function clearDependentErrors(el) {
+    (factors.includes(el) ? factors : [el]).forEach(clearServerError);
+  }
   controls.forEach(el => {
     el.addEventListener('input', () => {
-      serverErrors.delete(el);
-      const previous = document.getElementById(`${el.id}_error`);
-      if (previous) previous.textContent = '';
+      clearDependentErrors(el);
       completed = completed.filter(field => field !== el); undo.hidden = completed.length === 0;
       const errors = validation(); if (submitted) showSummary(errors);
     });
@@ -106,16 +125,17 @@
     const empty = factors.filter(el => !el.value.trim());
     if (!empty.length) { status.textContent = 'Todos los campos ya tienen un valor.'; return; }
     if (!window.confirm(`¿Quieres poner 0 en los ${empty.length} campos vacíos? Los valores que ya escribiste se conservarán.`)) return;
+    factors.forEach(clearServerError);
     const filled = ManualDecimal.fillEmpty(factors.map(el => el.value));
     empty.forEach(el => {
-      el.value = filled[factors.indexOf(el)]; touched.add(el); serverErrors.delete(el);
-      const old = document.getElementById(`${el.id}_error`); if (old) old.textContent = '';
+      el.value = filled[factors.indexOf(el)]; touched.add(el);
     });
     completed = [...new Set([...completed, ...empty])]; undo.hidden = false;
     status.textContent = `${empty.length} campos completados con 0. Puedes deshacer esta acción.`;
     const errors = validation(); if (submitted) showSummary(errors);
   });
   undo.addEventListener('click', () => {
+    factors.forEach(clearServerError);
     completed.forEach(el => { if (el.value === '0') el.value = ''; });
     completed = []; undo.hidden = true;
     status.textContent = 'Se deshizo el llenado. Tus valores editados se conservaron.';

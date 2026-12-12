@@ -169,7 +169,7 @@ No se utiliza SQLite. El runner de integración es el único que recibe la cuent
 administrativa necesaria para crear y eliminar su esquema temporal.
 
 Verificación de la integración de roles y mejoras del ingreso manual (12/12/2026):
-**139 pruebas sin SQL, 139 con Oracle/MongoDB reales y 5 pruebas de la vista previa decimal**.
+**140 pruebas sin SQL, 139 con Oracle/MongoDB reales y 8 pruebas JavaScript**.
 La evidencia histórica y los límites están en
 [docs/RESULTADOS_PRUEBAS.md](docs/RESULTADOS_PRUEBAS.md).
 Las mejoras de interfaz y su recorrido en navegador están en
