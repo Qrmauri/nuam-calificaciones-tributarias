@@ -4,7 +4,7 @@ import io
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.core.paginator import Paginator
 from django.db import DatabaseError
 from django.http import Http404, HttpResponse
@@ -16,7 +16,7 @@ from pymongo.errors import PyMongoError
 
 from auditoria.models import LogOperacion
 from cargas.access import carga_de_sesion
-from cargas.csv_format import MAX_BYTES, celda_segura, plantilla
+from cargas.csv_format import CAMPO_FILA, MAX_BYTES, celda_segura, plantilla
 from cargas.forms import SubirCsvForm
 from cargas.models import Carga
 from cargas.processing import confirmar_carga
@@ -26,6 +26,12 @@ from catalogo.factores import CATALOGO
 from catalogo.models import catalogo_vigente
 from cuentas.access import Accion, contexto_de_sesion, filtrar_por_corredor
 from cuentas.decorators import requiere_corredor
+
+ESTADOS_FILA = {"VALIDA": "Válida", "RECHAZADA": "Rechazada", "CREADA": "Creada",
+                "ACTUALIZADA": "Actualizada", "CANCELADA": "Cancelada"}
+ACCIONES_FILA = {"CREAR": "Crear", "ACTUALIZAR": "Actualizar", "REACTIVAR": "Reactivar (anulada)"}
+# Los informes ya guardados conservan los nombres internos; se traducen al mostrarlos.
+CAMPOS_VISIBLES = {NON_FIELD_ERRORS: CAMPO_FILA, "confirmacion": "confirmación"}
 
 
 def _informe(request, carga):
@@ -38,7 +44,8 @@ def _informe(request, carga):
 
 def _filas(request, carga, doc):
     # Oracle prevalece si el informe todavía no refleja una fila ya confirmada.
-    logs = {log.fila_carga: log for log in filtrar_por_corredor(LogOperacion.objects.filter(carga=carga), request)}
+    logs = {log.fila_carga: log for log in filtrar_por_corredor(
+        LogOperacion.objects.filter(carga=carga).select_related("calificacion"), request)}
     filas = []
     for source in doc["validacion"]["filas"]:
         fila = {**source, "resultado": doc["resultados"].get(str(source["fila"]), {})}
@@ -48,11 +55,18 @@ def _filas(request, carga, doc):
             log = logs[source["fila"]]
             fila["estado"] = "CREADA" if log.operacion == "ALTA_CSV" else "ACTUALIZADA"
             fila["calificacion_id"] = log.calificacion_id
+            fila["calificacion_anulada"] = log.calificacion.estado == "ANULADA"
             fila["errores_visibles"] = []
         elif fila["resultado"].get("estado") == "RECHAZADA":
             fila["estado"] = "RECHAZADA"
         elif source["validacion"] == "VALIDA" and carga.estado == "CANCELADA":
             fila["estado"] = "CANCELADA"
+        fila["errores_visibles"] = [{**error, "campo": CAMPOS_VISIBLES.get(error["campo"], error["campo"])}
+                                    for error in fila["errores_visibles"]]
+        accion = (source["esperado"] or {}).get("accion")
+        fila["estado_texto"] = ESTADOS_FILA[fila["estado"]]
+        fila["accion_texto"] = ACCIONES_FILA.get(accion, "")
+        fila["por_reactivar"] = accion == "REACTIVAR" and fila["estado"] == "VALIDA"
         filas.append(fila)
     return filas
 
@@ -122,6 +136,7 @@ def detalle(request, carga_id):
     procesando = carga.estado == "PROCESANDO" and carga.bloqueo_hasta and carga.bloqueo_hasta > timezone.now()
     return render(request, "cargas/detalle.html", {
         "carga": carga, "pagina": Paginator(filas, 25).get_page(request.GET.get("page")), "error_informe": error,
+        "por_reactivar": [fila["fila"] for fila in filas if fila["por_reactivar"]],
         "puede_confirmar": propietario and not error and not procesando and carga.estado in {"LISTA", "PAUSADA", "PROCESANDO"},
         "puede_cancelar": propietario and carga.estado in {"LISTA", "SIN_VALIDAS", "ERROR_INFORME"},
         "repetido": filtrar_por_corredor(Carga.objects.filter(hash_archivo=carga.hash_archivo).exclude(pk=carga.pk), request).exists(),
@@ -193,7 +208,7 @@ def rechazos(request, carga_id):
     writer.writerow(["fila", "estado", "campo", "motivo", "valor"])
     for fila in filas:
         for error in fila["errores_visibles"]:
-            writer.writerow([fila["fila"], fila["estado"], celda_segura(error["campo"]), celda_segura(error["motivo"]),
+            writer.writerow([fila["fila"], fila["estado_texto"], celda_segura(error["campo"]), celda_segura(error["motivo"]),
                              celda_segura(fila["datos_originales"].get(error["campo"], ""))])
     response = HttpResponse("\ufeff" + output.getvalue(), content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="rechazos.csv"'
