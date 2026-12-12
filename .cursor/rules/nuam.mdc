@@ -1,0 +1,10 @@
+---
+description: Reglas y contexto compartidos del proyecto nuam
+alwaysApply: true
+---
+
+Antes de proponer o editar código, lee `AGENTS.md` en la raíz del repositorio
+y `docs/CONTEXTO_COMPARTIDO.md`. Son la fuente común para todas las IA del grupo.
+Consulta `README.md` y `ADMINISTRACION.md` para comandos y permisos vigentes.
+Inspecciona el código y trabaja solo la tarea solicitada. Conserva Oracle,
+el aislamiento por corredor, los cálculos Decimal y la auditoría transaccional.

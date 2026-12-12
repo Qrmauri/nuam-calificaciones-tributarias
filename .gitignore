@@ -21,3 +21,5 @@ htmlcov/
 *.jks
 wallet/
 Wallet*/
+.contexto-ia/
+CLAUDE.local.md

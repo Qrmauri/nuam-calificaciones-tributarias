@@ -7,11 +7,20 @@ para entender la unificación. Las ramas y documentos de fases conservan su hist
 
 ## Compartir con los integrantes
 
-Repositorio privado: <https://github.com/Qrmauri/nuam-calificaciones-tributarias>.
-El propietario agrega las cuentas de sus compañeros en **Settings → Collaborators**.
-Cada integrante debe aceptar la invitación; compartir el enlace no concede acceso.
+Repositorio: <https://github.com/Qrmauri/nuam-calificaciones-tributarias>.
+Para aportar cambios, el propietario agrega las cuentas de GitHub de sus compañeros
+en **Settings → Collaborators**. Cada uno acepta su invitación y usa su propia
+cuenta. Compartir el enlace no concede permiso de escritura. La visibilidad y
+los accesos se revisan en Settings; esta guía no los cambia.
 
-En un computador nuevo, clonar desde **Code** y seguir el inicio del README.
+En un computador nuevo:
+
+```powershell
+git clone https://github.com/Qrmauri/nuam-calificaciones-tributarias.git
+cd nuam-calificaciones-tributarias
+```
+
+Seguir el inicio del [README](README.md#inicio-con-oracle-free-local).
 Cada equipo genera sus propios secretos y cuentas ficticias. No compartir `.env`,
 contraseñas, respaldos de la base ni datos tributarios reales por GitHub.
 
@@ -38,14 +47,109 @@ volúmenes para saltar esa protección. Ver INTEGRACION.md.
 ```powershell
 git switch main
 git pull --ff-only
-git switch -c feature/nombre-de-la-tarea
+git switch -c feature/tu-nombre-tarea
 # Editar y ejecutar las pruebas indicadas en README.md.
 git add archivo_modificado
 git commit -m "feat: describir la mejora"
-git push -u origin feature/nombre-de-la-tarea
+git push -u origin feature/tu-nombre-tarea
 ```
 
 Abrir un pull request hacia `main`, explicar el cambio y sus pruebas, y solicitar
 revisión de otro integrante. No usar push forzado sobre ramas compartidas.
 La validación del grupo y de nuam sigue pendiente; las pruebas técnicas no certifican
 las fórmulas tributarias ni la preparación para producción.
+
+## Usar distintas IA
+
+Todos trabajan sobre el mismo repositorio y las mismas reglas. Pueden usar
+distintos modelos o herramientas; no necesitan compartir cuentas ni suscripciones.
+Los chats y memorias personales de cada IA permanecen separados.
+
+| Herramienta | Archivo de entrada preparado |
+| --- | --- |
+| Codex y agentes compatibles | `AGENTS.md` |
+| Claude Code | `CLAUDE.md`, que importa las reglas comunes y el contexto |
+| Gemini CLI | `GEMINI.md`, con las mismas referencias |
+| Cursor | `.cursor/rules/nuam.mdc` |
+| GitHub Copilot | `.github/copilot-instructions.md` |
+| ChatGPT, Claude, Gemini u otra IA en un chat | Mensaje de inicio de abajo y paquete de contexto |
+
+La lectura automática depende de la versión, el modo y los ajustes de cada
+herramienta. Abrir la raíz del proyecto y pedir que lea los archivos. Si no puede
+abrirlos, usar el paquete. Los archivos preparan el contexto; no garantizan que
+una IA respete las reglas ni sustituyen la revisión del código.
+
+### Mensaje para comenzar una tarea
+
+Copiar y completar este mensaje en cualquiera de las IA:
+
+```text
+Trabajamos en el Mantenedor de Calificaciones Tributarias de nuam.
+Lee AGENTS.md, README.md y docs/CONTEXTO_COMPARTIDO.md del repositorio.
+Inspecciona la rama, los cambios locales y el código relacionado antes de editar.
+
+Mi tarea es: [describir una sola tarea].
+Se considera lista cuando: [resultado y comprobaciones esperadas].
+Alcance autorizado: [por ejemplo, código y pruebas en mi rama, sin publicar].
+
+Conserva Oracle, MongoDB para informes, los permisos, el corredor de sesión,
+los cálculos Decimal y la auditoría transaccional. Pregunta si falta una
+decisión de negocio. No inventes fórmulas, resultados de QA ni aprobación de nuam.
+Entrega archivos cambiados, pruebas ejecutadas/no ejecutadas y pendientes.
+```
+
+### Si la IA solo permite adjuntar archivos
+
+Desde la raíz, con Python y sin instalar dependencias adicionales:
+
+```powershell
+python scripts/exportar_contexto_ia.py
+```
+
+Adjuntar `.contexto-ia/CONTEXTO_PARA_IA.md` al chat junto con el mensaje anterior.
+El paquete incluye únicamente cinco guías del repositorio y el estado Git básico.
+No incluye código de la aplicación, `.env`, contraseñas, bases ni conversaciones.
+Adjuntar además los archivos de código necesarios o conectar el repositorio.
+Revisar siempre lo que se comparte; no adjuntar carpetas privadas completas.
+
+Regenerar el paquete al cambiar de rama o actualizar `main`; una copia antigua
+no se actualiza sola. Sus enlaces y rutas corresponden al repositorio original.
+Una IA sin herramientas de ejecución no puede verificar pruebas ni hacer commits:
+el integrante debe aplicar y comprobar sus propuestas en su computador.
+
+### Evitar que se pisen los cambios
+
+1. Acordar una tarea por persona y actualizar `main` antes de crear su rama.
+2. Dar a su IA una tarea concreta y revisar los cambios antes de confirmarlos.
+3. Ejecutar las comprobaciones aplicables del README y de AGENTS.md.
+4. Subir la rama y abrir un pull request hacia `main`; la plantilla pide resultados
+   y pendientes. Otro integrante revisa antes de integrar.
+5. Después de integrar, los demás actualizan con `git pull --ff-only` desde
+   `main`, con sus cambios locales ya guardados.
+
+Si trabajan en tareas simultáneas, cada uno usa su clon y su rama. Dos IA no deben
+editar a la vez la misma carpeta de trabajo. Si aparecen conflictos, comparar
+ambas versiones y resolverlos; no forzar el push ni descartar trabajo ajeno.
+
+Al terminar una sesión, dejar en el PR este traspaso para quien continúe:
+
+```text
+Rama y commit:
+Tarea y resultado:
+Archivos principales:
+Pruebas ejecutadas y resultados:
+Pruebas que faltan (incluido QA, si aplica):
+Decisiones pendientes:
+Siguiente paso:
+```
+
+Mantener las reglas en AGENTS.md y el estado en docs/CONTEXTO_COMPARTIDO.md.
+Los archivos de cada herramienta solo remiten a esas fuentes, para no mantener
+cinco versiones distintas de las decisiones del grupo.
+
+Referencias de configuración:
+[Codex](https://developers.openai.com/codex/guides/agents-md),
+[Claude Code](https://code.claude.com/docs/en/memory),
+[Gemini CLI](https://geminicli.com/docs/cli/gemini-md/),
+[Cursor](https://cursor.com/docs/context/rules) y
+[Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions).
