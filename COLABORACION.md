@@ -122,6 +122,30 @@ exportador activo antes de borrar ese archivo y volver a ejecutar.
 Una IA sin herramientas de ejecución no puede verificar pruebas ni hacer commits:
 el integrante debe aplicar y comprobar sus propuestas en su computador.
 
+### Reconocer el aporte de una IA
+
+Claude, Copilot y otras IA no son cuentas de GitHub: no se agregan en
+**Settings → Collaborators**. Su aporte se reconoce en el commit, con una línea
+final `Co-Authored-By` que GitHub muestra junto al autor:
+
+```text
+docs: describir el cambio
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+```
+
+Desde la terminal:
+
+```powershell
+git commit -m "docs: describir el cambio" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+```
+
+Claude Code suele agregar esta línea al hacer commits; revisarla antes de confirmar.
+Usarla solo si la IA aportó al cambio. El autor del commit sigue siendo el integrante,
+que lo revisa, lo prueba y responde por él. En el pull request, indicar en
+"Cambio" qué herramienta se usó y para qué. Configurar `git config user.name` y
+`user.email` con la cuenta propia para que GitHub asocie el commit a cada integrante.
+
 ### Evitar que se pisen los cambios
 
 1. Acordar una tarea por persona y actualizar `main` antes de crear su rama.
