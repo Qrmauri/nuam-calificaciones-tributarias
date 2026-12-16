@@ -9,11 +9,14 @@ from unittest import mock
 
 from django.contrib.messages import constants
 from django.contrib.messages.storage.base import Message
+from django.core.handlers.exception import convert_exception_to_response
 from django.template.loader import render_to_string
-from django.test import SimpleTestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.urls import reverse
 
+from calificaciones.adjust_views import ajustar
 from calificaciones.forms import IngresoManualForm
+from cuentas.models import Corredor, Usuario
 from tests.test_ingreso_manual import datos_ingreso
 
 
@@ -83,3 +86,26 @@ class MensajesAccesiblesTests(SimpleTestCase):
         self.assertIn('<span role="status">Revisa el corredor</span>', html)
         self.assertEqual(html.count('role="alert"'), 1)
         self.assertNotIn('<ul class="messages" role=', html)  # la lista conserva su semántica
+
+
+class PermisoAjustarTests(SimpleTestCase):
+    """ajustar exige INGRESAR (vista previa de ingreso) o MODIFICAR (modificación)."""
+
+    def assert_403(self, rol, pk=None):
+        url = reverse("calificaciones:ajustar-ingreso") if pk is None else \
+            reverse("calificaciones:ajustar-modificacion", args=[pk])
+        request = RequestFactory().post(url, {"token": "ficticio"})
+        request.user = Usuario(pk=5, username="ficticio", rol=rol, corredor_id=7)
+        request.user._state.fields_cache["corredor"] = Corredor(pk=7, nombre="Corredor ficticio")
+        request.session = {"corredor_id": 7}
+        with mock.patch("calificaciones.adjust_views.services.leer_previa") as previa, \
+                mock.patch("calificaciones.adjust_views.changes._leer") as leer:
+            vista = convert_exception_to_response(lambda r: ajustar(r) if pk is None else ajustar(r, pk=pk))
+            self.assertEqual(vista(request).status_code, 403)
+        # El rechazo ocurre antes de abrir el token firmado.
+        previa.assert_not_called()
+        leer.assert_not_called()
+
+    def test_rol_sin_permiso_recibe_403(self):
+        self.assert_403(Usuario.Rol.REVISION)  # REVISION no ingresa
+        self.assert_403(Usuario.Rol.OPERADOR, pk=1)  # OPERADOR no modifica
