@@ -117,4 +117,16 @@ LOGGING = {"version": 1, "disable_existing_loggers": False,
     "root": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO").upper()},
     "loggers": {"django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
                 "nuam.seguridad": {"handlers": ["console"], "level": "WARNING", "propagate": False}}}
-# Solo HTTP en loopback para la entrega local. TLS y cookies Secure: fase de despliegue.
+# Local: HTTP en loopback (NUAM_HTTPS=false). Producción detrás de un proxy TLS:
+# NUAM_HTTPS=true activa redirección, cookies Secure y HSTS. El proxy debe
+# sobrescribir X-Forwarded-Proto; nunca reenviar el valor que mande el cliente.
+NUAM_HTTPS = env_bool("NUAM_HTTPS")
+if NUAM_HTTPS:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    # El healthcheck de Compose consulta http://127.0.0.1:8000/health/live/ sin TLS.
+    SECURE_REDIRECT_EXEMPT = [r"^health/live/$"]

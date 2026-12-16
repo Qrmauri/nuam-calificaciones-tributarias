@@ -11,13 +11,15 @@ from calificaciones.forms import FactoresFinalesForm, IngresoManualForm, con_aju
 from calificaciones.selectors import obtener_visible
 from catalogo.factores import CATALOGO
 from catalogo.models import catalogo_vigente
-from cuentas.access import corredor_de_sesion
+from cuentas.access import Accion, contexto_de_sesion, corredor_de_sesion
 
 
 @login_required
 @require_POST
 @never_cache
 def ajustar(request, pk=None):
+    # Sin pk ajusta la vista previa de un ingreso; con pk, una modificación.
+    contexto_de_sesion(request).exigir(Accion.INGRESAR if pk is None else Accion.MODIFICAR)
     corredor_de_sesion(request)
     token = request.POST.get("token")
     item = None
