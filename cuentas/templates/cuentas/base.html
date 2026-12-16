@@ -42,7 +42,7 @@
     </header>
     {% if request.user.is_authenticated and admin_contexto %}<aside class="notice" aria-label="Contexto del administrador">{% if corredor_admin %}<strong>Corredor activo: {{ corredor_admin.nombre }} (#{{ corredor_admin.pk }})</strong>{% else %}<strong>Administración global</strong> · Selecciona un corredor para operar.{% endif %} · <a href="{% url 'cuentas:seleccionar-corredor' %}">Cambiar corredor</a></aside>{% endif %}
     <main id="contenido" class="{% block main_class %}{% endblock %}">
-      {% if messages %}<ul class="messages" role="status">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+      {% if messages %}<ul class="messages">{% for message in messages %}<li class="{{ message.tags }}"><span role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</span></li>{% endfor %}</ul>{% endif %}
       {% block content %}{% endblock %}
     </main>
     <footer class="pie-pagina">nuam · Mantenedor de Calificaciones Tributarias · Entorno de desarrollo</footer>

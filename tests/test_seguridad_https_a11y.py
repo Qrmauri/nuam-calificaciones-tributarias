@@ -7,6 +7,8 @@ import runpy
 from pathlib import Path
 from unittest import mock
 
+from django.contrib.messages import constants
+from django.contrib.messages.storage.base import Message
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
@@ -69,3 +71,15 @@ class HttpsOpcionalTests(SimpleTestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(respuesta["Strict-Transport-Security"], "max-age=31536000; includeSubDomains")
         self.assertTrue(respuesta.cookies["csrftoken"]["secure"])
+
+
+class MensajesAccesiblesTests(SimpleTestCase):
+    def test_error_usa_alert_y_los_demas_status(self):
+        mensajes = [Message(constants.ERROR, "No se pudo guardar"), Message(constants.SUCCESS, "Guardado"),
+                    Message(constants.WARNING, "Revisa el corredor")]
+        html = render_to_string("cuentas/base.html", {"messages": mensajes})
+        self.assertIn('<span role="alert">No se pudo guardar</span>', html)
+        self.assertIn('<span role="status">Guardado</span>', html)
+        self.assertIn('<span role="status">Revisa el corredor</span>', html)
+        self.assertEqual(html.count('role="alert"'), 1)
+        self.assertNotIn('<ul class="messages" role=', html)  # la lista conserva su semántica
