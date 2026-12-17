@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from calculo.services import CalculoFactoresService, ResultadoFactores
 from calculo.validation import ErrorFactores, decimal_no_negativo
 from catalogo.factores import ACTIVOS, CATALOGO, MERCADOS, PENDIENTES
+from config.validadores import FECHA_PAGO_MINIMA, EnteroEstricto, validar_fecha_pago
 
 
 class DecimalEstricto(forms.DecimalField):
@@ -18,16 +19,25 @@ class DecimalEstricto(forms.DecimalField):
                 raise ValidationError(str(error), code=error.codigo) from error
         return super().to_python(value)
 
+    def widget_attrs(self, widget):
+        attrs = super().widget_attrs(widget)
+        if self.max_digits is not None:
+            # Enteros + punto + decimales; con un solo entero cabe el "0" inicial (0.12345678).
+            attrs["maxlength"] = str(self.max_digits + 1)
+        attrs.setdefault("inputmode", "decimal")
+        return attrs
+
 
 class IngresoManualForm(forms.Form):
     modo = forms.ChoiceField(label="Forma de ingreso", choices=(("MONTOS", "Montos"), ("FACTORES", "Factores directos")))
     mercado = forms.ChoiceField(label="Mercado", choices=MERCADOS)
-    ejercicio = forms.IntegerField(label="Ejercicio", min_value=1000, max_value=9999)
+    ejercicio = EnteroEstricto(label="Ejercicio", digitos=4, exactos=True, min_value=1000, max_value=9999)
     instrumento = forms.CharField(label="Instrumento", max_length=50)
-    fecha_pago = forms.DateField(label="Fecha de pago", input_formats=["%Y-%m-%d"], widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
-    valor_historico = forms.IntegerField(label="Valor histórico", min_value=0, max_value=9999999999)
+    fecha_pago = forms.DateField(label="Fecha de pago", input_formats=["%Y-%m-%d"], validators=[validar_fecha_pago],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "min": FECHA_PAGO_MINIMA.isoformat()}))
+    valor_historico = EnteroEstricto(label="Valor histórico", digitos=10, min_value=0, max_value=9999999999)
     descripcion = forms.CharField(label="Descripción", max_length=200)
-    numero_dividendo = forms.IntegerField(label="Número de dividendo", min_value=0, max_value=9999999999, initial=0, required=False)
+    numero_dividendo = EnteroEstricto(label="Número de dividendo", digitos=10, min_value=0, max_value=9999999999, initial=0, required=False)
     factor_actualizacion = DecimalEstricto(label="Factor de actualización", min_value=0, max_digits=18, decimal_places=8, initial=Decimal(0), required=False)
     acogido_isfut = forms.BooleanField(label="Acogido a ISFUT", required=False)
     no_inscrito = forms.BooleanField(label="Instrumento no inscrito", required=False)
@@ -167,5 +177,5 @@ class FiltrosForm(forms.Form):
     origen = forms.ChoiceField(label="Origen", choices=(("", "Todos los orígenes"),
         ("SISTEMA", "Bolsa"), ("MANUAL", "Corredor – manual"), ("ARCHIVO", "Corredor – archivo")), required=False)
     mercado = forms.ChoiceField(label="Mercado", choices=(("", "Todos los mercados"), *MERCADOS), required=False)
-    ejercicio = forms.IntegerField(label="Ejercicio", min_value=1000, max_value=9999, required=False)
+    ejercicio = EnteroEstricto(label="Ejercicio", digitos=4, exactos=True, min_value=1000, max_value=9999, required=False)
     instrumento = forms.CharField(label="Instrumento", max_length=50, required=False)
