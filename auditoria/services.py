@@ -19,7 +19,8 @@ class AuditoriaService:
         if not connections["default"].in_atomic_block:
             raise RuntimeError("El cambio administrativo y su log requieren la misma transacción.")
         permitidos = {
-            "USUARIO": {"id", "usuario", "rol", "corredor_id", "corredor_nombre", "activo", "version", "credencial"},
+            "USUARIO": {"id", "usuario", "rol", "corredor_id", "corredor_nombre", "activo", "version", "credencial",
+                        "nombre", "correo", "otp_habilitado", "origen"},
             "CORREDOR": {"id", "nombre", "version"},
             "CONTEXTO": {"corredor_id", "corredor_nombre"},
             "CATALOGO": {"numero", "concepto", "version"},

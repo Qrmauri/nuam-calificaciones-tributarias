@@ -84,7 +84,8 @@ def usuario_form(request, pk=None):
     accion = "usuario_editar" if user else "usuario_nuevo"
     inicial = {"token": servicio.token_formulario(request, accion, user)}
     if user:
-        inicial.update(username=user.username, rol=user.rol, is_active=user.is_active)
+        inicial.update(username=user.username, rol=user.rol, is_active=user.is_active,
+                       first_name=user.first_name, email=user.email, otp_habilitado=user.otp_habilitado)
     form = UsuarioAdminForm(request.POST if request.method == "POST" else None, initial=inicial, crear=user is None)
     status = 200
     if request.method == "POST" and form.is_valid():

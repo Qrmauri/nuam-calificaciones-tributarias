@@ -1,5 +1,20 @@
 # Contexto compartido del grupo
 
+## Cambio preparado el 18/12/2026: A1 OTP por correo
+
+Rama `feature/auth-2fa`, basada en `main` b48b036, versión 0.7.0:
+verificación de seis dígitos tras la contraseña, obligatoria para ADMIN y opcional
+para OPERADOR/REVISION mediante gestión de usuarios. Se conserva Usuario, Oracle,
+las rutas de ingreso, el backend de bloqueo y el aislamiento por corredor.
+Ver [AUTENTICACION_OTP.md](AUTENTICACION_OTP.md) para la migración incremental,
+preparación de los correos ADMIN existentes, SMTP privado y pruebas.
+
+Verificación local de esta rama: 161 pruebas sin SQL, 159 de integración con
+Oracle/MongoDB en esquema temporal, ocho pruebas JavaScript y Compose válidos.
+Estos resultados no son pruebas de QA de Dante ni de envío SMTP real. No se
+desplegó sobre la demo o el esquema de trabajo; A2 y A3 no forman parte de A1.
+Las notas siguientes son contexto histórico de la base anterior.
+
 Actualizado el 12/12/2026. Base funcional revisada: `05a9c34` de `main`, versión
 0.6.0. Este documento es un punto de partida: comprobar siempre la rama y el
 código actual. Las instrucciones comunes están en [AGENTS.md](../AGENTS.md).
