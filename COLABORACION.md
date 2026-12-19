@@ -124,9 +124,20 @@ el integrante debe aplicar y comprobar sus propuestas en su computador.
 
 ### Reconocer el aporte de una IA
 
-Claude, Copilot y otras IA no son cuentas de GitHub: no se agregan en
-**Settings → Collaborators**. Su aporte se reconoce en el commit, con una línea
-final `Co-Authored-By` que GitHub muestra junto al autor:
+OpenAI Codex, Claude, Copilot y otras IA son herramientas de apoyo; reconocer
+su uso no requiere agregarlas en **Settings → Collaborators**. La autoría y la
+responsabilidad del trabajo corresponden a los integrantes del grupo.
+
+En cada PR, indicar qué integrante trabajó con la herramienta, para qué la usó,
+qué verificaciones se ejecutaron y qué revisión o prueba sigue pendiente. Para
+Codex, por ejemplo: «Mauricio trabajó con OpenAI Codex para implementar el cambio,
+preparar pruebas y documentarlo; los resultados y pendientes se detallan en este PR».
+Describir solo lo que efectivamente ocurrió; no atribuir a una persona trabajo
+ajeno ni presentar propuestas como cambios ya integrados o aprobados.
+
+El registro en el PR puede complementarse con una línea final `Co-Authored-By`
+en el commit, cuando corresponda a la herramienta usada. Se conserva el ejemplo
+de Claude:
 
 ```text
 docs: describir el cambio
@@ -143,8 +154,12 @@ git commit -m "docs: describir el cambio" -m "Co-Authored-By: Claude <noreply@an
 Claude Code suele agregar esta línea al hacer commits; revisarla antes de confirmar.
 Usarla solo si la IA aportó al cambio. El autor del commit sigue siendo el integrante,
 que lo revisa, lo prueba y responde por él. En el pull request, indicar en
-"Cambio" qué herramienta se usó y para qué. Configurar `git config user.name` y
-`user.email` con la cuenta propia para que GitHub asocie el commit a cada integrante.
+"Cambio" qué herramienta se usó y para qué. La ausencia de ese trailer en un
+commit anterior no demuestra que no hubiera ayuda de IA. Para reconocer el trabajo
+histórico con Codex, actualizar documentación o referencias a PR, sin reescribir
+commits publicados, cambiar sus autores ni añadir coautorías retroactivas ajenas.
+Configurar `git config user.name` y `user.email` con la cuenta propia para que
+GitHub asocie el commit a cada integrante.
 
 ### Evitar que se pisen los cambios
 

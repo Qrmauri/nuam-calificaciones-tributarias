@@ -200,11 +200,22 @@ Proyecto desarrollado por el Grupo 2, Sección 2 de Proyecto Integrado (INACAP):
 Mauricio, Dante y Montserrat. El equipo es responsable del diseño, el código,
 las decisiones y la entrega.
 
-El grupo usó asistentes de IA como apoyo, entre ellos Claude (Anthropic) mediante
-Claude Code y GitHub Copilot, para revisar código, redactar documentación y proponer
-cambios. Cada propuesta fue revisada e integrada por un integrante mediante pull request.
-Los commits hechos con ayuda de una IA la identifican con la línea `Co-Authored-By`;
-ver [COLABORACION.md](COLABORACION.md#reconocer-el-aporte-de-una-ia).
+El grupo usó asistentes de IA como apoyo, entre ellos OpenAI Codex, Claude
+(Anthropic) mediante Claude Code y GitHub Copilot, para implementar y revisar
+código, preparar pruebas, redactar documentación y proponer cambios.
+
+Mauricio trabajó con OpenAI Codex en implementación, pruebas y documentación;
+un ejemplo es la propuesta de autenticación OTP del
+[PR #17](https://github.com/Qrmauri/nuam-calificaciones-tributarias/pull/17).
+Este reconocimiento complementa los aportes de Dante y Montserrat y el uso de
+Claude y Copilot ya documentado; no modifica sus créditos ni la autoría de commits.
+
+Cada pull request debe indicar la herramienta utilizada, el alcance de su ayuda,
+las verificaciones y los pendientes. Una propuesta publicada no implica que ya
+esté revisada, integrada en `main` o probada en QA; su estado se consulta en el PR.
+La línea `Co-Authored-By` puede complementar ese registro cuando corresponda,
+pero su ausencia en un commit histórico no demuestra que no se usó IA.
+Ver [COLABORACION.md](COLABORACION.md#reconocer-el-aporte-de-una-ia).
 
 ## Documentación y trabajo del grupo
 
