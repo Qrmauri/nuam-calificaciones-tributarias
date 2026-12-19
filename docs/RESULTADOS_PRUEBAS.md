@@ -1,5 +1,30 @@
 # Resultados de pruebas de la versión unificada 0.6.0
 
+## Google Authenticator — rama codex/google-authenticator, 19/12/2026
+
+Base main `0095b2d`. Resultados de esta adaptacion al proyecto; no se reutilizan
+los recuentos de la demo como si fueran resultados de esta rama:
+
+| Control | Resultado |
+| --- | --- |
+| Suite `tests`, imagen `nuam-totp-pr:0.7.0` sin red | 186 aprobadas en 3,105 s, sin SQL. |
+| Suite completa `oracle_tests` | 180 aprobadas en 121,878 s con Oracle/MongoDB reales; esquema temporal exclusivo eliminado al terminar. Incluye 21 pruebas TOTP. |
+| `python scripts/check_compose.py --oracle-local --totp` | Valido: clave montada solo en web, sin puertos de bases publicados. |
+| Estado de modelos y migraciones con `MigrationAutodetector` sin conexion y traducciones desactivadas | Consistente; ninguna migracion adicional pendiente de generar. |
+| Construccion Docker y collectstatic | Aprobadas. |
+
+La primera comprobacion sin SQL detecto que el envoltorio de reenvio no declaraba
+su metodo POST para el inventario de rutas. Se hizo explicito `require_POST` y se
+repitio la suite completa sin SQL: 186 aprobadas. La ruta conservaba la proteccion
+POST del flujo original; la declaracion exterior tambien queda comprobada.
+
+No se migro el esquema de trabajo ni se desplego esta rama. No se trasladaron
+claves ni enrolamientos de la demo. Pendientes: revision del grupo, telefono real,
+reinicio conservando la clave, recuperacion operativa, SMTP real y QA de Dante.
+Las pruebas automaticas no certifican aceptacion tributaria, produccion ni QA.
+Ver [AUTENTICADOR_TOTP.md](AUTENTICADOR_TOTP.md).
+
+
 ## F5 — candidata integrada 0.7.0, 19/12/2026
 
 Base main 9296b9c; integración de PR #15, #17 y #19. Comprobaciones de esta sesión,

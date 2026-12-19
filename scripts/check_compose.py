@@ -16,7 +16,7 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def main(oracle_local=False):
+def main(oracle_local=False, totp=False):
     project = Path(__file__).resolve().parent.parent
     environment = os.environ.copy()
     for key in ("DJANGO_SECRET_KEY", "MONGO_ROOT_PASSWORD", "MONGO_APP_PASSWORD", "ORACLE_LOCAL_PASSWORD", "ORACLE_ADMIN_PASSWORD"):
@@ -24,6 +24,8 @@ def main(oracle_local=False):
     command = ["docker", "compose", "--env-file", ".env.example", "-f", "compose.yaml"]
     if oracle_local:
         command += ["-f", "compose.oracle.yaml", "--profile", "oracle-local", "--profile", "oracle-tests"]
+    if totp:
+        command += ["-f", "compose.totp.yaml"]
     command += ["config", "--format", "json"]
     # No leer el .env privado del desarrollador, ni mostrar credenciales interpoladas.
     result = subprocess.run(
@@ -47,6 +49,13 @@ def main(oracle_local=False):
     require(model["networks"]["datos"]["internal"], "La red de datos debe ser interna.")
     require(set(services["mongo"]["networks"]) == {"datos"}, "MongoDB debe permanecer en red interna.")
     web_env = services["web"]["environment"]
+    if totp:
+        require(web_env.get("TOTP_KEY_FILE") == "/run/secrets/totp_key", "Falta la ruta del secreto TOTP.")
+        require(any(s.get("source") == "totp_key" for s in services["web"].get("secrets", [])),
+                "Falta el montaje del secreto TOTP en web.")
+        for name, service in services.items():
+            if name != "web":
+                require(not service.get("secrets"), "La clave TOTP solo pertenece a web.")
     require("MONGO_INITDB_ROOT_PASSWORD" not in web_env and "MONGO_ROOT_PASSWORD" not in web_env,
             "Web no debe recibir credenciales del administrador MongoDB.")
     require(services["web"]["depends_on"]["mongo"]["condition"] == "service_healthy",
@@ -72,4 +81,6 @@ def main(oracle_local=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--oracle-local", action="store_true")
-    main(parser.parse_args().oracle_local)
+    parser.add_argument("--totp", action="store_true")
+    args = parser.parse_args()
+    main(args.oracle_local, args.totp)

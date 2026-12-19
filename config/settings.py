@@ -40,6 +40,7 @@ MIDDLEWARE = [
     "cuentas.middleware.ContextoCorredorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "cuentas.totp_views.ExigirAutenticador",
 ]
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [
@@ -147,3 +148,6 @@ if NUAM_HTTPS:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     # El healthcheck de Compose consulta http://127.0.0.1:8000/health/live/ sin TLS.
     SECURE_REDIRECT_EXEMPT = [r"^health/live/$"]
+
+# Ruta privada; no contiene la clave. Preparar antes de permitir enrolamiento TOTP.
+TOTP_KEY_FILE = os.getenv("TOTP_KEY_FILE", "")

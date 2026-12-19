@@ -1,8 +1,9 @@
 # Administración del sistema
 
-En `feature/auth-2fa` (0.7.0), ADMIN requiere además un código por correo para
-ingresar. En **Gestionar usuarios** se registra nombre/correo y se habilita OTP
-opcional para OPERADOR/REVISION; ADMIN siempre lo requiere aunque la opción esté
+ADMIN requiere un segundo paso para ingresar. Sin autenticador configurado se
+usa el código por correo; con [Google Authenticator](docs/AUTENTICADOR_TOTP.md)
+activo, se usa el código del teléfono. En **Gestionar usuarios** se registra nombre/correo y se habilita OTP
+opcional para OPERADOR/REVISION; ADMIN siempre requiere un segundo paso aunque la opción esté
 desmarcada. Los cambios de correo y de esta opción invalidan las sesiones y
 verificaciones pendientes mediante la versión de acceso, y se auditan junto al
 cambio en Oracle. Preparar el correo de los ADMIN existentes y SMTP antes de

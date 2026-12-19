@@ -7,6 +7,8 @@
   <dt>Rol</dt><dd>{{ request.user.get_rol_display }}</dd>
   <dt>Corredor de operación</dt><dd>{% if corredor %}{{ corredor.nombre }}{% else %}Administración global{% endif %}</dd>
 </dl>
+<h2>Seguridad de mi cuenta</h2>
+<p><a class="button" href="{% url 'cuentas:configurar-autenticador' %}">Configurar Google Authenticator</a></p>
 <h2>Qué puedes hacer</h2>
 {% if admin_contexto %}<p><a class="button" href="{% url 'cuentas:administracion' %}">Abrir administración</a></p>{% endif %}
 <ul>{% for permiso in permisos %}<li>{{ permiso }}</li>{% endfor %}</ul>

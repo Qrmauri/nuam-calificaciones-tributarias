@@ -74,3 +74,14 @@ y otra vez con `actor_operativo_bloqueado` dentro de la transacción.
 
 Quedan fuera de este cambio, por ser decisiones del equipo: el registro de
 accesos denegados y los permisos del OPERADOR.
+
+## Segundo paso con autenticador
+
+La rama de Google Authenticator agrega enrolamiento con contraseña y confirmación,
+secreto cifrado con una clave privada por instalación, protección del QR por
+sesión y sin caché, bloqueo de cinco errores y rechazo de contadores consumidos.
+Los cambios de configuración y sus logs son atómicos en Oracle. Se conserva el
+flujo de correo para cuentas no enroladas. Ver [configuración, recuperación y
+límites](AUTENTICADOR_TOTP.md). Pendientes: revisión del grupo y validación QA
+con teléfono, TLS y recuperación real; las pruebas automáticas no sustituyen
+estas comprobaciones.

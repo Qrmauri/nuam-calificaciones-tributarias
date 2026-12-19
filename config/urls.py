@@ -2,7 +2,7 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 from config.views import live
-from cuentas.views import IngresoView
+from cuentas.totp_views import IngresoTOTP as IngresoView
 from cuentas.admin_views import administracion
 from auditoria.views import listado as log_compatibilidad
 from django.contrib.auth.views import LogoutView
