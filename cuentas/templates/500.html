@@ -1,17 +1,10 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Error del sistema · nuam</title>
-  <style>
-    body { margin: 0; background: #f3f6f9; color: #15294a; font: 14px/1.5 "DM Sans", "Segoe UI", system-ui, sans-serif; }
-    header { background: #13294b; color: white; padding: 20px 32px; font-size: 27px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
-    main { max-width: 620px; margin: 28px auto; padding: 28px; background: white; border: 1px solid #dfe5ec; border-radius: 10px; box-sizing: border-box; width: calc(100% - 32px); }
-    h1 { margin-top: 0; font-size: 26px; line-height: 1.2; letter-spacing: -.025em; }
-    a { display: inline-block; margin-top: 8px; padding: .75rem 1.25rem; background: #0f2747; color: white; border-radius: 5px; font-size: 13px; font-weight: 600; text-decoration: none; }
-    a:focus-visible { outline: 3px solid #b85a17; outline-offset: 3px; }
-  </style>
+  <link rel="stylesheet" href="{% static 'css/error.css' %}">
 </head>
 <body>
 <header>nuam.</header>
