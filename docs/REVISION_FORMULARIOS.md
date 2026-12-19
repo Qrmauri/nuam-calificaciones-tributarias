@@ -12,8 +12,8 @@ en el ingreso, navegación con teclado y atajos entre pantallas.
 | Validadores reutilizables | `solo_digitos` (`\A[0-9]+\Z`), `validar_rut` (sin puntos, con guion, módulo 11) y `EnteroEstricto` (entero solo con dígitos; rechaza `12.0`, `+12`, `1_000`, `1e3`). | `config/validadores.py` |
 | Enteros como texto numérico | `ejercicio` (4 dígitos exactos), `valor_historico` y `numero_dividendo` (hasta 10) usan `EnteroEstricto`: `inputmode="numeric"`, `pattern`, `maxlength` y `data-solo-numeros`. | `calificaciones/forms.py` |
 | Montos y factores | `DecimalEstricto` agrega `maxlength` = dígitos + 1 (montos 19, factores 10, factor de actualización 19) e `inputmode="decimal"`. El factor de actualización pasa a texto decimal como los factores y la coma se normaliza a punto antes de enviar (antes el servidor la rechazaba). | `calificaciones/forms.py`, `calificaciones/templatetags/manual_ui.py`, `static/js/ingreso-manual.js` |
-| Fecha de pago | No antes del 01-01-1990 y sin máximo (opción A, ver abajo). Mismo validador y mensaje en el ingreso manual y en el CSV; `min` en el `<input type="date">`. | `config/validadores.py`, `calificaciones/forms.py` |
-| Solo números al escribir | Script que quita lo que no sea dígito en `input[data-solo-numeros]`, también al pegar. | `static/js/formularios.js` |
+| Fecha de pago | Se valida una fecha real, sin límite 1990 no aprobado. La decisión de integración conserva registros históricos; el rango queda pendiente de nuam. | `calificaciones/forms.py` |
+| Solo números al escribir | Valida y señala errores sin modificar el número pegado; `-1.5e3` no se convierte en `153`. | `static/js/formularios.js` |
 | Mensaje genérico | "Error de inicio de sesión." para usuario inexistente, clave incorrecta, cuenta inactiva o bloqueada. Contraseña con `max_length` 128, igual que al crearla. El error se anuncia con `role="alert"`. | `cuentas/forms.py`, `cuentas/templates/cuentas/ingreso.html` |
 | Atajos | Alt+1 Inicio (Mi cuenta), Alt+2 Calificaciones, Alt+3 Nueva calificación (OPERADOR y ADMIN), Alt+4 Usuarios (ADMIN), Alt+/ o ? ayuda, Esc cierra. Pista visible en el menú, `aria-keyshortcuts` y botón "Atajos de teclado" en la cabecera. | `static/js/atajos.js`, `cuentas/templates/cuentas/base.html`, `static/css/integracion.css` |
 
@@ -30,22 +30,21 @@ las pruebas, la alternativa es Alt+Shift+número (decisión del equipo).
 
 ## Fecha de pago: propuesta pendiente de validar con nuam
 
-Antes no tenía límite. No hay regla de nuam en el repositorio, así que se
-evaluaron cuatro opciones y el grupo eligió la **A**:
+El PR #19 propuso la opción A. En la integración del 19/12/2026, Mauricio
+confirmó conservar fechas válidas anteriores a 1990 y dejar el límite solo como
+propuesta pendiente de nuam. Las alternativas evaluadas se conservan como contexto:
 
 | Opción | Regla | Motivo |
 |---|---|---|
-| **A (elegida)** | Mínimo 01-01-1990, sin máximo | No rechaza dividendos reales ni anunciados; detecta errores de tipeo hacia atrás. Acepta errores como 2062 en vez de 2026, que REVISION puede corregir. |
+| A (propuesta, no aplicada) | Mínimo 01-01-1990, sin máximo | Podría detectar errores de tipeo, pero también bloquear registros históricos válidos; requiere acuerdo de nuam. |
 | B | Hasta hoy (`timezone.localdate()`) | Calza con un dividendo ya pagado, pero rechazaría dividendos anunciados. |
 | C | Hasta hoy + N días | El N sería arbitrario. |
 | D | Año de la fecha = ejercicio | Depende de si nuam define el ejercicio como año comercial o tributario (pago + 1); si se elige mal, bloquea cargas reales. |
 
-Es una **propuesta de desarrollo**, igual que el redondeo `ROUND_HALF_UP`. Está en
-`validar_fecha_pago` (`config/validadores.py`). El CSV valida cada fila con
-`IngresoManualForm`, así que ambos canales usan la misma regla y el mismo mensaje:
-"La fecha de pago no puede ser anterior al 01-01-1990." Los datos de ejemplo de
-Bolsa (12-11-2026) y de las pruebas cumplen la regla. Pendiente de nuam: confirmar
-la fecha mínima y si corresponde un máximo o una relación con el ejercicio.
+No se impone un mínimo, un máximo ni una relación con el ejercicio sin una
+regla acordada. Ingreso manual y CSV aceptan, por ejemplo, 31-12-1989, pero
+siguen rechazando fechas imposibles como 30-02-1989. El formato CSV conserva
+DD-MM-AAAA; el campo HTML y el POST manual usan AAAA-MM-DD.
 
 ## Campos de cada formulario
 
@@ -56,7 +55,7 @@ la fecha mínima y si corresponde un máximo o una relación con el ejercicio.
 | Ingreso manual y modificar | `IngresoManualForm` | Mercado | Selección | Sí | 3 / opciones | — |
 | | | Ejercicio | Entero | Sí | PositiveSmallInteger / 1000–9999, 4 dígitos | `numeric`, `[0-9]{4}`, `maxlength=4` |
 | | | Instrumento | Texto alfanumérico | Sí | 50 / 50 | `maxlength` |
-| | | Fecha de pago | Fecha | Sí | — / AAAA-MM-DD, desde 01-01-1990 (CSV: DD-MM-AAAA) | `type=date`, `min=1990-01-01` |
+| | | Fecha de pago | Fecha | Sí | — / AAAA-MM-DD, rango tributario pendiente (CSV: DD-MM-AAAA) | `type=date`, sin mínimo arbitrario |
 | | | Valor histórico | Entero | Sí | PositiveBigInteger / 0–9999999999 | `numeric`, `[0-9]{1,10}`, `maxlength=10` |
 | | | Descripción | Texto | Sí | 200 / 200 | `maxlength` |
 | | | Número de dividendo | Entero | No (vacío = 0) | PositiveBigInteger / 0–9999999999 | `numeric`, `[0-9]{1,10}`, `maxlength=10` |
@@ -121,8 +120,8 @@ muestra. Resultado y captura se completan a mano. Nombre de captura:
 | C09 | Decimales con coma y con punto (factores y factor de actualización) | Se aceptan; la coma se convierte a punto | Parcial | | | Dante |
 | C10 | Ceros a la izquierda (`0007`) | Enteros: se acepta como 7 | Sí | | | Dante |
 | C11 | Saltarse el navegador (DevTools: quitar `maxlength`/`pattern`/`min`) | El servidor rechaza | Sí | | | Dante |
-| C12 | Fecha de pago 31-12-1989 (manual y CSV) | "La fecha de pago no puede ser anterior al 01-01-1990." | Sí | | | Dante |
-| C13 | Fecha de pago 01-01-1990 y una futura (10-05-2062) | Se aceptan (opción A, sin máximo) | Sí | | | Dante |
+| C12 | Fecha de pago 31-12-1989 (manual y CSV) | Se acepta; no hay mínimo aprobado. Una fecha imposible se rechaza. | Sí | | | Dante |
+| C13 | Fecha de pago 01-01-1990 y una futura (10-05-2062) | Se aceptan; rango pendiente de nuam | Sí | | | Dante |
 
 ### Ingreso
 
@@ -132,9 +131,9 @@ muestra. Resultado y captura se completan a mano. Nombre de captura:
 | L02 | Usuario existente y clave incorrecta | Mismo mensaje que L01 | Sí | | | Mauricio |
 | L03 | Usuario inactivo | Mismo mensaje que L01 | Sí | | | Mauricio |
 | L04 | 5 intentos fallidos | Bloqueo de 15 min con el mismo mensaje | Oracle (`oracle_tests/test_login_lock.py`) | | | Mauricio |
-| L05 | Código incorrecto (rama `feature/auth-2fa`) | "Código inválido o vencido" | No | | | Mauricio |
-| L06 | Código vencido (rama `feature/auth-2fa`) | Mismo mensaje que L05 | No | | | Mauricio |
-| L07 | Código reutilizado (rama `feature/auth-2fa`) | Mismo mensaje que L05 | No | | | Mauricio |
+| L05 | Código incorrecto (OTP integrado) | "Código inválido o vencido" | Oracle (`oracle_tests/test_otp.py`) | | | Mauricio |
+| L06 | Código vencido (OTP integrado) | Mismo mensaje que L05 | Oracle (`oracle_tests/test_otp.py`) | | | Mauricio |
+| L07 | Código reutilizado (OTP integrado) | Mismo mensaje que L05 | Oracle (`oracle_tests/test_otp.py`) | | | Mauricio |
 
 ### Teclado y atajos (Chrome, Edge y Firefox)
 

@@ -1,5 +1,30 @@
 # Resultados de pruebas de la versión unificada 0.6.0
 
+## F5 — candidata integrada 0.7.0, 19/12/2026
+
+Base main 9296b9c; integración de PR #15, #17 y #19. Comprobaciones de esta sesión,
+con Python 3.14.7, Django 5.2.20 y las dependencias fijadas, sin sustituir Oracle:
+
+| Control | Resultado |
+| --- | --- |
+| `python manage.py test tests --settings=tests.settings --noinput` en imagen candidata | 184 aprobadas en 4,746 s, sin SQL y con contenedor sin red. |
+| Runner Compose `oracle-tests` | 159 aprobadas en 127,162 s; Oracle/MongoDB reales y esquema Oracle temporal, eliminado al terminar. |
+| `node --test tests/manual-decimal.test.cjs tests/manual-interaction.test.cjs tests/atajos.test.cjs` | 14 aprobadas. |
+| `python scripts/check_compose.py --oracle-local` | Válido, sin puertos Oracle/MongoDB publicados. |
+| Construcción `nuam-web:0.7.0` y `collectstatic` | Aprobadas; incluye los nuevos estáticos y la página 500 compatible con CSP. |
+
+La combinación inicial detectó una prueba del PR #15 que esperaba `type=number`;
+se adaptó al campo `type=text` con teclado numérico incorporado por el PR #19.
+La ejecución completa aprobada incluye esa adaptación. Se agregaron comprobaciones
+de fechas imposibles, conservación de fechas anteriores a 1990 y de enteros pegados
+sin transformación silenciosa. El mínimo 1990 no se aplica por decisión de Mauricio.
+
+No se enviaron correos reales, no se instalaron migraciones en el esquema de
+trabajo y no se actualizó la demo. No hubo acceso al QA de Dante: la instalación,
+SMTP, validación en navegador, capturas y etiqueta final del commit probado quedan
+pendientes en [DESPLIEGUE_QA_V070.md](DESPLIEGUE_QA_V070.md). No se suman estas
+pruebas a resultados históricos ni se presentan como evidencia de QA remoto.
+
 ## A1 OTP por correo — rama feature/auth-2fa, 18/12/2026
 
 Base `main` b48b036; imagen local `nuam-web:0.7.0`, Python 3.14.7,

@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from calculo.services import CalculoFactoresService, ResultadoFactores
 from calculo.validation import ErrorFactores, decimal_no_negativo
 from catalogo.factores import ACTIVOS, CATALOGO, MERCADOS, PENDIENTES
-from config.validadores import FECHA_PAGO_MINIMA, EnteroEstricto, validar_fecha_pago
+from config.validadores import EnteroEstricto
 
 
 class DecimalEstricto(forms.DecimalField):
@@ -33,8 +33,8 @@ class IngresoManualForm(forms.Form):
     mercado = forms.ChoiceField(label="Mercado", choices=MERCADOS)
     ejercicio = EnteroEstricto(label="Ejercicio", digitos=4, exactos=True, min_value=1000, max_value=9999)
     instrumento = forms.CharField(label="Instrumento", max_length=50)
-    fecha_pago = forms.DateField(label="Fecha de pago", input_formats=["%Y-%m-%d"], validators=[validar_fecha_pago],
-        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "min": FECHA_PAGO_MINIMA.isoformat()}))
+    fecha_pago = forms.DateField(label="Fecha de pago", input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
     valor_historico = EnteroEstricto(label="Valor histórico", digitos=10, min_value=0, max_value=9999999999)
     descripcion = forms.CharField(label="Descripción", max_length=200)
     numero_dividendo = EnteroEstricto(label="Número de dividendo", digitos=10, min_value=0, max_value=9999999999, initial=0, required=False)

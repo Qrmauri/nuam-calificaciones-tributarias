@@ -4,7 +4,6 @@ El navegador limita lo que se escribe (maxlength, inputmode, pattern), pero se
 puede saltar; estas validaciones del servidor son las que protegen los datos.
 """
 import re
-from datetime import date
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -12,17 +11,6 @@ from django.core.validators import RegexValidator
 
 # \A y \Z en vez de ^ y $: con $ un salto de línea final pasaría como válido.
 solo_digitos = RegexValidator(r"\A[0-9]+\Z", "Ingresa solo números.", code="solo_digitos")
-
-# Propuesta de desarrollo (opción A), pendiente de validar con nuam: solo una fecha
-# mínima para detectar errores de tipeo y sin máximo, para no rechazar dividendos
-# anunciados. Se usa en el ingreso manual y, por el mismo formulario, en el CSV.
-FECHA_PAGO_MINIMA = date(1990, 1, 1)
-ERROR_FECHA_PAGO = "La fecha de pago no puede ser anterior al 01-01-1990."
-
-
-def validar_fecha_pago(valor):
-    if valor is not None and valor < FECHA_PAGO_MINIMA:
-        raise ValidationError(ERROR_FECHA_PAGO, code="fecha_pago_minima")
 
 _RUT = re.compile(r"\A([0-9]{1,8})-([0-9K])\Z")
 

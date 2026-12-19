@@ -1,5 +1,22 @@
 # Contexto compartido del grupo
 
+## Integración F5 — 19/12/2026
+
+Base main 9296b9c y PR #15 (CSP), #17 (OTP) y #19 (formularios/teclado), con
+los commits y créditos de sus autores conservados. La candidata pasó 184 pruebas
+sin SQL, 159 con Oracle/MongoDB reales en esquema temporal y 14 JavaScript.
+Compose y construcción de imagen 0.7.0 válidos. Se adaptó una prueba de widget
+del PR #15 al campo de texto numérico del PR #19.
+
+Mauricio confirmó conservar fechas válidas anteriores a 1990; el mínimo queda
+como propuesta pendiente de nuam, sin bloqueo. El JS conserva los enteros pegados
+y señala errores en vez de convertir, por ejemplo, `-1.5e3` en `153`.
+
+Sin acceso al servidor: QA de Dante, SMTP real, capturas y etiqueta final v0.7.0
+siguen pendientes. No se migró el esquema de trabajo ni se actualizó la demo.
+Ver [procedimiento QA](DESPLIEGUE_QA_V070.md) y [nota Eval 4](NOTA_EVAL4_V070.md).
+La preparación A1 y las notas siguientes se conservan como contexto histórico.
+
 ## Cambio preparado el 18/12/2026: A1 OTP por correo
 
 Rama `feature/auth-2fa`, basada en `main` b48b036, versión 0.7.0:
@@ -65,10 +82,10 @@ tarjetas. Solicitar el acceso al ambiente; no inventar URL ni credenciales.
 
 Pendiente de nuam: aceptación de HU08/DJ1948, año/versión de la plantilla,
 homologación, fórmulas completas, redondeo definitivo, reglas de F34–F37 y
-rango de la fecha de pago. `ROUND_HALF_UP`, el contrato CSV y la fecha de pago
-mínima 01-01-1990 sin máximo (`validar_fecha_pago`, rama
-`feature/revision-formularios`; ver [REVISION_FORMULARIOS.md](REVISION_FORMULARIOS.md))
-son propuestas de desarrollo.
+rango de la fecha de pago. `ROUND_HALF_UP` y el contrato CSV siguen siendo
+propuestas de desarrollo. El mínimo de fecha 01-01-1990 propuesto en el PR #19
+no se aplica: Mauricio confirmó conservar las fechas históricas válidas durante
+la integración del 19/12/2026. Ver [REVISION_FORMULARIOS.md](REVISION_FORMULARIOS.md).
 Una planilla antigua con encabezados como `Monto_08` y `FechaPago` no coincide
 con el CSV actual: falta decidir y validar cómo homologarla, sin cambiar el
 contrato automáticamente.

@@ -9,7 +9,6 @@ from django.urls import reverse
 from calificaciones.forms import FiltrosForm, IngresoManualForm
 from cargas.csv_format import leer_csv
 from config.validadores import (
-    ERROR_FECHA_PAGO,
     EnteroEstricto,
     digito_verificador_rut,
     solo_digitos,
@@ -102,27 +101,31 @@ class LargosYNumericosTests(SimpleTestCase):
 
 
 class FechaPagoTests(SimpleTestCase):
-    """Opción A (propuesta pendiente de nuam): mínimo 01-01-1990 y sin máximo."""
+    """No se impone un mínimo tributario sin aprobación; sí se valida la fecha."""
 
     def test_formulario_manual(self):
-        for valor, valido in (("1989-12-31", False), ("1990-01-01", True), ("2062-05-10", True)):
+        for valor in ("1989-12-31", "1990-01-01", "2062-05-10"):
             with self.subTest(valor=valor):
                 form = IngresoManualForm(datos_validos(fecha_pago=valor))
-                self.assertEqual(form.is_valid(), valido, form.errors)
-                if not valido:
-                    self.assertEqual(form.errors["fecha_pago"], [ERROR_FECHA_PAGO])
-        self.assertEqual(IngresoManualForm().fields["fecha_pago"].widget.attrs["min"], "1990-01-01")
+                self.assertTrue(form.is_valid(), form.errors)
+        self.assertNotIn("min", IngresoManualForm().fields["fecha_pago"].widget.attrs)
         self.assertNotIn("max", IngresoManualForm().fields["fecha_pago"].widget.attrs)
 
-    def test_csv_usa_la_misma_regla_y_mensaje(self):
+    def test_csv_conserva_fechas_anteriores_a_1990(self):
         from tests.test_csv_format import archivo_csv, fila_csv
-        rechazada = leer_csv(archivo_csv(fila_csv(fecha_pago="31-12-1989")), "FACTORES")["filas"][0]
-        self.assertEqual(rechazada["validacion"], "RECHAZADA")
-        self.assertIn({"campo": "fecha_pago", "motivo": ERROR_FECHA_PAGO}, rechazada["errores"])
-        for valor in ("01-01-1990", "10-05-2062"):
+        for valor in ("31-12-1989", "01-01-1990", "10-05-2062"):
             with self.subTest(valor=valor):
                 fila = leer_csv(archivo_csv(fila_csv(fecha_pago=valor)), "FACTORES")["filas"][0]
                 self.assertEqual(fila["validacion"], "VALIDA", fila["errores"])
+
+    def test_fechas_imposibles_siguen_rechazadas_en_manual_y_csv(self):
+        from tests.test_csv_format import archivo_csv, fila_csv
+        form = IngresoManualForm(datos_validos(fecha_pago="1989-02-30"))
+        self.assertFalse(form.is_valid())
+        self.assertIn("fecha_pago", form.errors)
+        fila = leer_csv(archivo_csv(fila_csv(fecha_pago="30-02-1989")), "FACTORES")["filas"][0]
+        self.assertEqual(fila["validacion"], "RECHAZADA")
+        self.assertTrue(any(error["campo"] == "fecha_pago" for error in fila["errores"]))
 
 
 class IngresoGenericoTests(SimpleTestCase):
