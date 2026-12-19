@@ -53,9 +53,12 @@
     controls.filter(el => !factors.includes(el)).forEach(el => {
       if (el.required && !el.value.trim()) errors.set(el, 'Este campo es obligatorio.');
       else if (el.name === 'ejercicio' && !/^[1-9][0-9]{3}$/.test(el.value.trim())) errors.set(el, 'Escribe un año de cuatro dígitos.');
+      else if (el.dataset?.soloNumeros && el.value.trim() && !/^[0-9]+$/.test(el.value.trim())) errors.set(el, 'Ingresa solo números, sin signos, puntos ni espacios.');
       else if (!el.validity.valid) errors.set(el, el.validationMessage);
       else if (el.name === 'factor_actualizacion' && el.value.trim()) {
         const parsed = ManualDecimal.parse(el.value, 8, 10);
+        // El servidor exige punto decimal: se normaliza igual que los factores.
+        if (normalize && parsed.text !== undefined) el.value = parsed.text.trim();
         if (parsed.error) errors.set(el, parsed.error);
       }
     });

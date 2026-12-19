@@ -19,8 +19,8 @@
     <div class="etiqueta">ESPACIO DE TRABAJO</div>
     {% with ns=request.resolver_match.namespace vista=request.resolver_match.url_name %}
     <nav aria-label="Principal"><ul class="menu">
-      <li><a href="{% url 'calificaciones:listado' %}" {% if ns == 'calificaciones' and vista != 'nuevo' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='filtro' %}Calificaciones</a></li>
-      {% if request.user.rol == 'OPERADOR' or request.user.rol == 'ADMIN' %}<li><a href="{% url 'calificaciones:nuevo' %}" {% if vista == 'nuevo' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='editar' %}Ingreso manual</a></li>{% endif %}
+      <li><a href="{% url 'calificaciones:listado' %}" data-atajo="2" aria-keyshortcuts="Alt+2" {% if ns == 'calificaciones' and vista != 'nuevo' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='filtro' %}Calificaciones <kbd class="atajo-pista" aria-hidden="true">Alt+2</kbd></a></li>
+      {% if request.user.rol == 'OPERADOR' or request.user.rol == 'ADMIN' %}<li><a href="{% url 'calificaciones:nuevo' %}" data-atajo="3" aria-keyshortcuts="Alt+3" {% if vista == 'nuevo' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='editar' %}Ingreso manual <kbd class="atajo-pista" aria-hidden="true">Alt+3</kbd></a></li>{% endif %}
       <li><a href="{% url 'cargas:listado' %}" {% if ns == 'cargas' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='subir' %}Cargas CSV</a></li>
       {% if admin_contexto %}<li><a href="{% url 'cuentas:administracion' %}" {% if ns == 'cuentas' and vista != 'cuenta' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='archivo' %}Administración</a></li>{% endif %}
       {% if request.user.rol != 'OPERADOR' %}<li><a href="{% url 'auditoria:listado' %}" {% if ns == 'auditoria' %}class="activo" aria-current="page"{% endif %}>{% include 'cuentas/_icono.html' with nombre='registro' %}Auditoría</a></li>{% endif %}
@@ -34,7 +34,8 @@
       <div class="migas">nuam <span class="sep">/</span> Mantenedor tributario</div>
       {% if request.user.is_authenticated %}<div class="usuario">
         <div class="avatar" aria-hidden="true">{{ request.user.username|first|upper }}</div>
-        <a href="{% url 'cuentas:cuenta' %}">Mi cuenta · {{ request.user.username }}</a>
+        <a href="{% url 'cuentas:cuenta' %}" data-atajo="1" aria-keyshortcuts="Alt+1">Mi cuenta · {{ request.user.username }}</a>
+        <button type="button" class="secondary" id="atajos-abrir" aria-haspopup="dialog" aria-keyshortcuts="Alt+/" hidden>Atajos de teclado</button>
         {% if request.user.corredor_id %}<span>Corredor: {{ request.user.corredor.nombre }}</span>{% endif %}
         <span class="rol rol-{{ request.user.rol }}">{{ request.user.get_rol_display }}</span>
         <form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}<button type="submit" class="secondary">Salir</button></form>
@@ -48,6 +49,25 @@
     <footer class="pie-pagina">nuam · Mantenedor de Calificaciones Tributarias · Entorno de desarrollo</footer>
   </div>
 </div>
+{% if request.user.is_authenticated %}
+<dialog id="atajos-ayuda" class="atajos-ayuda" aria-labelledby="atajos-titulo">
+  <h2 id="atajos-titulo">Atajos de teclado</h2>
+  <p>Funcionan en cualquier pantalla. Solo aparecen los de las secciones a las que tienes acceso.</p>
+  <table aria-labelledby="atajos-titulo"><thead><tr><th scope="col">Teclas</th><th scope="col">Acción</th></tr></thead><tbody>
+    <tr><td><kbd>Alt</kbd>+<kbd>1</kbd></td><td><a href="{% url 'cuentas:cuenta' %}" data-atajo="1">Inicio (Mi cuenta)</a></td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>2</kbd></td><td><a href="{% url 'calificaciones:listado' %}" data-atajo="2">Calificaciones</a></td></tr>
+    {% if request.user.rol == 'OPERADOR' or request.user.rol == 'ADMIN' %}<tr><td><kbd>Alt</kbd>+<kbd>3</kbd></td><td><a href="{% url 'calificaciones:nuevo' %}" data-atajo="3">Nueva calificación</a></td></tr>{% endif %}
+    {% if admin_contexto %}<tr><td><kbd>Alt</kbd>+<kbd>4</kbd></td><td><a href="{% url 'cuentas:usuarios' %}" data-atajo="4">Usuarios</a></td></tr>{% endif %}
+    <tr><td><kbd>Alt</kbd>+<kbd>/</kbd> o <kbd>?</kbd></td><td>Mostrar esta ayuda</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Cerrar esta ayuda</td></tr>
+    <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Avanzar o retroceder entre campos y botones</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Enviar el formulario o activar el enlace o botón con foco</td></tr>
+  </tbody></table>
+  <form method="dialog"><button type="submit">Cerrar</button></form>
+</dialog>
+<script src="{% static 'js/atajos.js' %}" defer></script>
+{% endif %}
+<script src="{% static 'js/formularios.js' %}" defer></script>
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>

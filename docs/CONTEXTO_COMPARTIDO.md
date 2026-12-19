@@ -64,8 +64,11 @@ con fecha, usuario y capturas de resultados. Las pruebas locales no cierran esas
 tarjetas. Solicitar el acceso al ambiente; no inventar URL ni credenciales.
 
 Pendiente de nuam: aceptación de HU08/DJ1948, año/versión de la plantilla,
-homologación, fórmulas completas, redondeo definitivo y reglas de F34–F37.
-`ROUND_HALF_UP` y el contrato CSV son propuestas de desarrollo.
+homologación, fórmulas completas, redondeo definitivo, reglas de F34–F37 y
+rango de la fecha de pago. `ROUND_HALF_UP`, el contrato CSV y la fecha de pago
+mínima 01-01-1990 sin máximo (`validar_fecha_pago`, rama
+`feature/revision-formularios`; ver [REVISION_FORMULARIOS.md](REVISION_FORMULARIOS.md))
+son propuestas de desarrollo.
 Una planilla antigua con encabezados como `Monto_08` y `FechaPago` no coincide
 con el CSV actual: falta decidir y validar cómo homologarla, sin cambiar el
 contrato automáticamente.

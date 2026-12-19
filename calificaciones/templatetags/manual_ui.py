@@ -14,11 +14,10 @@ def manual_input(field):
         descriptions.append(f"{field.auto_id}_help")
     attrs.update({"aria-describedby": " ".join(descriptions),
                   "aria-invalid": "true" if field.errors else "false"})
-    if re.fullmatch(r"f(?:[89]|[12][0-9]|3[0-3])", field.name):
+    if re.fullmatch(r"f(?:[89]|[12][0-9]|3[0-3])", field.name) or field.name == "factor_actualizacion":
+        # Texto con teclado decimal: acepta coma o punto al escribir y el script normaliza a punto.
         attrs.update({"inputmode": "decimal", "autocomplete": "off", "class": "manual-decimal"})
-        attrs.pop("step", None)
-        return field.as_widget(widget=forms.TextInput(attrs=attrs))
-    if field.name == "ejercicio":
-        attrs.update({"inputmode": "numeric", "pattern": "[0-9]{4}", "maxlength": "4"})
+        for clave in ("step", "min", "max"):
+            attrs.pop(clave, None)
         return field.as_widget(widget=forms.TextInput(attrs=attrs))
     return field.as_widget(attrs=attrs)
