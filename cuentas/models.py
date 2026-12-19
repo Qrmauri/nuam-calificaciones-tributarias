@@ -35,6 +35,7 @@ class Usuario(AbstractUser):
         ADMIN = "ADMIN", "Administrador del sistema"
 
     rol = models.CharField(max_length=8, choices=Rol.choices, default=Rol.OPERADOR)
+    otp_habilitado = models.BooleanField(default=False)
     version_acceso = models.PositiveIntegerField(default=1)
     intentos_fallidos = models.PositiveIntegerField(default=0)
     bloqueado_hasta = models.DateTimeField(null=True, blank=True)
@@ -71,3 +72,24 @@ class Usuario(AbstractUser):
 
     def esta_bloqueado(self):
         return self.bloqueado_hasta is not None and self.bloqueado_hasta > timezone.now()
+
+    @property
+    def requiere_otp(self):
+        return self.rol == self.Rol.ADMIN or self.otp_habilitado
+
+
+class CodigoOTP(models.Model):
+    # Una fila por cuenta: el bloqueo de Usuario serializa emisión, reenvío y consumo.
+    usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE, related_name="codigo_otp")
+    identificador = models.UUIDField(unique=True)
+    codigo_hash = models.CharField(max_length=128)
+    firma_acceso = models.CharField(max_length=64)
+    destinatario = models.EmailField(max_length=254)
+    creado = models.DateTimeField()
+    intentos = models.PositiveSmallIntegerField(default=0)
+    usado = models.BooleanField(default=False)
+    entregado = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "CODIGO_OTP"
+        constraints = [models.CheckConstraint(condition=models.Q(intentos__lte=5), name="otp_intentos_ck")]

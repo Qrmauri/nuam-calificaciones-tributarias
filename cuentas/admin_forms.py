@@ -23,6 +23,11 @@ class SeleccionarCorredorForm(forms.Form):
 
 class UsuarioAdminForm(forms.Form):
     username = UsernameField(label="Nombre de usuario", max_length=150, validators=[UnicodeUsernameValidator()])
+    first_name = forms.CharField(label="Nombre", max_length=150, required=False)
+    email = forms.EmailField(label="Correo de verificación", required=False,
+        help_text="Obligatorio para ADMIN y para las cuentas con verificación por correo.")
+    otp_habilitado = forms.BooleanField(label="Pedir código por correo al ingresar", required=False,
+        help_text="Opcional para OPERADOR y REVISION. ADMIN siempre debe verificar su correo.")
     rol = forms.ChoiceField(label="Rol", choices=Usuario.Rol.choices)
     is_active = forms.BooleanField(label="Cuenta activa", initial=True, required=False)
     asignar_corredor = forms.BooleanField(label="Asignar al corredor activo", required=False,
@@ -37,6 +42,12 @@ class UsuarioAdminForm(forms.Form):
                 widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
             self.fields["password2"] = forms.CharField(label="Repetir contraseña", max_length=128, strip=False,
                 widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+
+    def clean(self):
+        datos = super().clean()
+        if (datos.get("rol") == "ADMIN" or datos.get("otp_habilitado")) and not datos.get("email"):
+            self.add_error("email", "Indica el correo que recibirá el código.")
+        return datos
 
 
 class RestablecerClaveForm(forms.Form):

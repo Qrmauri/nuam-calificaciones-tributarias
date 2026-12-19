@@ -1,5 +1,13 @@
 # Administración del sistema
 
+En `feature/auth-2fa` (0.7.0), ADMIN requiere además un código por correo para
+ingresar. En **Gestionar usuarios** se registra nombre/correo y se habilita OTP
+opcional para OPERADOR/REVISION; ADMIN siempre lo requiere aunque la opción esté
+desmarcada. Los cambios de correo y de esta opción invalidan las sesiones y
+verificaciones pendientes mediante la versión de acceso, y se auditan junto al
+cambio en Oracle. Preparar el correo de los ADMIN existentes y SMTP antes de
+desplegar: [guía OTP](docs/AUTENTICACION_OTP.md).
+
 Actualización de la unificación 0.6.0: modificación, anulación e historial ya
 están disponibles. La matriz siguiente describe los permisos vigentes; la evidencia
 del 8 de diciembre se conserva como registro histórico. Ver [INTEGRACION.md](INTEGRACION.md)

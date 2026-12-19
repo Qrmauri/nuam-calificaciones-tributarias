@@ -1,6 +1,8 @@
 """Integración real. Ejecutar solo contra un esquema de pruebas Oracle autorizado."""
 
 import secrets
+import re
+from django.core import mail
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -24,12 +26,16 @@ class OracleCuentasTests(TestCase):
         cls.otro = Usuario.objects.create_user(
             username="operador_b", password=cls.password, rol="OPERADOR", corredor=cls.b
         )
-        cls.admin = Usuario.objects.create_user(username="administrador", password=cls.password, rol="ADMIN")
+        cls.admin = Usuario.objects.create_user(username="administrador", password=cls.password, rol="ADMIN", email="admin@example.invalid")
 
     def ingresar(self, username="operador_a", **extra):
-        return self.client.post(
+        response = self.client.post(
             reverse("cuentas:ingresar"), {"username": username, "password": self.password, **extra}
         )
+        if username == "administrador" and response.status_code == 302:
+            code = re.search(r"\b[0-9]{6}\b", mail.outbox[-1].body).group()
+            return self.client.post(reverse("cuentas:verificar-otp"), {"codigo": code})
+        return response
 
     def test_real_login_session_and_query_isolation(self):
         self.assertEqual(self.ingresar(corredor_id=self.b.pk).status_code, 302)

@@ -23,7 +23,7 @@ class AdminServiceTests(TestCase):
     def setUp(self):
         self.a = Corredor.objects.create(nombre="A ficticio administración")
         self.b = Corredor.objects.create(nombre="B ficticio administración")
-        self.admin = Usuario.objects.create_user(username="admin_ficticio", rol="ADMIN")
+        self.admin = Usuario.objects.create_user(username="admin_ficticio", rol="ADMIN", email="admin@example.invalid")
         self.op = Usuario.objects.create_user(username="operador_ficticio", rol="OPERADOR", corredor=self.a)
         self.request = self.request_for(self.admin)
 
@@ -36,7 +36,7 @@ class AdminServiceTests(TestCase):
         return request
 
     def datos(self, **cambios):
-        return {"username": "usuario_nuevo", "rol": "OPERADOR", "is_active": True,
+        return {"username": "usuario_nuevo", "rol": "OPERADOR", "is_active": True, "email": "nuevo@example.invalid",
                 "password1": self.password, "password2": self.password, **cambios}
 
     def test_user_creation_uses_selected_corredor_and_never_audits_credentials(self):

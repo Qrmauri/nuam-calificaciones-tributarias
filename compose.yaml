@@ -3,7 +3,7 @@ name: nuam-fase1
 services:
   web:
     build: .
-    image: nuam-web:0.6.0
+    image: nuam-web:0.7.0
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Ejecuta python scripts/init_env.py}
       DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
@@ -12,6 +12,15 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,[::1]}
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
       NUAM_HTTPS: ${NUAM_HTTPS:-false}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.smtp.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-true}
+      EMAIL_USE_SSL: ${EMAIL_USE_SSL:-false}
+      EMAIL_TIMEOUT: ${EMAIL_TIMEOUT:-10}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-reply@example.invalid}
       ORACLE_DSN: ${ORACLE_DSN:-host.docker.internal:1521/FREEPDB1}
       ORACLE_USER: ${ORACLE_USER:-}
       ORACLE_PASSWORD: ${ORACLE_PASSWORD:-}

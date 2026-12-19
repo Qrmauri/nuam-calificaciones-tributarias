@@ -1,12 +1,17 @@
 # Mantenedor de Calificaciones Tributarias — nuam
 
-Proyecto Integrado, Analista Programador, INACAP. La versión **0.6.0** reúne el
+Proyecto Integrado, Analista Programador, INACAP. La versión **0.7.0** reúne el
 avance de las fases 1–5, el administrador completo y las funciones de modificación,
 anulación e historial. `main` es la línea compartida del proyecto unificado.
 
 Referencia funcional: [prototipo del grupo](https://giant-weta-skjd52.my.canva.site/).
 Las fórmulas, la homologación tributaria y el formato CSV siguen siendo propuestas
 de desarrollo pendientes de validar con nuam.
+
+La rama `feature/auth-2fa` agrega código de acceso por correo: obligatorio para
+ADMIN y opcional para OPERADOR/REVISION. Antes de desplegar, preparar SMTP y el
+correo de los ADMIN existentes; ver [configuración y pruebas OTP](docs/AUTENTICACION_OTP.md).
+No sustituye el modelo de usuario ni cambia el ingreso por nombre de usuario.
 
 Para trabajar con compañeros que usan distintas IA, seguir
 [la guía compartida](COLABORACION.md#usar-distintas-ia). Las reglas están en
