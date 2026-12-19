@@ -1,11 +1,14 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from cuentas.views import IngresoView, cuenta, mi_corredor, verificar_otp, reenviar_otp
+from cuentas.views import cuenta, mi_corredor
+from cuentas.totp_views import IngresoTOTP as IngresoView, correo as verificar_otp, reenviar as reenviar_otp, configurar as configurar_totp, verificar as verificar_totp
 from cuentas import admin_views
 
 app_name = "cuentas"
 urlpatterns = [
+    path("autenticador/", configurar_totp, name="configurar-autenticador"),
+    path("autenticador/verificar/", verificar_totp, name="verificar-autenticador"),
     path("ingresar/", IngresoView.as_view(), name="ingresar"),
     path("verificar/", verificar_otp, name="verificar-otp"),
     path("verificar/reenviar/", reenviar_otp, name="reenviar-otp"),

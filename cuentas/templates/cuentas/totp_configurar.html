@@ -1,0 +1,33 @@
+{% extends 'cuentas/base.html' %}
+{% block title %}Google Authenticator{% endblock %}
+{% block content %}
+<h1>Google Authenticator</h1>
+<p>Configura tu segundo paso de acceso. Protege tu cuenta con códigos generados por tu teléfono.</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if activo %}
+<h2>Tu autenticador está activo</h2>
+<p>La próxima vez ingresarás con tu contraseña y el código del teléfono, en lugar del código por correo.</p>
+<details><summary>Desactivar y volver al método anterior</summary>
+<p>Necesitas tu contraseña y un código nuevo del autenticador. Si perdiste el teléfono, solicita el restablecimiento local al administrador del sistema.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="desactivar">
+<label for="password">Contraseña actual</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+<label for="codigo">Código nuevo del teléfono</label><input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+<button type="submit">Desactivar autenticador</button></form></details>
+{% elif qr %}
+<h2>1. Escanea el QR</h2>
+<p>En Google Authenticator, pulsa + y luego «Escanear un código QR».</p>
+<img src="{{ qr }}" width="280" height="280" alt="QR privado para asociar esta cuenta con Google Authenticator">
+<details><summary>Ingresar la clave manualmente</summary><p>Nombre: nuam · {{ request.user.username }}. Tipo: basado en tiempo.</p><code>{{ secreto }}</code></details>
+<h2>2. Confirma el código de tu teléfono</h2>
+<p>No estará activo hasta completar este paso. El QR vence en diez minutos. No lo compartas ni lo incluyas en capturas.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="activar">
+<label for="codigo">Código de seis dígitos</label><input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+<button type="submit">Activar autenticador</button></form>
+{% else %}
+<p>Primero confirma tu contraseña. Luego verás el QR para asociar tu teléfono. Las cuentas sin autenticador conservan su método actual.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="preparar">
+<label for="password">Contraseña actual</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+<button type="submit">Configurar mi teléfono</button></form>
+{% endif %}
+<p><a href="{% url 'cuentas:cuenta' %}">Volver a mi cuenta</a></p>
+{% endblock %}

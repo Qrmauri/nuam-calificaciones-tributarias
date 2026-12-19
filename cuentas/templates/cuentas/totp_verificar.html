@@ -1,0 +1,14 @@
+{% extends 'cuentas/base.html' %}
+{% block title %}Código del autenticador{% endblock %}
+{% block content %}
+<h1>Abre Google Authenticator</h1>
+<p>Escribe el código de seis dígitos de <strong>nuam</strong>. Todavía no has iniciado sesión.</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post">{% csrf_token %}
+<label for="codigo">Código del teléfono</label>
+<input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus>
+<button type="submit">Verificar e ingresar</button>
+</form>
+<p>El código cambia cada 30 segundos. No se puede reutilizar uno ya aceptado. Tras cinco errores, espera 15 minutos.</p>
+<p><a href="{% url 'cuentas:ingresar' %}">Volver al ingreso</a></p>
+{% endblock %}

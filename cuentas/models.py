@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -93,3 +94,19 @@ class CodigoOTP(models.Model):
     class Meta:
         db_table = "CODIGO_OTP"
         constraints = [models.CheckConstraint(condition=models.Q(intentos__lte=5), name="otp_intentos_ck")]
+
+
+class AutenticadorTOTP(models.Model):
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    activo = models.BooleanField(default=False)
+    secreto_cifrado = models.CharField(max_length=512, null=True)
+    pendiente_cifrado = models.CharField(max_length=512, null=True)
+    pendiente_hasta = models.DateTimeField(null=True)
+    pendiente_firma = models.CharField(max_length=64, null=True)
+    ultimo_paso = models.BigIntegerField(default=-1)
+    errores = models.PositiveSmallIntegerField(default=0)
+    bloqueo_hasta = models.DateTimeField(null=True)
+
+    class Meta:
+        db_table = 'AUTENTICADOR_TOTP'
+        constraints = [models.CheckConstraint(condition=models.Q(errores__lte=5), name='totp_errores_ck')]

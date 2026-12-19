@@ -1,0 +1,10 @@
+# Complemento optativo: la clave queda fuera de la imagen y del repositorio.
+services:
+  web:
+    environment:
+      TOTP_KEY_FILE: /run/secrets/totp_key
+    secrets:
+      - totp_key
+secrets:
+  totp_key:
+    file: ./.secrets/totp/totp.key

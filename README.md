@@ -13,6 +13,14 @@ ADMIN y opcional para OPERADOR/REVISION. Antes de desplegar, preparar SMTP y el
 correo de los ADMIN existentes; ver [configuración y pruebas OTP](docs/AUTENTICACION_OTP.md).
 No sustituye el modelo de usuario ni cambia el ingreso por nombre de usuario.
 
+El proyecto incorpora [Google Authenticator (TOTP)](docs/AUTENTICADOR_TOTP.md): cada
+cuenta puede activar el teléfono como segundo paso en lugar del correo. Las
+cuentas no configuradas conservan su método actual. Requiere preparar una clave
+privada por instalación y la migración incremental `cuentas.0005`. Mauricio
+autorizó integrarlo a `main` mediante el PR #21 para compartirlo con el grupo;
+la revisión posterior y la validación en el QA de Dante siguen pendientes.
+No incluye credenciales ni claves de la demo.
+
 La integración F5 reúne CSP, OTP y formularios. Las pruebas automáticas locales
 no equivalen a validación en QA: instalación, SMTP, capturas y etiqueta final
 siguen el [procedimiento para Dante](docs/DESPLIEGUE_QA_V070.md).

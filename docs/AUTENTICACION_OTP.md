@@ -1,5 +1,9 @@
 # A1: verificación de acceso por correo (0.7.0)
 
+Este documento describe el flujo de correo. En la extensión
+[Google Authenticator](AUTENTICADOR_TOTP.md), una cuenta enrolada usa TOTP en su
+lugar; las demás conservan las reglas de correo descritas aquí.
+
 Rama `feature/auth-2fa`. Este cambio no incluye A2 (cambio de contraseña,
 contraseña temporal, mínimo 12 caracteres) ni A3 (eventos de acceso en auditoría).
 Su integración y despliegue requieren la revisión del grupo.

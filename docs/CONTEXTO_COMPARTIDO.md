@@ -1,5 +1,24 @@
 # Contexto compartido del grupo
 
+## Google Authenticator — integración autorizada, 19/12/2026
+
+Mauricio autoriza integrar el PR #21 a `main` para que el grupo pueda usarlo
+y Dante lo revise posteriormente en QA. La fusión no acredita esa validación.
+
+Desde main 0095b2d, Mauricio solicita incorporar el autenticador probado como
+prototipo local. La función se adapta a `cuentas`: modelo AutenticadorTOTP,
+migración 0005, servicios y vistas TOTP. Cuenta enrolada: contraseña + teléfono;
+las demás conservan su método de correo vigente. La clave Fernet se genera por
+instalación, se conserva y se monta con `compose.totp.yaml`. No se trasladan
+claves, QR ni usuarios de la demo y no se modifica esa instalación con este PR.
+
+La activación requiere contraseña y un código válido, e invalida sesiones con
+auditoría atómica Oracle. El QR se limita a la sesión que confirmó la contraseña.
+Permisos, corredor y reglas tributarias permanecen iguales. QA, enrolamiento
+con teléfono y recuperación operativa quedan pendientes. Ver
+[AUTENTICADOR_TOTP.md](AUTENTICADOR_TOTP.md) y los resultados de esta rama en
+[RESULTADOS_PRUEBAS.md](RESULTADOS_PRUEBAS.md). Las notas anteriores son historia.
+
 ## Integración F5 — 19/12/2026
 
 Base main 9296b9c y PR #15 (CSP), #17 (OTP) y #19 (formularios/teclado), con
