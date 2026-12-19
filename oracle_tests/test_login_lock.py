@@ -28,7 +28,7 @@ class LoginLockTests(TestCase):
         self.assertTrue(self.user.esta_bloqueado())
         self.assertEqual(self.user.version_acceso, 2)
         response = self.intentar(self.password)
-        self.assertContains(response, "Usuario o contraseña incorrectos")
+        self.assertContains(response, "Error de inicio de sesión")
         self.assertNotIn("_auth_user_id", self.client.session)
         self.assertEqual(old.get(reverse("cuentas:cuenta")).status_code, 302)
 

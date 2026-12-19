@@ -60,6 +60,7 @@ def _administrador_bloqueado(request, permiso):
 
 def snapshot_usuario(user):
     return {"id": user.pk, "usuario": user.username, "rol": user.rol, "corredor_id": user.corredor_id,
+            "nombre": user.first_name, "correo": user.email, "otp_habilitado": user.otp_habilitado,
             "corredor_nombre": user.corredor.nombre if user.corredor_id else None,
             "activo": user.is_active, "version": user.version_acceso}
 
@@ -83,6 +84,14 @@ def _corredor_usuario(contexto, rol, actual=None, asignar=False):
     return get_object_or_404(Corredor.objects.using("default"), pk=contexto.corredor_id).pk
 
 
+def _datos_verificacion(user, datos):
+    user.first_name = datos.get("first_name", user.first_name)
+    user.email = datos.get("email", user.email).strip()
+    user.otp_habilitado = datos.get("otp_habilitado", user.otp_habilitado)
+    if user.requiere_otp and not user.email:
+        raise ValidationError("Indica el correo que recibirá el código de verificación.")
+
+
 @sensitive_variables()
 def crear_usuario(request, datos, token):
     _leer_token(request, token, "usuario_nuevo")
@@ -90,6 +99,7 @@ def crear_usuario(request, datos, token):
         contexto = _administrador_bloqueado(request, Accion.GESTIONAR_USUARIOS)
         user = Usuario(username=datos["username"], rol=datos["rol"], is_active=datos["is_active"],
                        corredor_id=_corredor_usuario(contexto, datos["rol"]))
+        _datos_verificacion(user, datos)
         if datos["password1"] != datos["password2"]:
             raise ValidationError("Las contraseñas no coinciden.")
         user.clean()
@@ -113,12 +123,14 @@ def editar_usuario(request, usuario_id, datos, token):
         antes = snapshot_usuario(user)
         corredor_id = _corredor_usuario(contexto, datos["rol"], user, datos.get("asignar_corredor", False))
         user.username, user.rol, user.is_active, user.corredor_id = datos["username"], datos["rol"], datos["is_active"], corredor_id
+        _datos_verificacion(user, datos)
         user.full_clean()
         if snapshot_usuario(user) == antes:
             return user, False
         user.version_acceso += 1
         user.full_clean()
-        user.save(using="default", update_fields=["username", "rol", "is_active", "corredor", "version_acceso"])
+        user.save(using="default", update_fields=["username", "rol", "is_active", "corredor", "version_acceso",
+                                                   "first_name", "email", "otp_habilitado"])
         AuditoriaService.registrar_administrativa(usuario_id=contexto.usuario_id, entidad="USUARIO", objetivo_id=user.pk,
             operacion="ACTUALIZA_USUARIO", antes=antes, despues=snapshot_usuario(user))
         return user, True

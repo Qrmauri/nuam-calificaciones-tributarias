@@ -3,8 +3,11 @@
 Resume las medidas del issue #13 incluidas en este cambio y lo que queda pendiente.
 Las pruebas están en `tests/test_seguridad_https_a11y.py` y no usan Oracle ni MongoDB.
 
-La política de contenido (CSP), `Referrer-Policy` y `Cross-Origin-Opener-Policy`
-se agregan en el PR #15 y no forman parte de este cambio.
+La integración v0.7.0 incorpora también el PR #15: CSP, `Referrer-Policy` y
+`Cross-Origin-Opener-Policy`. Las pruebas están en `tests/test_issue13.py`. La
+CSP permite recursos propios y bloquea scripts/estilos en línea, objetos y marcos.
+La combinación con OTP y formularios requiere pruebas de regresión y recorrido
+en QA; ninguna cabecera acredita por sí sola un despliegue HTTPS real.
 
 ## Cabeceras y cookies vigentes
 
@@ -32,8 +35,10 @@ Antes de activarla en un servidor:
 
 - Debe haber un proxy con certificado TLS delante de Django. El proxy debe
   sobrescribir `X-Forwarded-Proto`; no debe reenviar el valor que mande el cliente.
-- `DJANGO_ALLOWED_HOSTS` y `DJANGO_CSRF_TRUSTED_ORIGINS` deben incluir el
-  dominio real con `https://`.
+- `DJANGO_ALLOWED_HOSTS` recibe solo nombres de host, sin esquema ni ruta
+  (por ejemplo, `qa.example.invalid`). `DJANGO_CSRF_TRUSTED_ORIGINS` recibe
+  orígenes con esquema (por ejemplo, `https://qa.example.invalid`).
+  Los ejemplos son marcadores; usar el nombre real autorizado por Dante.
 - El navegador recuerda HSTS durante un año, también para los subdominios.
   Activarlo solo en un dominio que vaya a servir siempre HTTPS.
 
@@ -62,9 +67,10 @@ y otra vez con `actor_operativo_bloqueado` dentro de la transacción.
   administre la base en producción. No se implementa en este repositorio.
 - **HTTPS real.** En local no hay certificado. `NUAM_HTTPS` deja la aplicación
   lista, pero falta el proxy TLS y el dominio del despliegue.
-- **Prueba que proteja la CSP.** Cuando el PR #15 esté en `main`, agregar una
-  prueba que falle si una plantilla usa `<style>`, `style=`, `<script>` sin `src`
-  o atributos `on...=`.
+- **Cobertura ampliada de CSP.** Las pruebas de cabeceras del PR #15 están
+  incluidas. Quedan el recorrido de navegador por perfil y una guardia estática
+  global que detecte `<style>`, `style=`, `<script>` sin `src` o atributos `on...=`
+  nuevos; no se presentan como ejecutados por esta integración.
 
 Quedan fuera de este cambio, por ser decisiones del equipo: el registro de
 accesos denegados y los permisos del OPERADOR.

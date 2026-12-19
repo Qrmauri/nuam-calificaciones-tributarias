@@ -1,12 +1,22 @@
 # Mantenedor de Calificaciones Tributarias — nuam
 
-Proyecto Integrado, Analista Programador, INACAP. La versión **0.6.0** reúne el
+Proyecto Integrado, Analista Programador, INACAP. La versión **0.7.0** reúne el
 avance de las fases 1–5, el administrador completo y las funciones de modificación,
 anulación e historial. `main` es la línea compartida del proyecto unificado.
 
 Referencia funcional: [prototipo del grupo](https://giant-weta-skjd52.my.canva.site/).
 Las fórmulas, la homologación tributaria y el formato CSV siguen siendo propuestas
 de desarrollo pendientes de validar con nuam.
+
+La versión 0.7.0 incorpora el código de acceso por correo del PR #17: obligatorio para
+ADMIN y opcional para OPERADOR/REVISION. Antes de desplegar, preparar SMTP y el
+correo de los ADMIN existentes; ver [configuración y pruebas OTP](docs/AUTENTICACION_OTP.md).
+No sustituye el modelo de usuario ni cambia el ingreso por nombre de usuario.
+
+La integración F5 reúne CSP, OTP y formularios. Las pruebas automáticas locales
+no equivalen a validación en QA: instalación, SMTP, capturas y etiqueta final
+siguen el [procedimiento para Dante](docs/DESPLIEGUE_QA_V070.md).
+La [nota para Eval 4](docs/NOTA_EVAL4_V070.md) distingue lo probado de los pendientes.
 
 Para trabajar con compañeros que usan distintas IA, seguir
 [la guía compartida](COLABORACION.md#usar-distintas-ia). Las reglas están en
@@ -156,7 +166,7 @@ El grupo confirmó que esa versión solo estaba en GitHub.
 | `/catalogo/` | Conceptos provisionales administrados por ADMIN. |
 | `/health/live/` | Salud web y versión; no certifica la conexión de las bases. |
 
-La salud devuelve `status: ok`, `version: 0.6.0` y el marcador heredado `phase: 5`.
+La salud devuelve `status: ok`, `version: 0.7.0` y el marcador heredado `phase: 5`.
 La disponibilidad real de ambas bases se comprueba con `check_connections`, no con ese marcador.
 
 ## Pruebas

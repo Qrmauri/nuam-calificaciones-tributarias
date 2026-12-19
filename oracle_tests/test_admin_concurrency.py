@@ -21,8 +21,8 @@ class AdminTransactionTests(TransactionTestCase):
         return request
 
     def test_mutual_disable_leaves_one_active_admin_and_only_one_committed_log(self):
-        a = Usuario.objects.create_user(username="admin_carrera_a", rol="ADMIN")
-        b = Usuario.objects.create_user(username="admin_carrera_b", rol="ADMIN")
+        a = Usuario.objects.create_user(username="admin_carrera_a", rol="ADMIN", email="a@example.invalid")
+        b = Usuario.objects.create_user(username="admin_carrera_b", rol="ADMIN", email="b@example.invalid")
         requests = [self.request_for(a), self.request_for(b)]
         tokens = [token_formulario(requests[0], "usuario_editar", b), token_formulario(requests[1], "usuario_editar", a)]
         barrier = Barrier(2)
@@ -57,7 +57,7 @@ class AdminTransactionTests(TransactionTestCase):
 
         with patch.object(AuditoriaService, "registrar_administrativa", side_effect=invalidar_actor):
             with self.assertRaises(IntegrityError):
-                crear_usuario(request, {"username": "revertido_commit", "rol": "ADMIN", "is_active": True,
+                crear_usuario(request, {"username": "revertido_commit", "rol": "ADMIN", "email": "nuevo@example.invalid", "is_active": True,
                                        "password1": password, "password2": password}, token)
         self.assertFalse(Usuario.objects.filter(username="revertido_commit").exists())
         self.assertFalse(LogOperacion.objects.exists())

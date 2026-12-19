@@ -1,5 +1,63 @@
 # Resultados de pruebas de la versión unificada 0.6.0
 
+## F5 — candidata integrada 0.7.0, 19/12/2026
+
+Base main 9296b9c; integración de PR #15, #17 y #19. Comprobaciones de esta sesión,
+con Python 3.14.7, Django 5.2.20 y las dependencias fijadas, sin sustituir Oracle:
+
+| Control | Resultado |
+| --- | --- |
+| `python manage.py test tests --settings=tests.settings --noinput` en imagen candidata | 184 aprobadas en 4,746 s, sin SQL y con contenedor sin red. |
+| Runner Compose `oracle-tests` | 159 aprobadas en 127,162 s; Oracle/MongoDB reales y esquema Oracle temporal, eliminado al terminar. |
+| `node --test tests/manual-decimal.test.cjs tests/manual-interaction.test.cjs tests/atajos.test.cjs` | 14 aprobadas. |
+| `python scripts/check_compose.py --oracle-local` | Válido, sin puertos Oracle/MongoDB publicados. |
+| Construcción `nuam-web:0.7.0` y `collectstatic` | Aprobadas; incluye los nuevos estáticos y la página 500 compatible con CSP. |
+
+La combinación inicial detectó una prueba del PR #15 que esperaba `type=number`;
+se adaptó al campo `type=text` con teclado numérico incorporado por el PR #19.
+La ejecución completa aprobada incluye esa adaptación. Se agregaron comprobaciones
+de fechas imposibles, conservación de fechas anteriores a 1990 y de enteros pegados
+sin transformación silenciosa. El mínimo 1990 no se aplica por decisión de Mauricio.
+
+No se enviaron correos reales, no se instalaron migraciones en el esquema de
+trabajo y no se actualizó la demo. No hubo acceso al QA de Dante: la instalación,
+SMTP, validación en navegador, capturas y etiqueta final del commit probado quedan
+pendientes en [DESPLIEGUE_QA_V070.md](DESPLIEGUE_QA_V070.md). No se suman estas
+pruebas a resultados históricos ni se presentan como evidencia de QA remoto.
+
+## A1 OTP por correo — rama feature/auth-2fa, 18/12/2026
+
+Base `main` b48b036; imagen local `nuam-web:0.7.0`, Python 3.14.7,
+Django 5.2.20 y dependencias fijadas sin cambios. Resultados de esta sesión:
+
+| Control | Resultado |
+| --- | --- |
+| `python manage.py test tests --settings=tests.settings --noinput` en imagen 0.7.0 sin red | 161 aprobadas, sin SQL. |
+| Runner `oracle-tests` de Compose, con los `.env` privados de la instalación local y `--no-deps` | 159 aprobadas en 135,740 s; Oracle/MongoDB reales y esquema Oracle temporal, eliminado al terminar. Sin migrar el esquema de trabajo. |
+| `node --test tests/manual-decimal.test.cjs tests/manual-interaction.test.cjs` | 8 aprobadas. |
+| `python scripts/check_compose.py --oracle-local` | Válido; sin puertos Oracle/MongoDB publicados. |
+| Construcción Docker 0.7.0 y `collectstatic` | Aprobadas. |
+| Detector de migraciones con `MigrationLoader(None)` y traducciones desactivadas | Modelos y migraciones coinciden, sin SQL. |
+
+Las 28 pruebas nuevas se distribuyen en ocho sin SQL y veinte Oracle. Cubren
+sesión pendiente, obligatoriedad ADMIN, activación opcional, hash, cero inicial,
+expiración, cinco intentos, uso único, reenvío entre navegadores, bloqueo previo,
+cambio de correo/clave/acceso, error SMTP, CSRF, redirecciones, invalidación de
+sesiones ADMIN antiguas, comando de correo auditado y consumo simultáneo único.
+Se adaptaron fixtures de administración al correo requerido.
+
+La primera integración detectó que la lista de campos de auditoría debía admitir
+nombre, correo, activación OTP y origen del comando; se corrigió antes de la
+ejecución completa aprobada. Continúan prohibidos códigos, hashes y credenciales
+en los snapshots. El `makemigrations --check` aislado sin DSN no pudo conectarse;
+la coherencia se comprobó después con el detector sin SQL y la migración se
+ejecutó en el esquema temporal del runner real.
+
+Pendientes: envío SMTP real y recepción/spam, revisión de Montserrat y ejecución
+en QA de Dante con navegador/TLS. No se enviaron correos reales, no se desplegó
+esta rama en la demo, no se aplicaron A2/A3 y no se modificó main. Estos resultados
+no se suman a los históricos de las secciones siguientes.
+
 Fecha de revisión: 11 de diciembre de 2026. Código de la rama de integración
 destinada a main. Las evidencias de versiones anteriores corresponden a sus propios
 esquemas e implementaciones; no se suman a estos totales.

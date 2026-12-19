@@ -16,7 +16,7 @@ from tests.test_ingreso_manual import datos_ingreso
 class AdminHttpTests(CargasFixtureMixin, TestCase):
     def setUp(self):
         super().setUp()
-        self.admin = Usuario.objects.create_user(username="admin_http_ficticio", rol="ADMIN")
+        self.admin = Usuario.objects.create_user(username="admin_http_ficticio", rol="ADMIN", email="admin@example.invalid")
         self.login(self.admin)
 
     def login(self, user, client=None):
@@ -41,7 +41,7 @@ class AdminHttpTests(CargasFixtureMixin, TestCase):
 
     def edit(self, user, client=None, **extra):
         client = client or self.client
-        data = {"username": user.username, "rol": user.rol, "is_active": "on" if user.is_active else "",
+        data = {"username": user.username, "rol": user.rol, "email": user.email, "is_active": "on" if user.is_active else "",
                 "token": self.token("usuario-editar", [user.pk], client), **extra}
         return client.post(reverse("cuentas:usuario-editar", args=[user.pk]), data)
 
@@ -204,7 +204,7 @@ class AdminHttpTests(CargasFixtureMixin, TestCase):
         password = secrets.token_urlsafe(32)
         token = self.token("usuario-nuevo")
         with patch.object(AuditoriaService, "registrar_administrativa", side_effect=DatabaseError("dato-interno-no-mostrar")):
-            response = self.client.post(reverse("cuentas:usuario-nuevo"), {"username": "no_persistir", "rol": "ADMIN",
+            response = self.client.post(reverse("cuentas:usuario-nuevo"), {"username": "no_persistir", "rol": "ADMIN", "email": "nuevo@example.invalid",
                 "is_active": "on", "password1": password, "password2": password, "token": token})
         self.assertEqual(response.status_code, 503)
         self.assertNotContains(response, "dato-interno-no-mostrar", status_code=503)
@@ -213,7 +213,7 @@ class AdminHttpTests(CargasFixtureMixin, TestCase):
 
     def test_password_validation_rejects_weak_password_and_preserves_intentional_spaces(self):
         url = reverse("cuentas:usuario-nuevo")
-        data = {"username": "clave_http_ficticia", "rol": "ADMIN", "is_active": "on",
+        data = {"username": "clave_http_ficticia", "rol": "ADMIN", "email": "nuevo@example.invalid", "is_active": "on",
                 "password1": "12345678", "password2": "12345678", "token": self.token("usuario-nuevo")}
         self.assertEqual(self.client.post(url, data).status_code, 200)
         self.assertFalse(Usuario.objects.filter(username=data["username"]).exists())

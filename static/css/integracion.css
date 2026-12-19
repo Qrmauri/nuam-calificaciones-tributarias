@@ -41,3 +41,10 @@ fieldset { border-color: var(--borde); border-radius: 6px; }
 
 /* La cabecera incluye el corredor de la cuenta: crece si el nombre es largo. */
 .cabecera { height: auto; min-height: 65px; padding-top: 8px; padding-bottom: 8px; gap: 16px; }
+
+/* Atajos de teclado: pista junto al menú y ventana de ayuda (Alt+/). */
+.atajo-pista { margin-left: auto; padding: 0 4px; border: 1px solid currentColor; border-radius: 3px; font: inherit; font-size: 0.75em; opacity: 0.85; }
+.atajos-ayuda { max-width: min(34rem, 92vw); border: 1px solid var(--borde); border-radius: 8px; padding: 1.25rem 1.5rem; color: var(--texto); }
+.atajos-ayuda::backdrop { background: rgba(15, 39, 71, 0.45); }
+.atajos-ayuda table { width: 100%; margin: 0.75rem 0 1rem; }
+.atajos-ayuda kbd { padding: 0 4px; border: 1px solid var(--borde-input); border-radius: 3px; background: var(--fondo); font: inherit; font-size: 0.9em; }
