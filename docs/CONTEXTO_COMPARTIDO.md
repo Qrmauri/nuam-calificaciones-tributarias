@@ -1,6 +1,9 @@
 # Contexto compartido del grupo
 
-## Google Authenticator — rama para revisión, 19/12/2026
+## Google Authenticator — integración autorizada, 19/12/2026
+
+Mauricio autoriza integrar el PR #21 a `main` para que el grupo pueda usarlo
+y Dante lo revise posteriormente en QA. La fusión no acredita esa validación.
 
 Desde main 0095b2d, Mauricio solicita incorporar el autenticador probado como
 prototipo local. La función se adapta a `cuentas`: modelo AutenticadorTOTP,

@@ -1,7 +1,8 @@
 # Google Authenticator (TOTP)
 
-Cambio preparado en `codex/google-authenticator`, desde main `0095b2d`.
-Pendiente de revisión del equipo, enrolamiento con teléfono y validación en QA.
+Cambio del PR #21, preparado desde main `0095b2d`. Mauricio autorizó su
+integración a `main` para compartirlo con el grupo. La revisión posterior del
+equipo, el enrolamiento con teléfono y la validación en QA siguen pendientes.
 La demo local anterior es una copia independiente; no se trasladan sus claves,
 QR, registros de enrolamiento, respaldos ni credenciales a este repositorio.
 
@@ -124,7 +125,8 @@ El runner real utiliza un esquema temporal y una clave efímera, no la clave
 privada de la instalación. No ejecutar dos runners con el mismo usuario de prueba.
 Ver [RESULTADOS_PRUEBAS.md](RESULTADOS_PRUEBAS.md) para los resultados actuales.
 
-Antes de fusionar/desplegar, el equipo debe revisar esta función y validar en QA:
+La integración a main se autoriza antes de la revisión QA. Para dar por validado
+el despliegue, el equipo debe revisar esta función y comprobar en QA:
 enrolamiento con Google Authenticator real, Android/iOS según disponibilidad,
 hora del teléfono, reinicio conservando la clave, los tres perfiles, cambio de
 permisos, entrega de correo sin TOTP y recuperación autorizada. Guardar SHA,
