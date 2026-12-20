@@ -1,4 +1,28 @@
-# Resultados de pruebas de la versión unificada 0.6.0
+# Resultados de pruebas del proyecto
+
+## Actualización conservando Google Authenticator — 19/12/2026
+
+Rama `codex/conservar-totp-al-actualizar`, base main `581e800`. Resultados de esta
+sesión, separados de las ejecuciones históricas que siguen más abajo:
+
+| Control | Resultado |
+| --- | --- |
+| `python manage.py test tests --settings=tests.settings --noinput` en imagen `nuam-actualizacion-totp:0.7.0`, sin red | 187 aprobadas en 3,270 s, sin SQL. Incluye mensajes de resultado incierto para modificación, anulación y reactivación. |
+| Suite completa `oracle_tests` en la imagen candidata | 181 aprobadas en 122,638 s con Oracle/MongoDB reales. Esquema exclusivo `nuam_actualizacion_totp_temporal`, eliminado al terminar; sin migrar el esquema de trabajo. Incluye 21 pruebas TOTP y una prueba nueva con COMMIT real seguido de pérdida de respuesta simulada. |
+| `node --test tests/manual-decimal.test.cjs tests/manual-interaction.test.cjs tests/atajos.test.cjs` | 14 aprobadas. |
+| `./tests/oracle-local.test.ps1` | Nueve escenarios aprobados tanto con PowerShell 7 como con Windows PowerShell 5.1; Docker simulado, sin claves ni bases reales. Cubre las siete acciones del inicializador, clave ausente, persistencia tras `down`, fallos de inspección, ruta Docker Desktop y montaje desde otra ruta. |
+| `python scripts/check_compose.py --oracle-local` y con `--totp` | Ambos válidos: redes, puertos, persistencia, imágenes y montaje del secreto. |
+| Construcción Docker y `collectstatic`; `git diff --check` | Aprobados. |
+
+La prueba de COMMIT confirma que el registro y su auditoría pueden estar guardados
+aunque el cliente no reciba la respuesta. El mensaje ya no afirma una reversión;
+pide consultar el historial antes de reintentar. No cambia la transacción Oracle.
+
+El nuevo flujo de GitHub Actions automatiza los controles sin SQL, JavaScript,
+Compose e inicializador Windows; su ejecución remota se consulta en Actions y
+no se presenta como una prueba con bases reales. No se reinició la demo ni se
+trasladaron secretos o enrolamientos. El reinicio y acceso con teléfono real,
+SMTP, recuperación operativa y QA de Dante siguen pendientes de su evidencia.
 
 ## Google Authenticator — rama codex/google-authenticator, 19/12/2026
 

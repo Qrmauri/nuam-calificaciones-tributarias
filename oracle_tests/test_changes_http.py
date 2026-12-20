@@ -1,10 +1,41 @@
-from django.test import Client, TestCase
+from unittest.mock import patch
+
+from django.db import DatabaseError
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from auditoria.models import LogOperacion
 from calificaciones.models import Calificacion
+from calificaciones import changes
 from oracle_tests.test_changes import ChangesFixture, fuente_bolsa
 from tests.test_ingreso_manual import datos_ingreso
+
+
+class CommitInciertoHttpTests(ChangesFixture, TransactionTestCase):
+    def test_committed_change_with_lost_reply_does_not_claim_rollback(self):
+        item = self.alta()
+        self.client.force_login(self.rev)
+        session = self.client.session
+        session["corredor_id"] = self.a.pk
+        session.save()
+        token = self.preview(item, descripcion="Cambio confirmado antes de perder la respuesta")
+        confirmar = changes.confirmar_modificacion
+
+        def confirmar_sin_respuesta(*args, **kwargs):
+            confirmar(*args, **kwargs)  # COMMIT real antes de simular la desconexión.
+            raise DatabaseError("conexion-privada-no-mostrar")
+
+        with patch.object(changes, "confirmar_modificacion", side_effect=confirmar_sin_respuesta):
+            response = self.client.post(reverse("calificaciones:confirmar-modificacion", args=[item.pk]), {"token": token})
+        self.assertEqual(response.status_code, 302)
+        item.refresh_from_db()
+        self.assertEqual(item.version, 2)
+        self.assertEqual(LogOperacion.objects.filter(operacion="MODIFICA_MANUAL", calificacion=item).count(), 1)
+        history = self.client.get(reverse("calificaciones:historial", args=[item.pk]))
+        self.assertContains(history, "No pudimos confirmar el resultado")
+        self.assertContains(history, "Consulta el historial antes de volver a intentarlo")
+        self.assertNotContains(history, "El cambio se revirtió")
+        self.assertNotContains(history, "conexion-privada-no-mostrar")
 
 
 class ChangesHttpTests(ChangesFixture, TestCase):

@@ -6,6 +6,24 @@ Desde main 581e800. Solo plantillas y CSS (`static/css/tablet.css`): menú later
 plegable, tablas con primera columna fija, controles de 44 px y pantallas de acceso.
 Sin cambios en permisos, datos, migraciones ni reglas. Ver [TABLET.md](TABLET.md).
 
+## Actualización conservando TOTP
+
+Mauricio solicita corregir los hallazgos de la revisión de main `581e800` e
+integrarlos mediante PR para que el grupo actualice sin perder el autenticador.
+El inicializador incluye el complemento TOTP al encontrar la clave original y
+bloquea una recreación que omitiría un montaje existente. Un marcador privado
+conserva la protección tras detener y eliminar los contenedores con `down`.
+No se regeneran claves, usuarios, datos ni volúmenes. Un montaje desde otra ruta
+se detiene para que el responsable conserve su configuración original.
+
+Los errores de modificación, anulación y reactivación informan un resultado no
+confirmado y piden revisar el historial: una desconexión durante COMMIT no prueba
+que Oracle haya revertido. Las transacciones y su auditoría no cambian.
+Se agrega CI sin SQL, JavaScript, Compose e inicializador con Docker simulado.
+Oracle/MongoDB reales siguen siendo controles separados; QA de Dante y aceptación
+de nuam no quedan acreditados por esta integración. Ver
+[resultados](RESULTADOS_PRUEBAS.md) y [actualización](../COLABORACION.md#actualizar-una-instalación-existente).
+
 ## Google Authenticator — integración autorizada, 19/12/2026
 
 Mauricio autoriza integrar el PR #21 a `main` para que el grupo pueda usarlo

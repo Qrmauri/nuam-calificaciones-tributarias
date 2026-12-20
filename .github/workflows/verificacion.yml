@@ -1,0 +1,48 @@
+name: Verificación del proyecto
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificacion-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sin-sql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: '3.14.7'
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '22.16.0'
+      - run: python -m pip install -r requirements.txt
+      - name: Django sin SQL (Oracle sigue siendo el backend)
+        run: python manage.py test tests --settings=tests.settings --noinput
+      - name: Interacciones de ingreso manual
+        run: node --test tests/manual-decimal.test.cjs tests/manual-interaction.test.cjs tests/atajos.test.cjs
+      - name: Compose sin credenciales ni servicios reales
+        run: |
+          python scripts/check_compose.py --oracle-local
+          python scripts/check_compose.py --oracle-local --totp
+
+  inicializador-windows:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Actualización sin perder el montaje TOTP (Docker simulado)
+        shell: pwsh
+        run: ./tests/oracle-local.test.ps1

@@ -49,7 +49,27 @@ volúmenes ni usar `--fake`. La migración `cuentas.0005` solo agrega
    través del montaje Docker; otros usuarios del host no atraviesan esa carpeta.
    En Windows conservar los permisos privados de la carpeta del usuario.
 
-2. Añadir `-f compose.totp.yaml` a la invocación Compose que YA administra la
+2. En Windows, `scripts/oracle_local.ps1` incluye automáticamente
+   `compose.totp.yaml` cuando existe `.secrets/totp/totp.key`. Para actualizar una
+   instalación local ya configurada, sin regenerar claves ni repetir seed:
+
+   ```powershell
+   .\scripts\oracle_local.ps1 up
+   .\scripts\oracle_local.ps1 migrate
+   .\scripts\oracle_local.ps1 check
+   ```
+
+   Antes de recrear servicios, comprueba el montaje de los contenedores web,
+   incluidos los detenidos. Si falta la clave original o el montaje usa otra ruta,
+   se detiene sin sustituirla. Cuando inicia con clave crea el marcador local
+   `.secrets/totp/required`, sin secretos, para exigirla también tras `down`.
+   Conservar juntos clave, marcador y respaldos privados; ninguno se sube a Git.
+   Si se borraron todos los archivos privados y los contenedores, el script no
+   puede deducir el enrolamiento guardado en Oracle: restaurar la configuración
+   original antes de arrancar. Sin clave ni uso previo detectado, TOTP sigue siendo
+   opcional. Este control no valida que un teléfono complete el acceso en QA.
+
+   Si se administra Compose directamente, añadir `-f compose.totp.yaml` a la invocación que YA administra la
    instalación. Mantener nombre del proyecto, archivos `.env` y modalidad Oracle.
    Ejemplo para un Oracle externo; sustituir PROYECTO_ACTUAL por el nombre real:
 
