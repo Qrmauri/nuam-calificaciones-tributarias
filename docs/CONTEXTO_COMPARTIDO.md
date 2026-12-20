@@ -1,5 +1,11 @@
 # Contexto compartido del grupo
 
+## Versión tablet (A4) — rama `feature/tablet`, 19/12/2026
+
+Desde main 581e800. Solo plantillas y CSS (`static/css/tablet.css`): menú lateral
+plegable, tablas con primera columna fija, controles de 44 px y pantallas de acceso.
+Sin cambios en permisos, datos, migraciones ni reglas. Ver [TABLET.md](TABLET.md).
+
 ## Google Authenticator — integración autorizada, 19/12/2026
 
 Mauricio autoriza integrar el PR #21 a `main` para que el grupo pueda usarlo

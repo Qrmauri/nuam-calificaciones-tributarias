@@ -1,0 +1,106 @@
+/* Versión tablet. Se carga al final y solo actúa dentro de sus media queries, salvo el
+   reinicio del popover. Medidas de referencia: 768×1024, 1024×768 y 1180×820. */
+
+/* ---------- menú lateral ----------
+   Es un popover nativo: abre y cierra sin JavaScript, con Esc o tocando fuera, y el navegador
+   devuelve el foco al botón. Desde 1024 px se ve siempre, como la columna habitual. */
+.lateral[popover] { inset: 0 auto auto 0; margin: 0; border: 0; padding: 0; }
+.menu-abrir, .menu-cerrar { display: none; }
+
+@media (max-width: 1023.98px) {
+  @supports selector(:popover-open) {
+    .app { display: block; }
+    .principal { min-height: 100vh; }
+    .lateral[popover] { display: none; }
+    .lateral[popover]:popover-open {
+      display: flex; position: fixed; width: min(300px, 85vw); height: 100vh; height: 100dvh;
+      max-height: none; overflow-y: auto; box-shadow: 0 0 32px rgba(15, 39, 71, 0.35);
+    }
+    .lateral::backdrop { background: rgba(15, 39, 71, 0.45); }
+    .lateral .marca { padding: 27px 28px 0; }
+    .lateral .etiqueta, .lateral .pie { display: block; }
+    .lateral .menu { display: block; padding: 0 14px; }
+    .lateral .menu li + li { margin-top: 4px; }
+    .menu-abrir, .menu-cerrar { display: inline-flex; align-items: center; gap: 10px; }
+    .cabecera .menu-abrir { font-size: 15px; padding: 0 16px; }
+    .menu-abrir::before {
+      content: ""; width: 18px; height: 12px; border-block: 2px solid currentColor;
+      background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+    }
+    .menu-cerrar { margin: 20px 14px 0; justify-content: center; background: var(--navy-600); }
+  }
+}
+
+/* ---------- controles táctiles: tablets en ambas orientaciones y pantallas táctiles ---------- */
+@media (max-width: 1180px), (pointer: coarse) {
+  button, .button, .cabecera button, summary, .menu a, .manual-mode a,
+  input:not([type="checkbox"]):not([type="radio"]), select { min-height: 44px; }
+  .button, .manual-mode a { display: inline-flex; align-items: center; justify-content: center; }
+  button, .button { font-size: 15px; }
+  .cabecera button { font-size: 14px; }
+  .menu a { font-size: 15px; }
+  /* Con menos de 16 px, Safari en iPad amplía la página al enfocar el campo. */
+  input, select { font-size: 16px; }
+  label { font-size: 14px; }
+  td { font-size: 14px; }
+  th { font-size: 12.5px; }
+  input[type="checkbox"], .manual-checkbox input { width: 24px; height: 24px; flex: 0 0 auto; }
+  input[type="file"] { padding: 8px; }
+  input[type="file"]::file-selector-button { min-height: 28px; font: inherit; }
+  summary { padding-block: 11px; cursor: pointer; }
+
+  /* Enlaces que funcionan como botones: filas de tablas, acciones y paginación. */
+  td a, th[scope="row"] a, .actions a:not(.button), .manual-actions a, main nav a, .usuario > a, main > p > a:only-child:not(.button) {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+  main > p:first-child { margin-top: 0; }
+  main nav { align-items: center; }
+  .notice > a { display: inline-block; padding-block: 12px; }
+  .principal > .notice { padding-block: 4px; }
+
+  /* Formularios: una o dos columnas, nunca tres. */
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+
+  /* Tablas: se desplazan en horizontal dentro de su marco y la primera columna queda fija. */
+  .table-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .table-scroll tbody tr > :first-child:not([colspan]), .table-scroll thead th:first-child {
+    position: sticky; left: 0; box-shadow: 1px 0 0 var(--borde); max-width: 15rem; overflow-wrap: break-word;
+  }
+  .table-scroll tbody tr > :first-child:not([colspan]) { z-index: 1; background: #fff; }
+  .table-scroll thead th:first-child { z-index: 3; }
+  /* Ancho exacto: la fecha, también fija en horizontal, empieza a los 10rem. */
+  .table-scroll tr > .fixed-instrument.fixed-instrument:first-child { min-width: 10rem; max-width: 10rem; overflow-wrap: anywhere; }
+  /* Más ancho para escribir montos largos con letra de 16 px. */
+  .manual-table thead th:nth-child(2) { width: 38%; }
+}
+
+/* ---------- vertical: la fecha se desplaza para dejar ancho a los factores ---------- */
+@media (max-width: 1023.98px) {
+  .fixed-date { position: static; }
+  thead .fixed-date { position: sticky; left: auto; top: 0; z-index: 2; }
+  .cabecera { gap: 8px 16px; }
+  .cabecera .usuario { flex: 1; justify-content: flex-end; }
+  .cabecera .migas { font-size: 14px; }
+  .menu-abrir + .migas { display: none; }
+  .principal > main:not(.wide) { margin-inline: auto; }
+}
+
+/* Sin teclado físico los atajos no sirven: se ocultan para dejar espacio. */
+@media (hover: none) and (pointer: coarse) {
+  .atajo-pista, #atajos-abrir { display: none; }
+}
+
+/* ---------- A4: ingreso, segundo paso y contraseñas ---------- */
+@media (max-width: 1180px), (pointer: coarse) {
+  .principal > main.pantalla-acceso { max-width: 520px; padding: 32px; margin: 32px auto; font-size: 16px; }
+  .pantalla-acceso .field, .acceso form > label { margin-top: 18px; }
+  .pantalla-acceso form > label { margin-bottom: 4px; }
+  .pantalla-acceso label { font-size: 15px; }
+  .pantalla-acceso input:not([type="checkbox"]):not([type="hidden"]) { height: 52px; font-size: 18px; }
+  .pantalla-acceso form > button { width: 100%; min-height: 52px; margin-top: 20px; font-size: 16px; }
+  .pantalla-acceso input[autocomplete="one-time-code"] {
+    height: 60px; font-size: 28px; text-align: center; letter-spacing: 0.35em; font-variant-numeric: tabular-nums;
+  }
+  .pantalla-acceso img { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .pantalla-acceso code { display: block; padding: 12px; font-size: 16px; background: var(--fondo); border-radius: 6px; }
+}

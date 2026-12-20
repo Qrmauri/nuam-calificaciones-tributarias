@@ -9,11 +9,12 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <link rel="stylesheet" href="{% static 'css/integracion.css' %}">
   {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'css/tablet.css' %}">
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <div class="app">
-  <aside class="lateral">
+  <aside class="lateral" id="menu-lateral" popover aria-label="Menú">
     <div class="marca"><div class="logo">nuam<span>.</span></div><div class="lema">MERCADOS FINANCIEROS</div></div>
     {% if request.user.is_authenticated %}
     <div class="etiqueta">ESPACIO DE TRABAJO</div>
@@ -27,10 +28,12 @@
     </ul></nav>
     {% endwith %}
     {% endif %}
+    <button type="button" class="menu-cerrar" popovertarget="menu-lateral" popovertargetaction="hide">Cerrar menú</button>
     <div class="pie">Mantenedor de Calificaciones Tributarias<br>nuam · Plataforma de gestión</div>
   </aside>
   <div class="principal">
     <header class="cabecera">
+      {% if request.user.is_authenticated %}<button type="button" class="menu-abrir" popovertarget="menu-lateral">Menú</button>{% endif %}
       <div class="migas">nuam <span class="sep">/</span> Mantenedor tributario</div>
       {% if request.user.is_authenticated %}<div class="usuario">
         <div class="avatar" aria-hidden="true">{{ request.user.username|first|upper }}</div>
