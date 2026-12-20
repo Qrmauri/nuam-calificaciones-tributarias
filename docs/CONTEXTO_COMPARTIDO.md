@@ -1,5 +1,11 @@
 # Contexto compartido del grupo
 
+## Versión tablet (A4) — rama `feature/tablet`, 19/12/2026
+
+Desde main 581e800. Solo plantillas y CSS (`static/css/tablet.css`): menú lateral
+plegable, tablas con primera columna fija, controles de 44 px y pantallas de acceso.
+Sin cambios en permisos, datos, migraciones ni reglas. Ver [TABLET.md](TABLET.md).
+
 ## Actualización conservando TOTP
 
 Mauricio solicita corregir los hallazgos de la revisión de main `581e800` e
