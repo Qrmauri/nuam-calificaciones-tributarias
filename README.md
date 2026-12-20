@@ -21,6 +21,12 @@ autorizó integrarlo a `main` mediante el PR #21 para compartirlo con el grupo;
 la revisión posterior y la validación en el QA de Dante siguen pendientes.
 No incluye credenciales ni claves de la demo.
 
+Al actualizar con `scripts/oracle_local.ps1`, se conserva automáticamente el
+montaje de `.secrets/totp/totp.key`. **Guardar esa clave original y los volúmenes**:
+no regenerarla ni repetir el enrolamiento. Si falta una clave previamente usada,
+el inicializador detiene la actualización. Consultar la
+[guía para actualizar](COLABORACION.md#actualizar-una-instalación-existente).
+
 La integración F5 reúne CSP, OTP y formularios. Las pruebas automáticas locales
 no equivalen a validación en QA: instalación, SMTP, capturas y etiqueta final
 siguen el [procedimiento para Dante](docs/DESPLIEGUE_QA_V070.md).
