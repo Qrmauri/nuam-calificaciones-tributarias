@@ -78,7 +78,7 @@ def confirmar_modificacion(request, pk):
         messages.error(request, " ".join(error.messages))
         return redirect("calificaciones:listado")
     except DatabaseError:
-        messages.error(request, "Oracle no pudo confirmar la modificación y su auditoría. El cambio se revirtió.")
+        messages.error(request, "No pudimos confirmar el resultado de la modificación y su auditoría en Oracle. Consulta el historial antes de volver a intentarlo.")
         return redirect("calificaciones:modificar", pk=pk)
     messages.success(request, "Modificación y auditoría confirmadas." if changed else "Esta modificación ya estaba confirmada; no se duplicó.")
     return redirect("calificaciones:historial", pk=item.pk)
@@ -100,7 +100,7 @@ def anular(request, pk):
             messages.error(request, " ".join(error.messages))
             return redirect("calificaciones:listado")
         except DatabaseError:
-            messages.error(request, "Oracle no pudo confirmar la anulación y su auditoría. El cambio se revirtió.")
+            messages.error(request, "No pudimos confirmar el resultado de la anulación y su auditoría en Oracle. Consulta el historial antes de volver a intentarlo.")
             return redirect("calificaciones:listado")
         texto = "Versión local anulada y auditoría confirmada." if changed else "Esta anulación ya estaba confirmada."
         if item.estado == "ANULADA" and vuelve_bolsa(item):
@@ -132,7 +132,7 @@ def reactivar(request, pk):
     except ValidationError as error:
         messages.error(request, " ".join(error.messages))
     except DatabaseError:
-        messages.error(request, "Oracle no pudo confirmar la reactivación y su auditoría. El cambio se revirtió.")
+        messages.error(request, "No pudimos confirmar el resultado de la reactivación y su auditoría en Oracle. Consulta el historial antes de volver a intentarlo.")
     else:
         texto = "Calificación reactivada y auditoría confirmada." if changed else "Esta reactivación ya estaba confirmada; no se duplicó."
         if item.estado == "VIGENTE" and vuelve_bolsa(item):
