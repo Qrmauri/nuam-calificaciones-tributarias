@@ -21,7 +21,7 @@ from tests.test_ingreso_manual import datos_ingreso
 
 def fuente_bolsa(instrumento="BOLSA-FICTICIA"):
     item = Calificacion.objects.create(origen="SISTEMA", corredor=None, canal_ingreso="SISTEMA",
-        solicitud_id=uuid4(), ejercicio=2026, mercado="ACC", instrumento=instrumento, fecha_pago=date(2026, 12, 1),
+        solicitud_id=uuid4(), ejercicio=2026, mercado="ACC", instrumento=instrumento, fecha_pago=date(2026, 1, 15),
         secuencia=1, valor_historico=100, descripcion="Fuente ficticia de Bolsa", metodo_ingreso="FACTORES",
         suma_f8_f19=1, version_reglas="desarrollo-1")
     FactorCalificacion.objects.bulk_create([FactorCalificacion(calificacion=item, numero=n,

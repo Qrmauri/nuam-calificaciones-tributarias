@@ -11,5 +11,6 @@
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   <button type="submit">Ingresar</button>
 </form>
+<p class="muted">Tras {{ max_intentos }} intento{{ max_intentos|pluralize }} fallido{{ max_intentos|pluralize }}, la cuenta se bloquea {{ bloqueo_minutos }} minuto{{ bloqueo_minutos|pluralize }}.</p>
 <p class="muted">El corredor y los permisos se asignan automáticamente desde tu cuenta.</p>
 {% endblock %}

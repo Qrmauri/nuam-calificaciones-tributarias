@@ -1,12 +1,14 @@
 """Revisión de entradas: largos, campos numéricos, fecha de pago, mensaje genérico de ingreso y atajos; sin base de datos."""
+from datetime import date, timedelta
 from unittest.mock import patch
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.test import Client, SimpleTestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
-from calificaciones.forms import FiltrosForm, IngresoManualForm
+from calificaciones.forms import MENSAJE_FECHA_FUTURA, FiltrosForm, IngresoManualForm
 from cargas.csv_format import leer_csv
 from config.validadores import (
     EnteroEstricto,
@@ -105,16 +107,16 @@ class FechaPagoTests(SimpleTestCase):
     """No se impone un mínimo tributario sin aprobación; sí se valida la fecha."""
 
     def test_formulario_manual(self):
-        for valor in ("1989-12-31", "1990-01-01", "2062-05-10"):
+        for valor in ("1989-12-31", "1990-01-01", timezone.localdate().isoformat()):
             with self.subTest(valor=valor):
                 form = IngresoManualForm(datos_validos(fecha_pago=valor))
                 self.assertTrue(form.is_valid(), form.errors)
         self.assertNotIn("min", IngresoManualForm().fields["fecha_pago"].widget.attrs)
-        self.assertNotIn("max", IngresoManualForm().fields["fecha_pago"].widget.attrs)
+        self.assertEqual(IngresoManualForm().fields["fecha_pago"].widget.attrs["max"], timezone.localdate().isoformat())
 
     def test_csv_conserva_fechas_anteriores_a_1990(self):
         from tests.test_csv_format import archivo_csv, fila_csv
-        for valor in ("31-12-1989", "01-01-1990", "10-05-2062"):
+        for valor in ("31-12-1989", "01-01-1990", timezone.localdate().strftime("%d-%m-%Y")):
             with self.subTest(valor=valor):
                 fila = leer_csv(archivo_csv(fila_csv(fecha_pago=valor)), "FACTORES")["filas"][0]
                 self.assertEqual(fila["validacion"], "VALIDA", fila["errores"])
@@ -126,7 +128,35 @@ class FechaPagoTests(SimpleTestCase):
         self.assertIn("fecha_pago", form.errors)
         fila = leer_csv(archivo_csv(fila_csv(fecha_pago="30-02-1989")), "FACTORES")["filas"][0]
         self.assertEqual(fila["validacion"], "RECHAZADA")
-        self.assertTrue(any(error["campo"] == "fecha_pago" for error in fila["errores"]))
+        self.assertEqual([error["campo"] for error in fila["errores"]], ["fecha_pago"])
+
+    def test_ayer_y_hoy_se_aceptan_y_manana_se_rechaza(self):
+        from tests.test_csv_format import archivo_csv, fila_csv
+        hoy = timezone.localdate()
+        for dias, valida in ((-1, True), (0, True), (1, False), (3650, False)):
+            fecha = hoy + timedelta(days=dias)
+            with self.subTest(dias=dias):
+                form = IngresoManualForm(datos_validos(fecha_pago=fecha.isoformat()))
+                self.assertEqual(form.is_valid(), valida, form.errors)
+                fila = leer_csv(archivo_csv(fila_csv(fecha_pago=fecha.strftime("%d-%m-%Y"))), "FACTORES")["filas"][0]
+                self.assertEqual(fila["validacion"] == "VALIDA", valida, fila["errores"])
+                if not valida:
+                    self.assertEqual(form.errors["fecha_pago"], [MENSAJE_FECHA_FUTURA])
+                    self.assertEqual(fila["errores"], [{"campo": "fecha_pago", "motivo": MENSAJE_FECHA_FUTURA}])
+
+    def test_el_dia_se_calcula_en_cada_validacion(self):
+        datos = datos_validos(fecha_pago="2026-03-10")
+        for dia, valida in ((date(2026, 3, 9), False), (date(2026, 3, 10), True), (date(2026, 3, 9), False)):
+            with self.subTest(dia=dia), patch("django.utils.timezone.localdate", return_value=dia):
+                form = IngresoManualForm(datos)
+                self.assertEqual(form.fields["fecha_pago"].widget.attrs["max"], dia.isoformat())
+                self.assertEqual(form.is_valid(), valida, form.errors)
+
+    def test_registro_ya_guardado_con_fecha_futura_se_puede_modificar(self):
+        futura = (timezone.localdate() + timedelta(days=30)).isoformat()
+        form = IngresoManualForm(datos_validos(fecha_pago=futura), registro_existente=True)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertNotIn("max", form.fields["fecha_pago"].widget.attrs)
 
 
 class IngresoGenericoTests(SimpleTestCase):

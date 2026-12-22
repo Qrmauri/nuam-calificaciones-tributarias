@@ -131,3 +131,11 @@ test('completar vacíos sin campos vacíos no pide confirmación', () => {
   assert.deepEqual(factors.map(el => el.value), antes);
   assert.equal(nodes.get('zero-status').textContent, 'Todos los campos ya tienen un valor.');
 });
+
+test('una fecha sobre el máximo muestra el mismo mensaje que el servidor', () => {
+  const {nodes, update} = fixture('id_factor_actualizacion');
+  Object.assign(update, {name: 'fecha_pago', type: 'date', value: '2999-01-01',
+    validity: {valid: false, rangeOverflow: true}, validationMessage: 'Mensaje del navegador'});
+  update.dispatch('input');
+  assert.equal(nodes.get('id_factor_actualizacion_client_error').textContent, 'La fecha de pago no puede ser posterior a hoy');
+});

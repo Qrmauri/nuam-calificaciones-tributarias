@@ -1,5 +1,7 @@
+import re
 import secrets
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -50,3 +52,45 @@ class LoginLockTests(TestCase):
         self.intentar(self.password)
         self.user.refresh_from_db()
         self.assertEqual(self.user.intentos_fallidos, 0)
+
+    def test_resending_the_same_form_counts_and_other_browser_or_address_does_not_reset(self):
+        self.intentar("incorrecta")
+        self.intentar("incorrecta")  # Recargar la página de error reenvía exactamente el mismo formulario.
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.intentos_fallidos, 2)
+        otro = Client(HTTP_USER_AGENT="Otro navegador ficticio", REMOTE_ADDR="203.0.113.9")
+        self.intentar("incorrecta", otro)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.esta_bloqueado())
+        for client in (self.client, otro, Client(HTTP_USER_AGENT="Tercero", REMOTE_ADDR="198.51.100.7")):
+            self.assertContains(self.intentar(self.password, client), "Error de inicio de sesión")
+            self.assertNotIn("_auth_user_id", client.session)
+
+    def test_expired_lock_after_real_threshold_allows_login(self):
+        for _ in range(3):
+            self.intentar("incorrecta")
+        despues = timezone.now() + timedelta(minutes=15, seconds=1)
+        with patch("django.utils.timezone.now", return_value=despues):
+            self.assertEqual(self.intentar(self.password).status_code, 302)
+
+    def test_notice_is_identical_whether_or_not_the_account_exists_or_is_locked(self):
+        aviso = "Tras 3 intentos fallidos, la cuenta se bloquea 15 minutos."
+
+        def pagina(username):
+            html = Client().post(reverse("cuentas:ingresar"), {"username": username, "password": "incorrecta"}).content.decode()
+            return re.sub(r'name="csrfmiddlewaretoken" value="[^"]+"', "", html.replace(username, "USUARIO"))
+
+        existente = pagina(self.user.username)
+        self.assertIn(aviso, existente)
+        self.assertEqual(existente, pagina("persona_inexistente"))
+        for _ in range(3):
+            self.intentar("incorrecta")
+        self.assertEqual(existente, pagina(self.user.username))
+        self.assertContains(Client().get(reverse("cuentas:ingresar")), aviso)
+
+    def test_lock_is_logged_once_without_username_or_password(self):
+        secreto = "clave\ntecleada-ficticia"
+        with self.assertLogs("nuam.seguridad", "WARNING") as registro:
+            for _ in range(5):
+                self.intentar(secreto)
+        self.assertEqual(registro.output, [f"WARNING:nuam.seguridad:cuenta_bloqueada usuario_id={self.user.pk} minutos=15"])

@@ -11,7 +11,7 @@ from cargas.csv_format import MAX_BYTES, celda_segura, encabezados, leer_csv, pl
 def fila_csv(tipo="FACTORES", **cambios):
     prefijo = "f" if tipo == "FACTORES" else "m"
     row = {campo: "" for campo in encabezados(tipo)}
-    row.update(ejercicio="2026", mercado="ACC", instrumento="FICTICIO-CSV", fecha_pago="08-12-2026",
+    row.update(ejercicio="2026", mercado="ACC", instrumento="FICTICIO-CSV", fecha_pago="15-01-2026",
                secuencia="1", numero_dividendo="0", tipo_sociedad="A", valor_historico="100",
                descripcion="Ejemplo ficticio; revisión CSV", acogido_isfut="0", factor_actualizacion="0")
     row.update({f"{prefijo}{n}": "0" for n in range(8, 34)})
@@ -37,7 +37,7 @@ class CsvFormatTests(SimpleTestCase):
         row = report["filas"][0]
         self.assertEqual(row["fila"], 2)
         self.assertEqual(row["validacion"], "VALIDA")
-        self.assertEqual(row["limpio"]["datos"]["fecha_pago"], "2026-12-08")
+        self.assertEqual(row["limpio"]["datos"]["fecha_pago"], "2026-01-15")
         self.assertEqual(row["limpio"]["factores"]["8"], "0.60000000")
         self.assertIn("<QA>", row["limpio"]["datos"]["descripcion"])
         self.assertIsNone(row["limpio"]["base"])
@@ -72,7 +72,7 @@ class CsvFormatTests(SimpleTestCase):
         self.assertIn("1.00000001", row["errores"][0]["motivo"])
 
     def test_strict_date_boolean_society_sequence_and_numbers(self):
-        for cambios in ({"fecha_pago": "2026-12-08"}, {"fecha_pago": "31-02-2026"}, {"tipo_sociedad": "B"},
+        for cambios in ({"fecha_pago": "2026-01-15"}, {"fecha_pago": "31-02-2026"}, {"tipo_sociedad": "B"},
                         {"secuencia": "1.0"}, {"secuencia": "10000000000"}, {"secuencia": "-1"},
                         {"acogido_isfut": "false"}, {"ejercicio": "02026"}, {"f8": "0,6"}, {"f8": "6e-1"}):
             with self.subTest(cambios=cambios):

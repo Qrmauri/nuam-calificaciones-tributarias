@@ -1,4 +1,3 @@
-import json
 from decimal import Decimal
 
 from django.contrib import messages
@@ -15,6 +14,7 @@ from auditoria.models import LogOperacion
 from calificaciones import changes
 from calificaciones.diferencias import diferencias_modificacion
 from calificaciones.forms import IngresoManualForm
+from calificaciones.historial import filas_historial
 from calificaciones.models import Calificacion
 from calificaciones.selectors import LLAVE, llave, obtener_visible, vuelve_bolsa
 from catalogo.factores import CATALOGO, PENDIENTES
@@ -48,7 +48,8 @@ def modificar(request, pk):
     token_base = request.POST.get("token_base") if request.method == "POST" else changes.preparar_formulario(request, pk, "MODIFICAR")
     modo = request.POST.get("modo") if request.method == "POST" else request.GET.get("modo", item.metodo_ingreso)
     modo = modo if modo in {"FACTORES", "MONTOS"} else item.metodo_ingreso
-    form = IngresoManualForm(request.POST if request.method == "POST" else None, initial=iniciales(item, modo), modo=modo)
+    form = IngresoManualForm(request.POST if request.method == "POST" else None, initial=iniciales(item, modo), modo=modo,
+        registro_existente=True)
     for campo in LLAVE[:-1]:
         form.fields[campo].disabled = True
     if request.method == "POST" and form.is_valid():
@@ -156,8 +157,8 @@ def historial(request, pk):
         Q(origen="SISTEMA", corredor__isnull=True)), pk=pk)
     logs = LogOperacion.objects.filter(corredor_id=corredor,
         **{"calificacion__"+campo: valor for campo, valor in llave(item).items()}).select_related("usuario")
+    conceptos = catalogo_vigente()
     return render(request, "calificaciones/historial.html", {"item": item,
         "corredor": Corredor.objects.get(pk=corredor), "anulada": changes.version_anulada(request, item),
         "puede_reactivar": contexto.permite(Accion.ANULAR), "eventos": [
-        {"log": log, "antes": json.dumps(log.antes, ensure_ascii=False, indent=2),
-         "despues": json.dumps(log.despues, ensure_ascii=False, indent=2)} for log in logs]})
+        {"log": log, "filas": filas_historial(log.antes, log.despues, conceptos)} for log in logs]})

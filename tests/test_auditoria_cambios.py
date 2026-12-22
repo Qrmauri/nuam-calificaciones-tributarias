@@ -38,6 +38,29 @@ class DatosModificadosTests(SimpleTestCase):
         self.assertEqual(self.campos_cambiados(snapshot(factor_actualizacion=""), snapshot(factor_actualizacion="0")),
                          ["Factor de actualización"])
 
+    def test_cadena_vacia_y_nulo_son_el_mismo_sin_valor(self):
+        # Oracle devuelve "" al leer un texto nulo; en memoria el mismo campo queda en None.
+        for campo in ("tipo_sociedad", "factor_actualizacion", "valor_historico"):
+            self.assertTrue(mismo_valor(campo, "", None), campo)
+            self.assertTrue(mismo_valor(campo, None, ""), campo)
+        self.assertEqual(self.campos_cambiados(snapshot(tipo_sociedad=""), snapshot(tipo_sociedad=None)), [])
+        self.assertEqual(self.campos_cambiados(snapshot(tipo_sociedad=None), snapshot(tipo_sociedad="")), [])
+        self.assertEqual(self.campos_cambiados(snapshot(), snapshot(tipo_sociedad=None)), [])
+
+    def test_de_sin_valor_a_un_valor_y_al_reves_es_cambio(self):
+        for vacio in ("", None):
+            for antes, despues in ((vacio, "A"), ("A", vacio)):
+                filas = cambios_calificacion(snapshot(tipo_sociedad=antes), snapshot(tipo_sociedad=despues))
+                self.assertEqual([(f["campo"], f["antes"], f["despues"]) for f in filas],
+                                 [("Tipo de sociedad", antes, despues)])
+
+    def test_cero_y_falso_no_son_vacios(self):
+        for valor in (0, "0", False):
+            for vacio in ("", None):
+                for campo in ("tipo_sociedad", "valor_historico", "acogido_isfut"):
+                    self.assertFalse(mismo_valor(campo, valor, vacio), (campo, valor, vacio))
+                    self.assertFalse(mismo_valor(campo, vacio, valor), (campo, vacio, valor))
+
     def test_valor_no_convertible_se_compara_como_texto_sin_error(self):
         self.assertFalse(mismo_valor("factor_actualizacion", "abc", "1"))
         self.assertTrue(mismo_valor("factor_actualizacion", "abc", "abc"))
