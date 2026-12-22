@@ -6,8 +6,8 @@ Las pruebas están en `tests/test_seguridad_https_a11y.py` y no usan Oracle ni M
 La integración v0.7.0 incorpora también el PR #15: CSP, `Referrer-Policy` y
 `Cross-Origin-Opener-Policy`. Las pruebas están en `tests/test_issue13.py`. La
 CSP permite recursos propios y bloquea scripts/estilos en línea, objetos y marcos.
-La combinación con OTP y formularios requiere pruebas de regresión y recorrido
-en QA; ninguna cabecera acredita por sí sola un despliegue HTTPS real.
+El QA automatizado del 22/12/2026 sobre `main 58870f3` comprobó la CSP en
+ingreso, ingreso manual, carga y auditoría; ninguna cabecera acredita por sí sola un despliegue HTTPS real.
 
 ## Control de acceso
 

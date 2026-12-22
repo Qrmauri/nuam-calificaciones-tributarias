@@ -119,8 +119,9 @@ hash, cero inicial, caducidad, cinco errores, repetición, reenvío y otros nave
 desactivación/cambios de acceso, bloqueo previo, fallo SMTP, CSRF, destinos seguros,
 consumo concurrente y comando de correo con rollback si falla la auditoría.
 
-Pendiente QA del grupo: envío SMTP real y spam, usabilidad de la pantalla,
-roles/corredores en navegador, TLS/proxy y cookies de despliegue; registrar versión,
+El 22/12/2026 el QA automatizado de Dante aprobó `main 58870f3`, con roles,
+corredores y código recibido en Mailpit. Pendiente QA del grupo: envío SMTP real
+(Gmail) y spam, usabilidad de la pantalla, TLS/proxy y cookies de despliegue; registrar versión,
 usuario, fecha y resultados. Las pruebas locales no acreditan pruebas en QA de Dante.
 
 Referencias técnicas: [autenticación Django](https://docs.djangoproject.com/en/5.2/topics/auth/default/)

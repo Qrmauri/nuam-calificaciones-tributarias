@@ -145,9 +145,10 @@ El [registro de pruebas](RESULTADOS_PRUEBAS.md) documenta 140 pruebas sin SQL,
 Son resultados históricos de distintos controles; no implican una nueva ejecución
 ni deben sumarse a los recuentos antiguos del mismo archivo.
 
-Pendiente de evidencia del **QA de Dante**: PF-01, PF-02, PS-01 y PS-02,
-con fecha, usuario y capturas de resultados. Las pruebas locales no cierran esas
-tarjetas. Solicitar el acceso al ambiente; no inventar URL ni credenciales.
+El **QA de Dante** automatizado aprobó `main 58870f3` el 22/12/2026, con PF-01,
+PF-02, PS-01 y PS-02 (84 comprobaciones; el bloqueo por cinco intentos quedó sin
+ejecutar allí). Siguen pendientes el autenticador con teléfono real, Gmail,
+tablet y teléfono físicos y la etiqueta final. No inventar URL ni credenciales.
 
 Pendiente de nuam: aceptación de HU08/DJ1948, año/versión de la plantilla,
 homologación, fórmulas completas, redondeo definitivo, reglas de F34–F37 y

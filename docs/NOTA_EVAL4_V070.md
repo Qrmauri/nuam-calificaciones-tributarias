@@ -1,5 +1,11 @@
 # Nota para las láminas — integración v0.7.0
 
+> **Actualización del 22/12/2026:** el QA automatizado en el servidor de Dante
+> aprobó `main 58870f3` (84 comprobaciones; el bloqueo por cinco intentos quedó
+> sin ejecutar allí). Siguen pendientes el autenticador con teléfono real, Gmail,
+> tablet y teléfono físicos y la etiqueta final. El texto que sigue, incluida la
+> frase para exponer, es del 19/12/2026.
+
 Preparación del 19/12/2026. Consultar el PR de integración para su estado actual.
 
 **Qué se agregó.** Se reúnen las propuestas de Montserrat sobre CSP, formularios
