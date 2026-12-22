@@ -1,5 +1,6 @@
 from urllib.parse import urlsplit
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login as auth_login
 from django.contrib.auth.decorators import login_required
@@ -51,6 +52,11 @@ class IngresoView(LoginView):
     template_name = "cuentas/ingreso.html"
     authentication_form = IngresoForm
     redirect_authenticated_user = True
+
+    def get_context_data(self, **kwargs):
+        # Aviso fijo, igual para cualquier usuario: no revela si la cuenta existe o está bloqueada.
+        return super().get_context_data(max_intentos=settings.LOGIN_MAX_INTENTOS,
+                                        bloqueo_minutos=settings.LOGIN_BLOQUEO_MINUTOS, **kwargs)
 
     @sensitive_variables()
     def form_valid(self, form):
