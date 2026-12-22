@@ -14,12 +14,15 @@ h1 { font-size: 26px; font-weight: 700; letter-spacing: -.025em; }
 h2 { font-size: 19px; }
 label { font-size: 13px; }
 input, select { border-color: var(--borde-input); background: white; color: var(--texto); padding: .65rem .75rem; }
+/* Campos bloqueados: fondo gris y borde punteado; no dependen solo del color. */
+.field input:disabled, .field select:disabled { background: #e6ebf0; color: var(--texto-2); border: 1px dashed #7d8b9c; cursor: not-allowed; opacity: 1; }
 button, .button { background: var(--navy-900); border-radius: 5px; font-weight: 600; font-size: 13px; }
 .secondary { background: #eef2f6; color: var(--texto); }
 .table-scroll { border-color: var(--borde); border-radius: 6px; }
 th { background: var(--tabla-cab); font-size: 11px; }
 td { font-size: 12px; }
 .factors-head { min-width: 12rem; }
+.tabla-resumida .fixed-date { min-width: 6.5rem; }
 thead .fixed-instrument, thead .fixed-date { background: var(--tabla-cab); }
 fieldset { border-color: var(--borde); border-radius: 6px; }
 .principal > .notice { margin: 16px 32px 0; }

@@ -35,7 +35,7 @@ def listado(request):
     contexto.exigir(Accion.CONSULTAR)
     catalogo = catalogo_vigente()
     form = FiltrosForm(request.GET)
-    queryset = vigentes(request).prefetch_related("factores")
+    queryset = vigentes(request)
     if form.is_valid():
         for campo in ("mercado", "ejercicio"):
             if form.cleaned_data[campo]:
@@ -53,12 +53,22 @@ def listado(request):
         queryset = queryset.none()
     if "limpiar" in request.GET:
         queryset, form = queryset.none(), FiltrosForm()
+    completa = request.GET.get("vista") == "completa"
+    if completa:
+        queryset = queryset.prefetch_related("factores")
     pagina = Paginator(queryset, 20).get_page(request.GET.get("page"))
     parametros = request.GET.copy()
     parametros.pop("page", None)
+    otra_vista = parametros.copy()
+    otra_vista.pop("vista", None)
+    if not completa:
+        otra_vista["vista"] = "completa"
+    if pagina.number > 1:
+        otra_vista["page"] = pagina.number
     return render(request, "calificaciones/listado.html", {
+        "completa": completa, "otra_vista": otra_vista.urlencode(),
         "form": form, "pagina": pagina, "parametros": parametros.urlencode(), "catalogo": catalogo,
-        "filas": [(item, filas_factores(item, catalogo)) for item in pagina],
+        "filas": [(item, filas_factores(item, catalogo) if completa else []) for item in pagina],
         "puede_ingresar": contexto.permite(Accion.INGRESAR),
     })
 

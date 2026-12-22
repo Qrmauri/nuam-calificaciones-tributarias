@@ -10,7 +10,7 @@ register = template.Library()
 def manual_input(field):
     attrs = dict(field.field.widget.attrs)
     descriptions = [f"{field.auto_id}_error", f"{field.auto_id}_client_error"]
-    if field.name in {"numero_dividendo", "factor_actualizacion", "ejercicio"}:
+    if field.name in {"numero_dividendo", "factor_actualizacion"} or (field.name == "ejercicio" and not field.field.disabled):
         descriptions.append(f"{field.auto_id}_help")
     attrs.update({"aria-describedby": " ".join(descriptions),
                   "aria-invalid": "true" if field.errors else "false"})
