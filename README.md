@@ -18,8 +18,8 @@ cuenta puede activar el teléfono como segundo paso en lugar del correo. Las
 cuentas no configuradas conservan su método actual. Requiere preparar una clave
 privada por instalación y la migración incremental `cuentas.0005`. Mauricio
 autorizó integrarlo a `main` mediante el PR #21 para compartirlo con el grupo;
-la revisión posterior y la validación en el QA de Dante siguen pendientes.
-No incluye credenciales ni claves de la demo.
+la revisión posterior y la prueba del autenticador con un teléfono real siguen
+pendientes. No incluye credenciales ni claves de la demo.
 
 Al actualizar con `scripts/oracle_local.ps1`, se conserva automáticamente el
 montaje de `.secrets/totp/totp.key`. **Guardar esa clave original y los volúmenes**:
@@ -27,9 +27,11 @@ no regenerarla ni repetir el enrolamiento. Si falta una clave previamente usada,
 el inicializador detiene la actualización. Consultar la
 [guía para actualizar](COLABORACION.md#actualizar-una-instalación-existente).
 
-La integración F5 reúne CSP, OTP y formularios. Las pruebas automáticas locales
-no equivalen a validación en QA: instalación, SMTP, capturas y etiqueta final
-siguen el [procedimiento para Dante](docs/DESPLIEGUE_QA_V070.md).
+**Estado del QA (22/12/2026):** el QA automatizado en el servidor de Dante aprobó
+`main 58870f3` (84 comprobaciones; el bloqueo por cinco intentos quedó sin
+ejecutar allí). Se hizo con guiones y emulación. Siguen pendientes la prueba del
+autenticador con un teléfono real, la entrega por Gmail, una tablet y un teléfono
+físicos y la etiqueta final. Ver el [procedimiento para Dante](docs/DESPLIEGUE_QA_V070.md).
 La [nota para Eval 4](docs/NOTA_EVAL4_V070.md) distingue lo probado de los pendientes.
 
 Para trabajar con compañeros que usan distintas IA, seguir

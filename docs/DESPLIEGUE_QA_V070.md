@@ -1,5 +1,11 @@
 # F5 — Integración y validación en QA de Dante
 
+> **Actualización del 22/12/2026:** el QA automatizado en el servidor de Dante
+> aprobó `main 58870f3` (84 comprobaciones; el bloqueo por cinco intentos quedó
+> sin ejecutar allí). Siguen pendientes el autenticador con teléfono real, Gmail,
+> tablet y teléfono físicos y la etiqueta final. El texto que sigue conserva lo
+> registrado el 19/12/2026.
+
 Preparación del 19/12/2026. La candidata reúne los PR #15 (CSP), #17 (OTP) y
 #19 (formularios y teclado), conservando sus commits y los créditos del grupo.
 La instalación y las capturas en QA siguen pendientes: Mauricio no dispone de
