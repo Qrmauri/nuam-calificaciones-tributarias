@@ -23,7 +23,10 @@ CAMPOS_NUMERICOS = {"factor_actualizacion", "valor_historico"}
 def mismo_valor(campo, antes, despues):
     """Solo para "Datos modificados": "1" y "1.00000000" son el mismo número.
 
-    Los demás campos, los vacíos y los valores no convertibles se comparan como antes."""
+    "" y None son lo mismo (sin valor): Oracle devuelve "" al leer un texto nulo. 0 y False sí son valores.
+    Los demás campos y los valores no convertibles se comparan como antes."""
+    if antes in (None, "") and despues in (None, ""):
+        return True
     if campo in CAMPOS_NUMERICOS and not isinstance(antes, bool) and not isinstance(despues, bool) \
             and antes is not None and despues is not None:
         try:
