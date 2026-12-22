@@ -54,6 +54,7 @@
       if (el.required && !el.value.trim()) errors.set(el, 'Este campo es obligatorio.');
       else if (el.name === 'ejercicio' && !/^[1-9][0-9]{3}$/.test(el.value.trim())) errors.set(el, 'Escribe un año de cuatro dígitos.');
       else if (el.dataset?.soloNumeros && el.value.trim() && !/^[0-9]+$/.test(el.value.trim())) errors.set(el, 'Ingresa solo números, sin signos, puntos ni espacios.');
+      else if (el.name === 'fecha_pago' && el.validity.rangeOverflow) errors.set(el, 'La fecha de pago no puede ser posterior a hoy');
       else if (!el.validity.valid) errors.set(el, el.validationMessage);
       else if (el.name === 'factor_actualizacion' && el.value.trim()) {
         const parsed = ManualDecimal.parse(el.value, 8, 10);

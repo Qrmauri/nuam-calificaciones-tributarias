@@ -12,7 +12,7 @@ from catalogo.factores import ACTIVOS, PENDIENTES
 def datos_ingreso(modo="MONTOS", **cambios):
     data = {
         "modo": modo, "mercado": "ACC", "ejercicio": "2026", "instrumento": "PRUEBA-FICTICIA",
-        "fecha_pago": "2026-12-01", "valor_historico": "100", "descripcion": "Ejemplo ficticio para pruebas",
+        "fecha_pago": "2026-01-15", "valor_historico": "100", "descripcion": "Ejemplo ficticio para pruebas",
         **{f"f{n}": "0" for n in range(8, 34)},
     }
     data.update({"f8": "60", "f9": "40", "f25": "20"} if modo == "MONTOS" else {"f8": "0.6", "f9": "0.4", "f25": "0.2"})
@@ -119,7 +119,7 @@ class IngresoManualTests(SimpleTestCase):
         self.assertTrue(form.is_valid(), form.errors)
         firmados = form.datos_serializables()
         resumen = dict(form.resumen)
-        for etiqueta, valor in {"Mercado": "Acciones", "Forma de ingreso": "Factores directos", "Fecha de pago": "2026-12-01",
+        for etiqueta, valor in {"Mercado": "Acciones", "Forma de ingreso": "Factores directos", "Fecha de pago": "2026-01-15",
                                 "Acogido a ISFUT": "Sí", "Instrumento no inscrito": "No", "Tipo de sociedad": "Sin especificar",
                                 "Número de dividendo": "0", "Factor de actualización": "0.00000000"}.items():
             self.assertEqual(resumen[etiqueta], valor)

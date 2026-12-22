@@ -1,4 +1,5 @@
 """Bloqueo compartido por los workers: metadatos de autenticación en Oracle."""
+import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -9,6 +10,9 @@ from django.db import transaction
 from django.dispatch import receiver
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
+
+
+logger = logging.getLogger("nuam.seguridad")
 
 
 class BackendConBloqueo(ModelBackend):
@@ -40,11 +44,15 @@ def registrar_fallo(sender, credentials, **kwargs):
         if not user.is_active or user.esta_bloqueado():
             return
         user.intentos_fallidos += 1
-        if user.intentos_fallidos >= settings.LOGIN_MAX_INTENTOS:
+        bloquear = user.intentos_fallidos >= settings.LOGIN_MAX_INTENTOS
+        if bloquear:
             user.bloqueado_hasta = timezone.now() + timedelta(minutes=settings.LOGIN_BLOQUEO_MINUTOS)
             user.intentos_fallidos = 0
             user.version_acceso += 1
         user.save(using="default", update_fields=["intentos_fallidos", "bloqueado_hasta", "version_acceso"])
+    if bloquear:
+        # Solo números: ni el nombre ni la clave tecleados pueden llegar al registro. La hora la pone el formato.
+        logger.warning("cuenta_bloqueada usuario_id=%d minutos=%d", user.pk, settings.LOGIN_BLOQUEO_MINUTOS)
 
 
 @receiver(user_logged_in, dispatch_uid="nuam.login.correcto")

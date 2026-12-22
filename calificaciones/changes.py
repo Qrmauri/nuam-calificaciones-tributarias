@@ -125,7 +125,7 @@ def confirmar_modificacion(request, token):
     payload = _leer(request, token, "MODIFICAR")
     if "datos" not in payload:
         raise ValidationError("Primero debes previsualizar la modificación.")
-    form = IngresoManualForm(payload["datos"])
+    form = IngresoManualForm(payload["datos"], registro_existente=True)
     if not form.is_valid():
         raise ValidationError("La modificación dejó de cumplir las reglas.")
     solicitud = UUID(payload["solicitud"])

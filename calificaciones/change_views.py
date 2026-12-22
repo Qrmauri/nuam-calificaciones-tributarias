@@ -48,7 +48,8 @@ def modificar(request, pk):
     token_base = request.POST.get("token_base") if request.method == "POST" else changes.preparar_formulario(request, pk, "MODIFICAR")
     modo = request.POST.get("modo") if request.method == "POST" else request.GET.get("modo", item.metodo_ingreso)
     modo = modo if modo in {"FACTORES", "MONTOS"} else item.metodo_ingreso
-    form = IngresoManualForm(request.POST if request.method == "POST" else None, initial=iniciales(item, modo), modo=modo)
+    form = IngresoManualForm(request.POST if request.method == "POST" else None, initial=iniciales(item, modo), modo=modo,
+        registro_existente=True)
     for campo in LLAVE[:-1]:
         form.fields[campo].disabled = True
     if request.method == "POST" and form.is_valid():

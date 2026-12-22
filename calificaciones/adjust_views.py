@@ -32,7 +32,7 @@ def ajustar(request, pk=None):
             if payload["objetivo"]["id"] != pk:
                 raise ValidationError("El formulario corresponde a otro registro.")
             item = obtener_visible(request, pk)
-            original = IngresoManualForm(payload.get("datos"))
+            original = IngresoManualForm(payload.get("datos"), registro_existente=True)
             if not original.is_valid():
                 raise ValidationError("La revisión dejó de cumplir las reglas.")
     except ValidationError as error:

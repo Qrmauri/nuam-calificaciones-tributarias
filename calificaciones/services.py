@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connections, transaction
 
 from auditoria.services import AuditoriaService
-from calificaciones.forms import IngresoManualForm
+from calificaciones.forms import MENSAJE_FECHA_FUTURA, IngresoManualForm
 from calificaciones.models import Calificacion, FactorCalificacion
 from calificaciones.snapshots import snapshot_calificacion
 from catalogo.factores import ACTIVOS, VERSION_REGLAS
@@ -41,6 +41,8 @@ def leer_previa(request, token):
         solicitud_id = UUID(payload["solicitud"])
         form = IngresoManualForm(payload["datos"])
         if not form.is_valid():
+            if form.has_error("fecha_pago", "fecha_futura"):
+                raise ValidationError(MENSAJE_FECHA_FUTURA)
             raise ValueError
         return contexto, solicitud_id, form
     except (signing.BadSignature, ValueError, KeyError, TypeError) as error:

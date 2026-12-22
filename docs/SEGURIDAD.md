@@ -61,6 +61,13 @@ modificación. Un rol sin permiso recibe 403 antes de que se lea el token.
 `services.confirmar_ingreso`. Lo pide en `leer_previa`, antes de abrir el token,
 y otra vez con `actor_operativo_bloqueado` dentro de la transacción.
 
+## Bloqueo por intentos fallidos
+
+El ingreso avisa a todos por igual del límite (`LOGIN_MAX_INTENTOS`,
+`LOGIN_BLOQUEO_MINUTOS`) y cada bloqueo queda en el log `nuam.seguridad` como
+`cuenta_bloqueada usuario_id=… minutos=…`. Límites: alguien puede bloquear a
+propósito una cuenta ajena y cerrar su sesión, y no hay límite por origen.
+
 ## Pendientes declarados
 
 - **Cifrado en reposo.** Depende de Oracle (por ejemplo, TDE) y de cómo se

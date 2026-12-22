@@ -10,6 +10,7 @@ from pymongo.errors import PyMongoError
 
 from auditoria.models import LogOperacion
 from auditoria.services import AuditoriaService
+from calificaciones.forms import MENSAJE_FECHA_FUTURA
 from calificaciones.models import Calificacion
 from calificaciones.snapshots import snapshot_calificacion
 from cargas.access import actor_bloqueado, carga_de_sesion, puede_reactivar
@@ -72,6 +73,8 @@ def _confirmar_fila(request, carga_id, fila, resultado_previo, token):
             carga.save(using="default", update_fields=["bloqueo_hasta", "actualizada_en"])
             return resultado_previo
         limpio, errores = validar_fila(fila["datos_originales"], carga.tipo)
+        if any(error["motivo"] == MENSAJE_FECHA_FUTURA for error in errores):
+            raise ValidationError(MENSAJE_FECHA_FUTURA)
         if errores or limpio != fila["limpio"]:
             raise ValidationError("La fila dejó de cumplir las reglas revisadas; vuelve a cargar el archivo.")
         esperado = fila["esperado"]

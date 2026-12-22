@@ -69,6 +69,8 @@ def validar_fila(datos, tipo):
     if not form.is_valid():
         for campo, mensajes in form.errors.items():
             campo_csv = f"{prefijo}{campo[1:]}" if re.fullmatch(r"f[0-9]+", campo) else campo
+            if campo == "fecha_pago" and not fecha:
+                continue  # Ya se informó arriba: un solo error de fecha por fila.
             if campo == NON_FIELD_ERRORS:
                 campo_csv = CAMPO_FILA
             errores.extend({"campo": campo_csv, "motivo": str(mensaje)} for mensaje in mensajes)

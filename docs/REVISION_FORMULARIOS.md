@@ -12,7 +12,7 @@ en el ingreso, navegación con teclado y atajos entre pantallas.
 | Validadores reutilizables | `solo_digitos` (`\A[0-9]+\Z`), `validar_rut` (sin puntos, con guion, módulo 11) y `EnteroEstricto` (entero solo con dígitos; rechaza `12.0`, `+12`, `1_000`, `1e3`). | `config/validadores.py` |
 | Enteros como texto numérico | `ejercicio` (4 dígitos exactos), `valor_historico` y `numero_dividendo` (hasta 10) usan `EnteroEstricto`: `inputmode="numeric"`, `pattern`, `maxlength` y `data-solo-numeros`. | `calificaciones/forms.py` |
 | Montos y factores | `DecimalEstricto` agrega `maxlength` = dígitos + 1 (montos 19, factores 10, factor de actualización 19) e `inputmode="decimal"`. El factor de actualización pasa a texto decimal como los factores y la coma se normaliza a punto antes de enviar (antes el servidor la rechazaba). | `calificaciones/forms.py`, `calificaciones/templatetags/manual_ui.py`, `static/js/ingreso-manual.js` |
-| Fecha de pago | Se valida una fecha real, sin límite 1990 no aprobado. La decisión de integración conserva registros históricos; el rango queda pendiente de nuam. | `calificaciones/forms.py` |
+| Fecha de pago | Fecha real y no posterior a hoy (`timezone.localdate()`, hora de Chile), sin mínimo. Regla del grupo del 22/12/2026, por validar con nuam. Se valida en el servidor en ingreso manual y CSV, al previsualizar y al confirmar; el `max` del navegador es solo ayuda. | `calificaciones/forms.py` |
 | Solo números al escribir | Valida y señala errores sin modificar el número pegado; `-1.5e3` no se convierte en `153`. | `static/js/formularios.js` |
 | Mensaje genérico | "Error de inicio de sesión." para usuario inexistente, clave incorrecta, cuenta inactiva o bloqueada. Contraseña con `max_length` 128, igual que al crearla. El error se anuncia con `role="alert"`. | `cuentas/forms.py`, `cuentas/templates/cuentas/ingreso.html` |
 | Atajos | Alt+1 Inicio (Mi cuenta), Alt+2 Calificaciones, Alt+3 Nueva calificación (OPERADOR y ADMIN), Alt+4 Usuarios (ADMIN), Alt+/ o ? ayuda, Esc cierra. Pista visible en el menú, `aria-keyshortcuts` y botón "Atajos de teclado" en la cabecera. | `static/js/atajos.js`, `cuentas/templates/cuentas/base.html`, `static/css/integracion.css` |
@@ -28,22 +28,34 @@ con Esc y devuelve el foco a donde estaba.
 Linux, Chrome y Firefox usan Alt+1 a Alt+8 para cambiar de pestaña; si choca en
 las pruebas, la alternativa es Alt+Shift+número (decisión del equipo).
 
-## Fecha de pago: propuesta pendiente de validar con nuam
+## Fecha de pago: regla aplicada, por validar con nuam
 
-El PR #19 propuso la opción A. En la integración del 19/12/2026, Mauricio
-confirmó conservar fechas válidas anteriores a 1990 y dejar el límite solo como
-propuesta pendiente de nuam. Las alternativas evaluadas se conservan como contexto:
+El 22/12/2026 el grupo decidió rechazar fechas de pago posteriores a hoy (opción
+B) con el mensaje «La fecha de pago no puede ser posterior a hoy». El SII pide la
+fecha en que el dividendo fue pagado, abonado o puesto a disposición ([DJ 1948,
+columna C1](https://www.sii.cl/declaraciones_juradas/suplemento/2025/instruccionesDJ1948.pdf)).
+No se impone un mínimo: el corredor registra pagos de meses o años anteriores. No
+es una regla confirmada por nuam. Límites:
+
+- Un dividendo anunciado con fecha futura no se puede registrar hasta ese día.
+- Un registro ya guardado con fecha futura se puede modificar, anular y
+  reactivar en la aplicación (la fecha es parte de la llave y no cambia), pero
+  una carga CSV no puede actualizarlo mientras la fecha siga en el futuro.
+- La fuente Bolsa no se toca.
+
+Antes, el 19/12/2026, se había decidido no limitar la fecha. Alternativas
+evaluadas:
 
 | Opción | Regla | Motivo |
 |---|---|---|
-| A (propuesta, no aplicada) | Mínimo 01-01-1990, sin máximo | Podría detectar errores de tipeo, pero también bloquear registros históricos válidos; requiere acuerdo de nuam. |
-| B | Hasta hoy (`timezone.localdate()`) | Calza con un dividendo ya pagado, pero rechazaría dividendos anunciados. |
+| A (mínimo, no aplicado) | Mínimo 01-01-1990, sin máximo | Podría detectar errores de tipeo, pero también bloquear registros históricos válidos; requiere acuerdo de nuam. |
+| B (aplicada, sin mínimo) | Hasta hoy (`timezone.localdate()`) | Calza con un dividendo ya pagado, pero rechazaría dividendos anunciados. |
 | C | Hasta hoy + N días | El N sería arbitrario. |
 | D | Año de la fecha = ejercicio | Depende de si nuam define el ejercicio como año comercial o tributario (pago + 1); si se elige mal, bloquea cargas reales. |
 
-No se impone un mínimo, un máximo ni una relación con el ejercicio sin una
-regla acordada. Ingreso manual y CSV aceptan, por ejemplo, 31-12-1989, pero
-siguen rechazando fechas imposibles como 30-02-1989. El formato CSV conserva
+No se impone un mínimo ni una relación con el ejercicio sin una regla acordada.
+Ingreso manual y CSV aceptan, por ejemplo, 31-12-1989, y rechazan fechas
+imposibles como 30-02-1989 y fechas posteriores a hoy. El formato CSV conserva
 DD-MM-AAAA; el campo HTML y el POST manual usan AAAA-MM-DD.
 
 ## Campos de cada formulario
@@ -121,7 +133,7 @@ muestra. Resultado y captura se completan a mano. Nombre de captura:
 | C10 | Ceros a la izquierda (`0007`) | Enteros: se acepta como 7 | Sí | | | Dante |
 | C11 | Saltarse el navegador (DevTools: quitar `maxlength`/`pattern`/`min`) | El servidor rechaza | Sí | | | Dante |
 | C12 | Fecha de pago 31-12-1989 (manual y CSV) | Se acepta; no hay mínimo aprobado. Una fecha imposible se rechaza. | Sí | | | Dante |
-| C13 | Fecha de pago 01-01-1990 y una futura (10-05-2062) | Se aceptan; rango pendiente de nuam | Sí | | | Dante |
+| C13 | Fecha de pago 01-01-1990 y hoy; mañana (manual y CSV) | Se aceptan las dos primeras; mañana se rechaza con «La fecha de pago no puede ser posterior a hoy» | Sí | | | Dante |
 
 ### Ingreso
 

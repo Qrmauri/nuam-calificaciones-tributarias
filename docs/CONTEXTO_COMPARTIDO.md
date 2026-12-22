@@ -138,7 +138,8 @@ tarjetas. Solicitar el acceso al ambiente; no inventar URL ni credenciales.
 
 Pendiente de nuam: aceptación de HU08/DJ1948, año/versión de la plantilla,
 homologación, fórmulas completas, redondeo definitivo, reglas de F34–F37 y
-rango de la fecha de pago. `ROUND_HALF_UP` y el contrato CSV siguen siendo
+rango de la fecha de pago (desde el 22/12/2026 el grupo rechaza fechas
+posteriores a hoy, por validar). `ROUND_HALF_UP` y el contrato CSV siguen siendo
 propuestas de desarrollo. El mínimo de fecha 01-01-1990 propuesto en el PR #19
 no se aplica: Mauricio confirmó conservar las fechas históricas válidas durante
 la integración del 19/12/2026. Ver [REVISION_FORMULARIOS.md](REVISION_FORMULARIOS.md).

@@ -2,11 +2,15 @@ from decimal import Decimal
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from calculo.services import CalculoFactoresService, ResultadoFactores
 from calculo.validation import ErrorFactores, decimal_no_negativo
 from catalogo.factores import ACTIVOS, CATALOGO, MERCADOS, PENDIENTES
 from config.validadores import EnteroEstricto
+
+
+MENSAJE_FECHA_FUTURA = "La fecha de pago no puede ser posterior a hoy"
 
 
 class DecimalEstricto(forms.DecimalField):
@@ -45,8 +49,13 @@ class IngresoManualForm(forms.Form):
     aplicar_ajustes = forms.BooleanField(required=False, widget=forms.HiddenInput)
     confirmar_recalculo = forms.BooleanField(label="Descartar los ajustes y recalcular los factores desde los montos", required=False)
 
-    def __init__(self, data=None, *args, modo="MONTOS", **kwargs):
+    def __init__(self, data=None, *args, modo="MONTOS", registro_existente=False, **kwargs):
+        """registro_existente: modificación de algo ya guardado. Su fecha es parte de la llave y no se
+        puede cambiar (lo comprueba calificaciones/changes.py), así que no se le aplica el tope de hoy."""
         super().__init__(data, *args, **kwargs)
+        self.registro_existente = registro_existente
+        if not registro_existente:
+            self.fields["fecha_pago"].widget.attrs["max"] = timezone.localdate().isoformat()
         self.modo_ingreso = data.get("modo", modo) if data is not None else modo
         self.initial.setdefault("modo", self.modo_ingreso)
         self.ajustados = frozenset()
@@ -65,6 +74,12 @@ class IngresoManualForm(forms.Form):
         for name, field in self.fields.items():
             if name != "acogido_isfut":
                 field.widget.attrs["aria-describedby"] = f"{self[name].auto_id}_error"
+
+    def clean_fecha_pago(self):
+        fecha = self.cleaned_data["fecha_pago"]
+        if not self.registro_existente and fecha > timezone.localdate():
+            raise ValidationError(MENSAJE_FECHA_FUTURA, code="fecha_futura")
+        return fecha
 
     @property
     def identificacion(self):
@@ -167,7 +182,7 @@ def con_ajustes(original, ajustes):
     datos = original.datos_serializables()
     datos["aplicar_ajustes"] = True
     datos.update({f"ajuste_f{n}": format(ajustes.cleaned_data[f"f{n}"], "f") for n in ACTIVOS})
-    form = IngresoManualForm(datos)
+    form = IngresoManualForm(datos, registro_existente=original.registro_existente)
     if not form.is_valid():
         raise ValidationError("Los factores finales no cumplen rango, precisión o suma F8–F19.")
     return form
