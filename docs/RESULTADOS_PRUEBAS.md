@@ -15,10 +15,25 @@ de 8 hilos, en el `CMD` del `Dockerfile`. Ningún archivo Compose redefine ese c
 
 Con 4 hilos, las 12 conexiones ociosas demoraban 4,7 s a otros usuarios; por eso son 8.
 
-Revisión para usar hilos: Django abre una conexión Oracle por hilo y la cierra al
-terminar cada solicitud (`CONN_MAX_AGE = 0`); el cliente de MongoDB se crea y cierra
-en cada uso; el código no guarda estado global que cambie; los bloqueos de cuenta
-usan `select_for_update` en Oracle. El contenedor sigue siendo de solo lectura, con `/tmp`.
+**Conexiones a Oracle.** Los hilos solos no bastaban: al abrir una conexión por
+solicitud, Oracle rechazaba muchas (`ORA-12516`) con varios usuarios a la vez. Ahora
+cada hilo reutiliza la suya y la comprueba antes de usarla (`CONN_MAX_AGE = 60`,
+`CONN_HEALTH_CHECKS`). Son 16 como máximo; Oracle Free admite 200 procesos.
+
+| Con Oracle y MongoDB reales y temporales, 240 páginas de 24 en 24 | Correctas | Tiempo |
+| --- | --- | --- |
+| `sync`, como en `4f87330` | 240 | 7,2 s |
+| 8 hilos, una conexión por solicitud | 122 y 135, en dos pasadas | 3,6 s |
+| 4 hilos, una conexión por solicitud | 106 y 133, en dos pasadas | 3,4 s |
+| 8 hilos, conexión reutilizada | 240 | 2,1 s |
+
+También a la vez: 12 ingresos, 8 cargas CSV y 5 claves incorrectas, que dejaron la
+cuenta bloqueada. Tras cortar las 16 conexiones desde Oracle, las 240 páginas
+siguientes respondieron bien.
+
+El cliente de MongoDB se crea y cierra en cada uso, el código no guarda estado global
+que cambie y el bloqueo de cuentas usa `select_for_update`. El contenedor sigue
+siendo de solo lectura, con `/tmp`.
 
 Límites: gunicorn ya no corta una solicitud que tarde más de 30 s, y 16 conexiones que
 envíen un encabezado a medias pueden ocupar todos los hilos mientras sigan abiertas.

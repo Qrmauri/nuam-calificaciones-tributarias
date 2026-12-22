@@ -69,7 +69,10 @@ DATABASES = {
         "NAME": os.getenv("ORACLE_DSN", ""),
         "USER": os.getenv("ORACLE_USER", ""),
         "PASSWORD": os.getenv("ORACLE_PASSWORD", ""),
-        "CONN_MAX_AGE": 0,
+        # Cada hilo de gunicorn reutiliza su conexión y la comprueba antes de usarla. Abrir una por
+        # solicitud, con varios usuarios a la vez, hace que Oracle rechace conexiones (ORA-12516).
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
         "OPTIONS": {
             "tcp_connect_timeout": env_positive_int("ORACLE_CONNECT_TIMEOUT_SECONDS", 5),
             "retry_count": 0,
