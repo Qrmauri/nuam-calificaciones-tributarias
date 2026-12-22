@@ -2,7 +2,8 @@
 {% block title %}Revisar modificación{% endblock %}{% block main_class %}wide{% endblock %}
 {% block content %}<h1>Revisar modificación</h1>
 <p>{{ item.instrumento }}. El cambio aún no está guardado. La versión revisada se comprobará al confirmar.</p>
-<p>{{ form.cleaned_data.descripcion }}</p>
+<p><strong>Descripción:</strong> {{ form.cleaned_data.descripcion }}</p>
+{% include 'calificaciones/_diferencias.html' %}
 <div class="table-scroll" role="region" aria-label="Factores modificados" tabindex="0"><table><caption>Factores que se confirmarán</caption><thead><tr><th scope="col">Factor</th><th scope="col">Concepto provisional</th><th scope="col">Valor</th></tr></thead><tbody>
 {% for factor in factores %}<tr><th scope="row">F{{ factor.numero }}</th><td>{{ factor.concepto }}</td><td>{{ factor.valor|factor8 }}</td></tr>{% endfor %}
 </tbody></table></div>

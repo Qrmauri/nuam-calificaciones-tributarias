@@ -7,6 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from calificaciones import changes, services
+from calificaciones.diferencias import diferencias_modificacion
 from calificaciones.forms import FactoresFinalesForm, IngresoManualForm, con_ajustes
 from calificaciones.selectors import obtener_visible
 from catalogo.factores import CATALOGO
@@ -55,4 +56,5 @@ def ajustar(request, pk=None):
         "monto": original.cleaned_data.get(f"f{n}")} for n, concepto in catalogo_vigente()]
     return render(request, "calificaciones/previa_cambio.html" if item else "calificaciones/previa.html",
         {"item": item, "form": original, "token": token, "factores": factores,
+         "diferencias": diferencias_modificacion(item, original, [(f["numero"], f["concepto"]) for f in factores]) if item else None,
          "ajustes_form": ajustes if status == 400 else original.formulario_ajustes}, status=status)

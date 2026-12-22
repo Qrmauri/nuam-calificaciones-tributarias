@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from auditoria.models import LogOperacion
 from calificaciones import changes
+from calificaciones.diferencias import diferencias_modificacion
 from calificaciones.forms import IngresoManualForm
 from calificaciones.models import Calificacion
 from calificaciones.selectors import LLAVE, llave, obtener_visible, vuelve_bolsa
@@ -59,7 +60,8 @@ def modificar(request, pk):
             factores = [{"numero": n, "concepto": nombre, "valor": form.resultado.factores.get(n),
                 "monto": form.cleaned_data.get(f"f{n}") if modo == "MONTOS" else None} for n, nombre in catalogo_vigente()]
             return render(request, "calificaciones/previa_cambio.html", {"item": item, "form": form,
-                "token": token, "factores": factores})
+                "token": token, "factores": factores,
+                "diferencias": diferencias_modificacion(item, form, [(f["numero"], f["concepto"]) for f in factores])})
     return render(request, "calificaciones/nuevo.html", {"form": etiquetar_formulario(form, catalogo_vigente()), "pendientes": PENDIENTES,
         "titulo": "Modificar calificación", "edicion": True, "token_base": token_base, "item": item})
 
