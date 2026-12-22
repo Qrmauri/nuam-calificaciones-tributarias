@@ -8,6 +8,7 @@ from auditoria.views import listado as log_compatibilidad
 from django.contrib.auth.views import LogoutView
 
 handler403 = "cuentas.control_acceso.prohibido"
+handler404 = "cuentas.control_acceso.no_encontrado"
 
 urlpatterns = [
     path("salir/", LogoutView.as_view(), name="logout"),

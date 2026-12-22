@@ -22,15 +22,24 @@ nueva nace protegida aunque su vista olvide pedir sesión, y una prueba recorre
 
 | Situación | Respuesta |
 | --- | --- |
-| Enlace interno abierto sin cookie de sesión (GET, POST u otro método) | 403 |
-| Sesión vencida o desconocida, con la cookie todavía presente | Al ingreso, con `next` |
-| Cookie de sesión copiada a otro navegador | 403 y se cierra esa sesión en el servidor |
-| Cuenta con sesión, pero sin permiso para la página | 403 con el mensaje de permisos |
-| Registro de otro corredor o inexistente | 404, igual en ambos casos |
-| Dirección que no existe | 404 |
+| Enlace interno abierto sin cookie de sesión (GET, POST u otro método) | 404, idéntico al de una dirección inexistente |
+| Cookie de sesión copiada a otro navegador | El mismo 404, y se cierra esa sesión en el servidor |
+| Dirección que no existe, sin sesión | 404 |
+| Sesión vencida o cookie desconocida, en cualquier dirección no pública | Al ingreso, con `next` |
+| Registro de otro corredor o inexistente, con sesión | 404, igual en ambos casos |
+| Rol sin permiso, con sesión | 403 con el mensaje de permisos, exista o no el registro |
+
+**Por qué 404 y no 403.** Un 403 confirma que la dirección existe. Para que no haya
+diferencias, la solicitud rechazada recorre el mismo camino que una dirección
+inexistente: mismos middlewares, página, cabeceras y cookies. También ocurre si a la
+dirección le falta la barra final. Las pruebas comparan la respuesta completa.
+
+**Cookie inventada.** Antes permitía distinguir: una dirección real llevaba al ingreso
+y una inexistente daba 404. Ahora ambas llevan al ingreso. Quien tenía una sesión
+vencida y escribe mal una dirección ve el 404 después de ingresar.
 
 Al vencer una sesión, la respuesta que lleva al ingreso también borra la cookie.
-Si otra pestaña pide después una página interna, recibe el 403 con el botón de ingreso.
+Si otra pestaña pide después una página interna, recibe el 404 con el enlace al ingreso.
 
 **Sesión ligada al navegador.** Cada ingreso completo (contraseña, código por
 correo o autenticador) crea un secreto aleatorio en la cookie `nuam_navegador`:
@@ -43,11 +52,13 @@ autenticada ni cookie de navegador.
 **Sesiones anteriores a esta versión.** No tienen huella y no se pueden comprobar:
 se cierran y se pide ingresar de nuevo. No hay migraciones.
 
-**Página 403.** Sin sesión válida muestra siempre el mismo texto y una referencia
-aleatoria. No dice el motivo ni si el recurso existe. Se envía con `no-store`.
+**Páginas de error.** El 404 sin sesión dice «No encontramos lo que buscas», ofrece
+«Iniciar sesión» y no lleva referencia. El 403 por rol conserva su mensaje, con una
+referencia aleatoria. Si los datos de la cuenta cambian durante la sesión, esta se
+cierra con un 403 genérico en cualquier dirección. Ambas páginas usan `no-store`.
 
-**Registro.** Cada rechazo deja una línea en el log de `web`, con la misma
-referencia que ve la persona:
+**Registro.** Cada rechazo deja una línea en el log de `web`, con hora, motivo y
+referencia. En los 404 esa referencia es solo interna:
 
 ```text
 2026-12-22 09:15:02,118 WARNING nuam.seguridad: acceso_denegado ref=7F3A09BC usuario=operador_a metodo=GET ruta=/calificaciones/12/ motivo=otro_navegador
@@ -67,7 +78,10 @@ Django en `django.security.csrf`, sin referencia.
 - **Cambiar de User-Agent cierra la sesión.** Ocurre al activar la emulación de
   tablet o «Sitio de escritorio» después de ingresar, o al actualizar el navegador.
   Hay que activarlo antes de ingresar.
-- Quien tenga una cookie de sesión copiada puede cerrar esa sesión, pero no usarla.
+- Quien tenga una cookie de sesión copiada puede cerrar esa sesión, pero no usarla. La
+  respuesta le permite saber que la cookie era válida: recibe 404 en vez de ir al ingreso.
+- Las rutas públicas (ingreso, códigos, salida y salud) sí se distinguen.
+- Se igualó el contenido de las respuestas, no su tiempo; esa diferencia no se midió.
 - El User-Agent por sí solo no identifica un navegador: el control principal es el secreto.
 
 ## Cabeceras y cookies vigentes

@@ -20,9 +20,10 @@ from cargas.models import Carga
 from cuentas import otp, totp
 from cuentas.control_acceso import COOKIE_NAVEGADOR, HUELLA_AGENTE, HUELLA_SECRETO
 from cuentas.models import AutenticadorTOTP, Corredor, Usuario
+from tests.test_control_acceso import completa
 from tests.test_ingreso_manual import datos_ingreso
 
-MENSAJE = "No tienes autorización para acceder a este recurso."
+MENSAJE = "No encontramos lo que buscas"
 CHROME = "Mozilla/5.0 (X11; Linux x86_64) Chrome/143.0"
 FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Firefox/146.0"
 
@@ -74,8 +75,8 @@ class ControlAccesoOracleTests(TestCase):
         clave = original.cookies[settings.SESSION_COOKIE_NAME].value
         with self.assertLogs("nuam.seguridad") as registro:
             response = intruso.get(reverse("cuentas:cuenta"))
-        self.assertContains(response, MENSAJE, status_code=403)
-        self.assertNotContains(response, user.username, status_code=403)
+        self.assertEqual(completa(response)[:3], completa(Client().get("/no-existe/"))[:3])
+        self.assertNotContains(response, user.username, status_code=404)
         self.assertIn(f"usuario={user.username} ", registro.output[0])
         self.assertIn("motivo=otro_navegador", registro.output[0])
         self.assertFalse(Session.objects.filter(session_key=clave).exists())
@@ -153,17 +154,58 @@ class ControlAccesoOracleTests(TestCase):
         pagina = client.post(reverse("calificaciones:nuevo"), datos_ingreso())
         intruso = self.copiar(client, FIREFOX)
         response = intruso.post(reverse("calificaciones:confirmar"), {"token": pagina.context["token"]})
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 404)
         self.assertEqual(LogOperacion.objects.count(), 0)
 
-    def test_enlace_copiado_sin_sesion_responde_igual_exista_o_no_el_registro(self):
-        propia = self.alta(self.op_a)
-        paginas = []
-        for pk in (propia.pk, propia.pk + 9999):
-            response = Client().get(reverse("calificaciones:detalle", args=[pk]))
-            self.assertEqual(response.status_code, 403)
-            paginas.append(re.sub(r"Referencia: \w+", "", response.content.decode()))
-        self.assertEqual(*paginas)
+    def test_sin_sesion_propio_ajeno_inexistente_y_direccion_falsa_son_identicos(self):
+        uno, otro = self.alta(self.op_a), self.alta(self.op_b)
+        rutas = [reverse(f"calificaciones:{nombre}", args=[pk]) for pk in (uno.pk, otro.pk, otro.pk + 9999)
+                 for nombre in ("detalle", "historial", "modificar", "anular", "reactivar")]
+        for metodo in ("get", "post"):
+            respuestas = {completa(getattr(Client(HTTP_USER_AGENT=CHROME), metodo)(ruta))
+                          for ruta in (*rutas, "/no-existe/", "/calificaciones/abc/")}
+            self.assertEqual(len(respuestas), 1)
+            self.assertEqual(respuestas.pop()[0], 404)
+
+    def test_cookie_copiada_propio_ajeno_inexistente_y_direccion_falsa_son_identicos(self):
+        uno, otro = self.alta(self.op_a), self.alta(self.op_b)
+        respuestas = set()
+        for ruta in (*(reverse("calificaciones:detalle", args=[pk]) for pk in (uno.pk, otro.pk, otro.pk + 9999)),
+                     "/no-existe/"):
+            client, _ = self.ingresar(self.op_a)
+            respuestas.add(completa(self.copiar(client, FIREFOX).get(ruta)))
+            self.assertNotIn("_auth_user_id", client.session)
+        self.assertEqual(len(respuestas), 1)
+        self.assertEqual(respuestas.pop()[0], 404)
+
+    def test_rol_sin_permiso_recibe_el_mismo_403_exista_o_no_el_registro(self):
+        propia, ajena = self.alta(self.op_a), self.alta(self.op_b)
+        logs = [LogOperacion.objects.get(corredor=c).pk for c in (self.a, self.b)]
+        cargas = [self.carga(self.op_a), self.carga(self.op_b)]
+        calificaciones, falso = [propia.pk, ajena.pk, ajena.pk + 9999], 10 ** 9
+        usuarios, corredores = [self.op_a.pk, self.op_b.pk, falso], [self.a.pk, self.b.pk, falso]
+        casos = {
+            self.op_a: [("calificaciones:" + nombre, calificaciones) for nombre in
+                        ("modificar", "ajustar-modificacion", "confirmar-modificacion", "anular", "reactivar")]
+                       + [("auditoria:detalle", [*logs, falso])],
+            self.rev_a: [("cargas:confirmar", [*cargas, uuid4()]), ("cargas:cancelar", [*cargas, uuid4()])],
+        }
+        comunes = [("cuentas:usuario-editar", usuarios), ("cuentas:usuario-clave", usuarios),
+                   ("cuentas:corredor-editar", corredores), ("catalogo:editar", [8, 20, falso])]
+        solo_post = {"calificaciones:ajustar-modificacion", "calificaciones:confirmar-modificacion",
+                     "cargas:confirmar", "cargas:cancelar"}
+        for user, rutas in casos.items():
+            client, _ = self.ingresar(user)
+            for nombre, objetivos in rutas + comunes:
+                metodos = {"auditoria:detalle": ("get",)}.get(nombre, ("post",) if nombre in solo_post else ("get", "post"))
+                for metodo in metodos:
+                    with self.subTest(rol=user.rol, ruta=nombre, metodo=metodo):
+                        respuestas = {self.sin_azar(getattr(client, metodo)(reverse(nombre, args=[pk])))
+                                      for pk in objetivos}
+                        self.assertEqual(len(respuestas), 1)
+                        respuesta = respuestas.pop()
+                        self.assertEqual(respuesta[0], 403)
+                        self.assertIn("No tienes acceso a esta página", respuesta[2])
 
     def test_sesion_vencida_vuelve_al_ingreso_y_despues_al_destino(self):
         client, _ = self.ingresar(self.op_a)
@@ -192,7 +234,7 @@ class ControlAccesoOracleTests(TestCase):
         self.assertEqual(response.cookies[settings.SESSION_COOKIE_NAME]["max-age"], 0)
         self.assertFalse(Session.objects.filter(session_key=clave).exists())
         client = Client(HTTP_USER_AGENT=CHROME)  # el navegador ya descartó ambas cookies
-        self.assertEqual(client.get(reverse("cuentas:cuenta")).status_code, 403)
+        self.assertEqual(client.get(reverse("cuentas:cuenta")).status_code, 404)
         self.ingresar(self.op_a, client)
         self.assertNotEqual(client.cookies[COOKIE_NAVEGADOR].value, primero)
         self.assertLigada(client)
@@ -230,13 +272,21 @@ class ControlAccesoOracleTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         return confirmar_ingreso(request, preparar_ingreso(request, form))[0]
 
+    def carga(self, user):
+        return Carga.objects.create(corredor=user.corredor, usuario=user, tipo="MONTOS", nombre_archivo="ficticio.csv",
+                                    hash_archivo="0" * 64, hash_informe="0" * 64, version_csv="1", version_reglas="1",
+                                    estado="LISTA", total_leidas=1, total_validas=1, rechazadas_validacion=0).pk
+
+    def sin_azar(self, response):
+        """Respuesta completa, sin el token CSRF ni la referencia: cambian en cada solicitud."""
+        cuerpo = re.sub(r'name="csrfmiddlewaretoken" value="\w+"|Referencia: \w+', "", response.content.decode())
+        return response.status_code, response.reason_phrase, cuerpo, tuple(sorted(response.items())), \
+            tuple(sorted(response.cookies))
+
     def assertMismo404(self, client, metodo, ajena, inexistente):
-        paginas = []
-        for ruta in (ajena, inexistente):
-            response = getattr(client, metodo)(ruta)
-            self.assertEqual(response.status_code, 404, (metodo, ruta))
-            paginas.append(re.sub(r'name="csrfmiddlewaretoken" value="\w+"', "", response.content.decode()))
-        self.assertEqual(*paginas)
+        respuestas = {self.sin_azar(getattr(client, metodo)(ruta)) for ruta in (ajena, inexistente)}
+        self.assertEqual(len(respuestas), 1)
+        self.assertEqual(respuestas.pop()[0], 404)
 
     def test_registro_ajeno_e_inexistente_son_el_mismo_404(self):
         ajena = self.alta(self.op_b)
@@ -253,13 +303,11 @@ class ControlAccesoOracleTests(TestCase):
                             reverse("auditoria:detalle", args=[log_ajeno.pk + 9999]))
 
     def test_carga_ajena_e_inexistente_son_el_mismo_404(self):
-        ajena = Carga.objects.create(corredor=self.b, usuario=self.op_b, tipo="MONTOS", nombre_archivo="ficticio.csv",
-                                     hash_archivo="0" * 64, hash_informe="0" * 64, version_csv="1", version_reglas="1",
-                                     estado="LISTA", total_leidas=1, total_validas=1, rechazadas_validacion=0)
+        ajena = self.carga(self.op_b)
         client, _ = self.ingresar(self.op_a)
         for metodo, ruta in (("get", "detalle"), ("post", "confirmar"), ("post", "cancelar"), ("get", "rechazos")):
             with self.subTest(ruta=ruta):
-                self.assertMismo404(client, metodo, reverse(f"cargas:{ruta}", args=[ajena.pk]),
+                self.assertMismo404(client, metodo, reverse(f"cargas:{ruta}", args=[ajena]),
                                     reverse(f"cargas:{ruta}", args=[uuid4()]))
 
     def test_registro_de_rechazos_sin_secretos(self):

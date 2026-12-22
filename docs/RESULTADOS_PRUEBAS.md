@@ -1,5 +1,22 @@
 # Resultados de pruebas del proyecto
 
+## 404 idéntico en vez de 403 — rama `feature/control-acceso`, 22/12/2026
+
+Cambio de decisión posterior a la sección «Control de acceso» de más abajo: un acceso
+sin sesión o con una cookie copiada responde como una dirección inexistente.
+
+| Control | Resultado |
+| --- | --- |
+| Suite `tests`, contenedor sin red | 231 aprobadas. |
+| Suite completa `oracle_tests`, Oracle y MongoDB reales y temporales | 202 aprobadas, en dos grupos: 98 y 104. |
+| `node --test` de los tres archivos JavaScript | 18 aprobadas. |
+| Quitar cada control por separado (17 variantes) | Las pruebas fallan en las 17. |
+| Comparación byte a byte por HTTP real, sin sesión y con cookie inventada | 216 respuestas; una sola distinta por método y caso. |
+| Dos perfiles de Chrome y Firefox, por script | 59 de 59 comprobaciones. |
+| Varios usuarios a la vez, con hilos | Sin errores; ver la sección del error 500. |
+
+La comparación excluye solo la fecha y, en la redirección, la propia dirección pedida.
+
 ## Error 500 tras 30 segundos sin uso — rama `feature/control-acceso`, 22/12/2026
 
 El navegador puede abrir una conexión y dejarla sin usar. El trabajador `sync` de
