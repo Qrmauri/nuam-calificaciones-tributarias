@@ -1,5 +1,29 @@
 # Resultados de pruebas del proyecto
 
+## Control de acceso unido a `main` — rama `feature/control-acceso`, 22/12/2026
+
+Resultado final de la rama, con `main` `26547b9` (PR #25, #26 y #27) ya unido. Las tres
+secciones siguientes son los pasos previos y conservan sus cifras.
+
+| Control | Resultado |
+| --- | --- |
+| Suite `tests`, contenedor sin red | 256 aprobadas. |
+| Suite completa `oracle_tests`, Oracle y MongoDB reales y temporales | 210 aprobadas, en dos grupos: 121 y 89. |
+| `node --test` de los tres archivos JavaScript | 19 aprobadas. |
+| `check_compose.py --oracle-local`, con y sin TOTP | Válido. |
+| Quitar cada control por separado (20 variantes) | Las pruebas fallan en las 20. |
+| Dos perfiles de Chrome y Firefox, por script | 63 de 63 comprobaciones. |
+| Comparación byte a byte por HTTP real, sin sesión y con cookie inventada | 216 respuestas, sin diferencias. |
+| Con hilos, a la vez: 12 ingresos, 240 páginas y 8 cargas CSV | Sin errores. |
+
+Cambio de esta etapa: si el secreto del navegador es correcto y solo cambió el
+User-Agent, la sesión se cierra y se vuelve al ingreso con `next`; antes daba 404.
+La unión tuvo un solo conflicto, en `docs/CONTEXTO_COMPARTIDO.md`: se conservaron
+ambas secciones.
+
+Una revisión independiente, sobre `59d9f8a` y anterior al cambio del User-Agent, no encontró fallas graves. Quedan abiertos
+sus hallazgos menores y los que ya estaban en `4f87330`; no se corrigieron aquí.
+
 ## 404 idéntico en vez de 403 — rama `feature/control-acceso`, 22/12/2026
 
 Cambio de decisión posterior a la sección «Control de acceso» de más abajo: un acceso
