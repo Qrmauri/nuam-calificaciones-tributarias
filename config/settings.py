@@ -37,9 +37,11 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Antes de ControlAcceso para que sus 403 también lleven X-Frame-Options.
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "cuentas.control_acceso.ControlAccesoMiddleware",
     "cuentas.middleware.ContextoCorredorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
-    "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "cuentas.totp_views.ExigirAutenticador",
 ]
 ROOT_URLCONF = "config.urls"
@@ -67,7 +69,10 @@ DATABASES = {
         "NAME": os.getenv("ORACLE_DSN", ""),
         "USER": os.getenv("ORACLE_USER", ""),
         "PASSWORD": os.getenv("ORACLE_PASSWORD", ""),
-        "CONN_MAX_AGE": 0,
+        # Cada hilo de gunicorn reutiliza su conexión y la comprueba antes de usarla. Abrir una por
+        # solicitud, con varios usuarios a la vez, hace que Oracle rechace conexiones (ORA-12516).
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
         "OPTIONS": {
             "tcp_connect_timeout": env_positive_int("ORACLE_CONNECT_TIMEOUT_SECONDS", 5),
             "retry_count": 0,

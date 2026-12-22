@@ -5,6 +5,7 @@ import re
 from django.core import mail
 
 from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
@@ -84,6 +85,8 @@ class OracleCuentasTests(TestCase):
         self.assertNotContains(response, self.b.nombre)
 
     def test_expired_session_on_confirm_returns_to_list_with_notice(self):
+        self.ingresar()
+        Session.objects.all().delete()
         destino = self.client.post(reverse("calificaciones:confirmar"), {"token": "x"}).url
         response = self.client.post(destino, {"username": "operador_a", "password": self.password}, follow=True)
         self.assertRedirects(response, reverse("calificaciones:listado"))

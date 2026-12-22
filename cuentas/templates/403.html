@@ -7,8 +7,9 @@
 {% if admin_contexto and not corredor_admin %}<p>Para trabajar con calificaciones o cargas, primero <a href="{% url 'cuentas:seleccionar-corredor' %}">elige un corredor</a>.</p>{% endif %}
 <div class="actions"><a class="button" href="{% url 'calificaciones:listado' %}">Ir a Calificaciones</a><a href="{% url 'cuentas:cuenta' %}">Ver mi cuenta</a></div>
 {% else %}
-<h1>Vuelve a iniciar sesión</h1>
-<p>Tu sesión dejó de ser válida, por ejemplo porque cambiaron los datos de tu cuenta.</p>
+<h1>Acceso denegado</h1>
+<p>No tienes autorización para acceder a este recurso.</p>
 <div class="actions"><a class="button" href="{% url 'cuentas:ingresar' %}">Iniciar sesión</a></div>
 {% endif %}
+{% if referencia %}<p class="muted">Referencia: {{ referencia }}</p>{% endif %}
 {% endblock %}

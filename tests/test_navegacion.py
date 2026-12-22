@@ -12,6 +12,7 @@ from django.urls import URLPattern, get_resolver, reverse
 from cuentas.access import PERMISOS, Accion
 from cuentas.models import Corredor, Usuario
 from cuentas.views import DESCRIPCION_PERMISOS, RUTAS_SOLO_POST, IngresoView
+from tests.navegador import ligar_cliente
 
 
 @override_settings(SESSION_ENGINE="django.contrib.sessions.backends.signed_cookies")
@@ -31,6 +32,7 @@ class PaginasConSesionTests(SimpleTestCase):
     def fijar_corredor(self, client, corredor_id):
         session = client.session
         session["corredor_id"] = corredor_id
+        ligar_cliente(client, session)
         session.save()
         # Con sesiones firmadas, la cookie es el contenido: cambia en cada guardado.
         client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
@@ -81,11 +83,13 @@ class PaginasConSesionTests(SimpleTestCase):
         self.assertNotContains(response, "Modificar calificaciones")
         self.assertNotContains(response, reverse("cuentas:mi-corredor"))
 
-    def test_invalidated_session_asks_to_log_in_again(self):
+    def test_invalidated_session_is_denied_without_telling_why(self):
         client = self.entrar()
         self.fijar_corredor(client, 8)
         response = client.get(reverse("cuentas:cuenta"))
-        self.assertContains(response, "Vuelve a iniciar sesión", status_code=403)
+        self.assertContains(response, "Acceso denegado", status_code=403)
+        self.assertContains(response, "Iniciar sesión", status_code=403)
+        self.assertNotContains(response, "datos de tu cuenta", status_code=403)
         self.assertNotContains(response, "persona", status_code=403)
 
 

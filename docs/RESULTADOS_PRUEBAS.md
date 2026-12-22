@@ -1,5 +1,109 @@
 # Resultados de pruebas del proyecto
 
+## Control de acceso unido a `main` — rama `feature/control-acceso`, 22/12/2026
+
+Resultado final de la rama, con `main` `26547b9` (PR #25, #26 y #27) ya unido. Las tres
+secciones siguientes son los pasos previos y conservan sus cifras.
+
+| Control | Resultado |
+| --- | --- |
+| Suite `tests`, contenedor sin red | 256 aprobadas. |
+| Suite completa `oracle_tests`, Oracle y MongoDB reales y temporales | 210 aprobadas, en dos grupos: 121 y 89. |
+| `node --test` de los tres archivos JavaScript | 19 aprobadas. |
+| `check_compose.py --oracle-local`, con y sin TOTP | Válido. |
+| Quitar cada control por separado (20 variantes) | Las pruebas fallan en las 20. |
+| Dos perfiles de Chrome y Firefox, por script | 63 de 63 comprobaciones. |
+| Comparación byte a byte por HTTP real, sin sesión y con cookie inventada | 216 respuestas, sin diferencias. |
+| Con hilos, a la vez: 12 ingresos, 240 páginas y 8 cargas CSV | Sin errores. |
+
+Cambio de esta etapa: si el secreto del navegador es correcto y solo cambió el
+User-Agent, la sesión se cierra y se vuelve al ingreso con `next`; antes daba 404.
+La unión tuvo un solo conflicto, en `docs/CONTEXTO_COMPARTIDO.md`: se conservaron
+ambas secciones.
+
+Una revisión independiente, sobre `59d9f8a` y anterior al cambio del User-Agent, no encontró fallas graves. Quedan abiertos
+sus hallazgos menores y los que ya estaban en `4f87330`; no se corrigieron aquí.
+
+## 404 idéntico en vez de 403 — rama `feature/control-acceso`, 22/12/2026
+
+Cambio de decisión posterior a la sección «Control de acceso» de más abajo: un acceso
+sin sesión o con una cookie copiada responde como una dirección inexistente.
+
+| Control | Resultado |
+| --- | --- |
+| Suite `tests`, contenedor sin red | 231 aprobadas. |
+| Suite completa `oracle_tests`, Oracle y MongoDB reales y temporales | 202 aprobadas, en dos grupos: 98 y 104. |
+| `node --test` de los tres archivos JavaScript | 18 aprobadas. |
+| Quitar cada control por separado (17 variantes) | Las pruebas fallan en las 17. |
+| Comparación byte a byte por HTTP real, sin sesión y con cookie inventada | 216 respuestas; una sola distinta por método y caso. |
+| Dos perfiles de Chrome y Firefox, por script | 59 de 59 comprobaciones. |
+| Varios usuarios a la vez, con hilos | Sin errores; ver la sección del error 500. |
+
+La comparación excluye solo la fecha y, en la redirección, la propia dirección pedida.
+
+## Error 500 tras 30 segundos sin uso — rama `feature/control-acceso`, 22/12/2026
+
+El navegador puede abrir una conexión y dejarla sin usar. El trabajador `sync` de
+gunicorn le dedicaba un proceso entero y a los 30 s la cortaba con un 500, que el
+navegador podía mostrar en el clic siguiente. Se cambió a `gthread`, con 2 procesos
+de 8 hilos, en el `CMD` del `Dockerfile`. Ningún archivo Compose redefine ese comando.
+
+| Prueba, sin Oracle | `4f87330` | Con hilos |
+| --- | --- | --- |
+| Conexión abierta sin enviar datos | 500 a los 30 s | Se cierra a los 7 s, sin respuesta |
+| Peor espera de otros usuarios con 12 conexiones ociosas | Más de 45 s; con solo 2 ociosas, 33 s | 0,01 s |
+| 300 solicitudes, 30 a la vez | 300 correctas | 300 correctas |
+
+Con 4 hilos, las 12 conexiones ociosas demoraban 4,7 s a otros usuarios; por eso son 8.
+
+**Conexiones a Oracle.** Los hilos solos no bastaban: al abrir una conexión por
+solicitud, Oracle rechazaba muchas (`ORA-12516`) con varios usuarios a la vez. Ahora
+cada hilo reutiliza la suya y la comprueba antes de usarla (`CONN_MAX_AGE = 60`,
+`CONN_HEALTH_CHECKS`). Son 16 como máximo; Oracle Free admite 200 procesos.
+
+| Con Oracle y MongoDB reales y temporales, 240 páginas de 24 en 24 | Correctas | Tiempo |
+| --- | --- | --- |
+| `sync`, como en `4f87330` | 240 | 7,2 s |
+| 8 hilos, una conexión por solicitud | 122 y 135, en dos pasadas | 3,6 s |
+| 4 hilos, una conexión por solicitud | 106 y 133, en dos pasadas | 3,4 s |
+| 8 hilos, conexión reutilizada | 240 | 2,1 s |
+
+También a la vez: 12 ingresos, 8 cargas CSV y 5 claves incorrectas, que dejaron la
+cuenta bloqueada. Tras cortar las 16 conexiones desde Oracle, las 240 páginas
+siguientes respondieron bien.
+
+El cliente de MongoDB se crea y cierra en cada uso, el código no guarda estado global
+que cambie y el bloqueo de cuentas usa `select_for_update`. El contenedor sigue
+siendo de solo lectura, con `/tmp`.
+
+Límites: gunicorn ya no corta una solicitud que tarde más de 30 s, y 16 conexiones que
+envíen un encabezado a medias pueden ocupar todos los hilos mientras sigan abiertas.
+Un navegador no hace eso; en producción lo resuelve el proxy que también da HTTPS.
+
+## Control de acceso — rama `feature/control-acceso`, 22/12/2026
+
+Base `4f87330`. Sin migraciones, dependencias ni JavaScript nuevos.
+
+| Control | Resultado |
+| --- | --- |
+| `python manage.py test tests --settings=tests.settings --noinput`, contenedor sin red | 228 aprobadas (207 anteriores y 21 nuevas). |
+| Suite completa `oracle_tests`, Oracle y MongoDB reales en un proyecto Compose temporal | 200 aprobadas (181 anteriores y 19 nuevas): 96 en 148,8 s y 104 en 114,0 s. |
+| `node --test tests/manual-decimal.test.cjs tests/manual-interaction.test.cjs tests/atajos.test.cjs` | 18 aprobadas. |
+| `python scripts/check_compose.py --oracle-local` y con `--totp` | Ambos válidos. |
+| Quitar cada control por separado (12 variantes) y repetir `tests.test_control_acceso` | Las pruebas fallan en las 12. |
+| Guion en dos perfiles de Chrome 154 y Firefox 161, sin ventana | 54 comprobaciones aprobadas. |
+
+La suite Oracle se ejecutó en dos grupos simultáneos, cada uno con su esquema y
+tablespace temporales. En una primera ejecución falló una prueba nueva, que leía
+el log desde el registro raíz; se corrigió la prueba y se repitió la suite completa.
+
+Se adaptaron pruebas existentes por el cambio de comportamiento: sin cookie de
+sesión ahora se espera 403 en vez de 302; la sesión invalidada muestra el texto
+genérico; y las sesiones simuladas reciben la cookie del navegador
+(`tests/navegador.py`). Los ingresos por formulario usan la cookie real.
+
+Pendientes: QA de Dante, tablet física y HTTPS real. Ver [SEGURIDAD.md](SEGURIDAD.md#control-de-acceso).
+
 ## Actualización conservando Google Authenticator — 19/12/2026
 
 Rama `codex/conservar-totp-al-actualizar`, base main `581e800`. Resultados de esta

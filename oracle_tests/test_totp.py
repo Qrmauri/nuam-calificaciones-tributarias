@@ -140,7 +140,7 @@ class AutenticadorTests(TestCase):
     def test_csrf_y_configuracion_ajena(self):
         client = Client(enforce_csrf_checks=True)
         self.assertEqual(client.post(reverse('cuentas:verificar-autenticador'), {'codigo': '123456'}).status_code, 403)
-        self.assertEqual(self.client.get(reverse('cuentas:configurar-autenticador')).status_code, 302)
+        self.assertEqual(self.client.get(reverse('cuentas:configurar-autenticador')).status_code, 404)
         self.client.force_login(self.user)
         session = self.client.session
         session['corredor_id'] = None

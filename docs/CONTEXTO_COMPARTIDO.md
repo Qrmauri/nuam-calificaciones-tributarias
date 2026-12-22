@@ -1,5 +1,18 @@
 # Contexto compartido del grupo
 
+## Control de acceso — rama `feature/control-acceso`, 22/12/2026
+
+Desde main `4f87330`, a pedido del profesor: un enlace interno abierto en otro
+navegador no da acceso. El grupo decidió responder el mismo 404 de una dirección
+inexistente, para no confirmar que algo existe; el 403 queda para un rol sin permiso.
+Las rutas nacen protegidas; las públicas están en
+`RUTAS_PUBLICAS` de `cuentas/control_acceso.py`. Cada sesión queda ligada al
+navegador que ingresó y cada rechazo deja una línea en el log. Si solo cambia el
+User-Agent (vista de tablet), se vuelve al ingreso. Al actualizar, las
+sesiones abiertas deben ingresar de nuevo. Roles, corredores y el 404 de registros
+ajenos no cambian. Además, gunicorn usa hilos: una conexión sin uso ya no da un error
+500 ni detiene la aplicación. Ver [SEGURIDAD.md](SEGURIDAD.md#control-de-acceso).
+
 ## Pendientes de usabilidad — rama `feature/pendientes-usabilidad`, 22/12/2026
 
 Desde main 4f87330, a pedido de Montserrat. Solo cambia la presentación en escritorio y tablet:
