@@ -54,4 +54,6 @@ class Carga(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(total_leidas=F("total_validas") + F("rechazadas_validacion")), name="carga_lectura_ck"),
             models.CheckConstraint(condition=Q(total_leidas__gte=F("total_creadas") + F("total_actualizadas") + F("total_rechazadas")), name="carga_totales_ck"),
+            # CAR-01: el total de rechazos incluye los de la revisión previa.
+            models.CheckConstraint(condition=Q(total_rechazadas__gte=F("rechazadas_validacion")), name="carga_rechazos_ck"),
         ]
