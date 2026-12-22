@@ -1,5 +1,18 @@
 # Contexto compartido del grupo
 
+## Pendientes de usabilidad — rama `feature/pendientes-usabilidad`, 22/12/2026
+
+Desde main 4f87330, a pedido de Montserrat. Solo cambia la presentación en escritorio y tablet:
+
+- Historial: tabla con rótulos de pantalla en vez de JSON. Un alta muestra sus datos; las demás
+  operaciones, solo lo que cambió. Auditoría conserva el registro completo sin cambios.
+- Modificar: los campos que identifican el registro se ven grises, con borde punteado y «(no editable)».
+- Consulta: tabla resumida de 10 columnas por defecto; «Ver todos los factores» (`?vista=completa`)
+  muestra la tabla anterior con F8–F37 y conserva los filtros.
+
+Sin cambios en permisos, cálculo, datos ni migraciones. Pruebas en `tests/test_pendientes_usabilidad.py`;
+falta ejecutar `oracle_tests` con Oracle/MongoDB.
+
 ## Versión tablet (A4) — rama `feature/tablet`, 19/12/2026
 
 Desde main 581e800. Solo plantillas y CSS (`static/css/tablet.css`): menú lateral

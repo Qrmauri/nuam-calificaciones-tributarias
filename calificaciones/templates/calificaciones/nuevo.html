@@ -8,7 +8,7 @@
 <h1>{{ titulo|default:'Ingreso manual' }}</h1>
 <p>Completa los datos del pago y sus valores. Después podrás revisarlos antes de guardar.</p>
 <p class="muted aviso-telefono">Son muchos valores: en una tablet o un computador es más cómodo.</p>
-{% if edicion %}<p class="notice">Se conserva la llave del registro. Corregir una fuente de Bolsa crea o reactiva la versión local del corredor.</p>{% endif %}
+{% if edicion %}<p class="notice">Los campos en gris identifican el registro y no se pueden cambiar. Corregir una fuente de Bolsa crea o reactiva la versión local del corredor.</p>{% endif %}
 <div class="manual-mode" aria-label="Forma de ingreso">
   <a href="?modo=MONTOS" {% if form.modo_ingreso == 'MONTOS' %}aria-current="page"{% endif %}>Tengo montos</a>
   <a href="?modo=FACTORES" {% if form.modo_ingreso == 'FACTORES' %}aria-current="page"{% endif %}>Tengo factores</a>

@@ -56,13 +56,14 @@ class TabletTests(PaginaMixin, SimpleTestCase):
 class TelefonoTests(PaginaMixin, SimpleTestCase):
     """Tarjetas en vertical: el mismo HTML de la tabla, con etiquetas y semántica explícita."""
 
-    def calificaciones(self):
+    def calificaciones(self, completa=False):
         item = Calificacion(pk=7, instrumento="TEL-01", fecha_pago=date(2026, 11, 12), ejercicio=2026, mercado="ACC",
                             descripcion="Dividendo ficticio", secuencia=1, origen="CORREDOR", canal_ingreso="ARCHIVO",
-                            factor_actualizacion=0)
+                            factor_actualizacion=0, suma_f8_f19=1)
         factor = SimpleNamespace(factor=SimpleNamespace(valor="0.6"))
         return self.pagina("calificaciones/listado.html", Usuario(pk=1, username="op", rol="OPERADOR"), form=[],
-                           pagina=Paginator([item], 10).page(1), catalogo=[(8, "Concepto")], filas=[(item, [factor])])
+                           pagina=Paginator([item], 10).page(1), catalogo=[(8, "Concepto")], filas=[(item, [factor] if completa else [])],
+                           completa=completa, otra_vista="" if completa else "vista=completa")
 
     def cargas(self):
         carga = Carga(pk=uuid4(), nombre_archivo="ficticio.csv", creada_en=datetime(2026, 12, 22, 8, 0),
@@ -75,7 +76,7 @@ class TelefonoTests(PaginaMixin, SimpleTestCase):
         return re.search(r'<div class="table-scroll tarjetas".*?</table>', html, re.S).group()
 
     def test_las_tarjetas_conservan_la_semantica_de_tabla(self):
-        for html in (self.calificaciones(), self.cargas()):
+        for html in (self.calificaciones(), self.calificaciones(completa=True), self.cargas()):
             tabla = self.tabla(html)
             for etiqueta, rol in (("table", "table"), ("thead", "rowgroup"), ("tbody", "rowgroup"), ("tr", "row"), ("td", "cell")):
                 abiertas = re.findall(rf"<{etiqueta}[ >][^>]*>?", tabla)
@@ -85,11 +86,12 @@ class TelefonoTests(PaginaMixin, SimpleTestCase):
                 self.assertIn('role="columnheader"' if 'scope="col"' in marca else 'role="rowheader"', marca)
 
     def test_cada_celda_visible_tiene_la_etiqueta_de_su_encabezado(self):
-        esperadas = (["Fecha de pago", "Descripción", "Origen"],
+        calificacion = ["Fecha de pago", "Descripción", "Origen"]  # igual en la vista resumida y en la completa
+        esperadas = (calificacion, calificacion,
                      ["Fecha", "Estado", "Leídas", "Creadas", "Actualizadas", "Rechazadas", "Pendientes de cierre"])
-        for html, visibles in zip((self.calificaciones(), self.cargas()), esperadas):
+        for html, visibles in zip((self.calificaciones(), self.calificaciones(completa=True), self.cargas()), esperadas):
             tabla = self.tabla(html)
-            encabezados = re.findall(r'<th role="columnheader"([^>]*)>(.*?)</th>', tabla)
+            encabezados = re.findall(r'<th scope="col" role="columnheader"([^>]*)>(.*?)</th>', tabla)
             celdas = re.findall(r'<td role="cell"([^>]*)>', tabla)
             self.assertEqual(len(encabezados), len(celdas) + 1)  # la primera columna es el encabezado de fila
             for (atributos, texto), celda in zip(encabezados[1:], celdas):
@@ -103,6 +105,12 @@ class TelefonoTests(PaginaMixin, SimpleTestCase):
         self.assertIn("Los factores y los demás datos están en el detalle", self.calificaciones())
         self.assertIn('href="/calificaciones/7/"', self.calificaciones())
         self.assertIn("El contenido y las filas están en el detalle", self.cargas())
+
+    def test_en_tarjetas_no_se_ofrece_cambiar_entre_vistas_que_se_ven_igual(self):
+        for completa, texto in ((False, "Ver todos los factores"), (True, "Ver tabla resumida")):
+            html = self.calificaciones(completa)
+            self.assertRegex(html, rf'<p class="sin-tarjetas"><a class="button secondary"[^>]*>{texto}</a></p>')
+            self.assertEqual(html.count('<p class="con-tarjetas">'), 1)
 
     def test_los_formularios_largos_recomiendan_otra_pantalla_sin_bloquear(self):
         usuario = Usuario(pk=1, username="op", rol="OPERADOR")

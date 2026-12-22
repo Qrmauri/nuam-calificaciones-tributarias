@@ -168,8 +168,10 @@
   /* Las demás tablas siguen desplazándose, con la columna fija más angosta. */
   .table-scroll:not(.tarjetas) th, .table-scroll:not(.tarjetas) td { padding-inline: 7px; }
   .table-scroll:not(.tarjetas) tbody tr > :first-child:not([colspan]), .table-scroll:not(.tarjetas) thead th:first-child { max-width: 6rem; }
+  /* Historial: el nombre del factor va en esta columna; con 7rem aún caben Antes y Después. */
+  article .table-scroll:not(.tarjetas) tbody tr > :first-child:not([colspan]) { min-width: 7rem; max-width: 7rem; }
 
-  /* Historial y auditoría: el registro completo se lee sin desplazarlo hacia el lado. */
+  /* Auditoría: el registro completo se lee sin desplazarlo hacia el lado. */
   pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; }
 }
 
