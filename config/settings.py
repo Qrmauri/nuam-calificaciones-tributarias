@@ -37,9 +37,11 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Antes de ControlAcceso para que sus 403 también lleven X-Frame-Options.
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "cuentas.control_acceso.ControlAccesoMiddleware",
     "cuentas.middleware.ContextoCorredorMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
-    "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "cuentas.totp_views.ExigirAutenticador",
 ]
 ROOT_URLCONF = "config.urls"

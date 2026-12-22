@@ -133,10 +133,8 @@ class AccesoTests(SimpleTestCase):
         self.assertEqual(request.session["corredor_id"], 7)
         self.assertEqual(response.url, reverse("cuentas:cuenta"))
 
-    def test_anonymous_is_redirected_to_login(self):
-        response = self.client.get(reverse("cuentas:cuenta"))
-        self.assertEqual(response.status_code, 302)
-        self.assertTrue(response.url.startswith(reverse("cuentas:ingresar")))
+    def test_anonymous_is_denied(self):
+        self.assertEqual(self.client.get(reverse("cuentas:cuenta")).status_code, 403)
 
     def test_login_has_csrf_and_no_corredor_input(self):
         response = self.client.get(reverse("cuentas:ingresar"))

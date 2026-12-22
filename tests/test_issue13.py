@@ -1,7 +1,7 @@
 """Pruebas del issue #13: aria en formularios genéricos y cabeceras de seguridad.
 
 Son SimpleTestCase, como el resto de tests/: no usan Oracle ni MongoDB.
-El equipo decidió no registrar los accesos denegados, así que no hay prueba de eso.
+El registro de accesos denegados se prueba en tests/test_control_acceso.py.
 """
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase

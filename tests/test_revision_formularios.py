@@ -16,6 +16,7 @@ from config.validadores import (
 )
 from cuentas.forms import ERROR_INGRESO, IngresoForm
 from cuentas.models import Corredor, Usuario
+from tests.navegador import ligar_cliente
 
 
 class ValidadoresTests(SimpleTestCase):
@@ -170,6 +171,7 @@ class AtajosTests(SimpleTestCase):
         client = Client()
         session = client.session
         session["corredor_id"] = local.pk if local else None
+        ligar_cliente(client, session)
         session.save()
         client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
         return client.get("/no-existe/").content.decode()

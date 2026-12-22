@@ -1,5 +1,14 @@
 # Contexto compartido del grupo
 
+## Control de acceso — rama `feature/control-acceso`, 22/12/2026
+
+Desde main `4f87330`, a pedido del profesor: un enlace interno abierto en otro
+navegador responde 403. Las rutas nacen protegidas; las públicas están en
+`RUTAS_PUBLICAS` de `cuentas/control_acceso.py`. Cada sesión queda ligada al
+navegador que ingresó y cada rechazo deja una línea en el log. Al actualizar, las
+sesiones abiertas deben ingresar de nuevo. Roles, corredores y el 404 de registros
+ajenos no cambian. Ver [SEGURIDAD.md](SEGURIDAD.md#control-de-acceso).
+
 ## Versión tablet (A4) — rama `feature/tablet`, 19/12/2026
 
 Desde main 581e800. Solo plantillas y CSS (`static/css/tablet.css`): menú lateral

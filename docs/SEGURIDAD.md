@@ -9,6 +9,67 @@ CSP permite recursos propios y bloquea scripts/estilos en línea, objetos y marc
 La combinación con OTP y formularios requiere pruebas de regresión y recorrido
 en QA; ninguna cabecera acredita por sí sola un despliegue HTTPS real.
 
+## Control de acceso
+
+El código está en `cuentas/control_acceso.py`; las pruebas, en
+`tests/test_control_acceso.py` y `oracle_tests/test_control_acceso.py`.
+
+**Denegación por defecto.** Toda ruta exige una sesión, salvo las de
+`RUTAS_PUBLICAS`: portada, ingreso, verificación y reenvío de código, cierre de
+sesión y `/health/live/`. Los archivos estáticos los sirve WhiteNoise. Una ruta
+nueva nace protegida aunque su vista olvide pedir sesión, y una prueba recorre
+`urls.py` completo para comprobarlo.
+
+| Situación | Respuesta |
+| --- | --- |
+| Enlace interno abierto sin cookie de sesión (GET, POST u otro método) | 403 |
+| Sesión vencida o desconocida, con la cookie todavía presente | Al ingreso, con `next` |
+| Cookie de sesión copiada a otro navegador | 403 y se cierra esa sesión en el servidor |
+| Cuenta con sesión, pero sin permiso para la página | 403 con el mensaje de permisos |
+| Registro de otro corredor o inexistente | 404, igual en ambos casos |
+| Dirección que no existe | 404 |
+
+Al vencer una sesión, la respuesta que lleva al ingreso también borra la cookie.
+Si otra pestaña pide después una página interna, recibe el 403 con el botón de ingreso.
+
+**Sesión ligada al navegador.** Cada ingreso completo (contraseña, código por
+correo o autenticador) crea un secreto aleatorio en la cookie `nuam_navegador`:
+`HttpOnly`, `SameSite=Lax` y `Secure` cuando lo es la de sesión. La sesión guarda
+solo una huella HMAC del secreto y otra del User-Agent. Ambas se comparan en
+tiempo constante en cada solicitud, antes de usar la cuenta. El secreto cambia en
+cada ingreso y se borra al salir. Mientras falta el código no hay sesión
+autenticada ni cookie de navegador.
+
+**Sesiones anteriores a esta versión.** No tienen huella y no se pueden comprobar:
+se cierran y se pide ingresar de nuevo. No hay migraciones.
+
+**Página 403.** Sin sesión válida muestra siempre el mismo texto y una referencia
+aleatoria. No dice el motivo ni si el recurso existe. Se envía con `no-store`.
+
+**Registro.** Cada rechazo deja una línea en el log de `web`, con la misma
+referencia que ve la persona:
+
+```text
+2026-12-22 09:15:02,118 WARNING nuam.seguridad: acceso_denegado ref=7F3A09BC usuario=operador_a metodo=GET ruta=/calificaciones/12/ motivo=otro_navegador
+```
+
+Los motivos son `sin_sesion`, `otro_navegador`, `sin_permiso` y
+`sesion_invalidada`. No se escriben parámetros, cookies, claves, códigos ni
+huellas. La ruta va codificada, así que un salto de línea no puede inventar un
+registro. Un formulario rechazado por CSRF conserva su página y lo registra
+Django en `django.security.csrf`, sin referencia.
+
+### Límites
+
+- **Copiar todas las cookies.** Quien copie las dos cookies e imite el mismo
+  User-Agent entra. El control no protege un equipo comprometido.
+- **No reemplaza a HTTPS.** Por HTTP, alguien en la misma red puede leer ambas cookies.
+- **Cambiar de User-Agent cierra la sesión.** Ocurre al activar la emulación de
+  tablet o «Sitio de escritorio» después de ingresar, o al actualizar el navegador.
+  Hay que activarlo antes de ingresar.
+- Quien tenga una cookie de sesión copiada puede cerrar esa sesión, pero no usarla.
+- El User-Agent por sí solo no identifica un navegador: el control principal es el secreto.
+
 ## Cabeceras y cookies vigentes
 
 | Ajuste | Valor |
@@ -17,6 +78,7 @@ en QA; ninguna cabecera acredita por sí sola un despliegue HTTPS real.
 | `SECURE_CONTENT_TYPE_NOSNIFF` | `True` |
 | `SESSION_COOKIE_HTTPONLY` | `True` |
 | `SESSION_COOKIE_SAMESITE` | `Lax` |
+| Cookie `nuam_navegador` | `HttpOnly`, `SameSite=Lax`, `Secure` igual que la de sesión |
 
 ## HTTPS con `NUAM_HTTPS`
 
@@ -72,8 +134,8 @@ y otra vez con `actor_operativo_bloqueado` dentro de la transacción.
   global que detecte `<style>`, `style=`, `<script>` sin `src` o atributos `on...=`
   nuevos; no se presentan como ejecutados por esta integración.
 
-Quedan fuera de este cambio, por ser decisiones del equipo: el registro de
-accesos denegados y los permisos del OPERADOR.
+Quedan fuera los permisos del OPERADOR, por ser una decisión del equipo. El registro
+de accesos denegados se incorporó después: ver [Control de acceso](#control-de-acceso).
 
 ## Segundo paso con autenticador
 

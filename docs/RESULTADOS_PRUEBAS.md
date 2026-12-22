@@ -1,5 +1,29 @@
 # Resultados de pruebas del proyecto
 
+## Control de acceso — rama `feature/control-acceso`, 22/12/2026
+
+Base `4f87330`. Sin migraciones, dependencias ni JavaScript nuevos.
+
+| Control | Resultado |
+| --- | --- |
+| `python manage.py test tests --settings=tests.settings --noinput`, contenedor sin red | 228 aprobadas (207 anteriores y 21 nuevas). |
+| Suite completa `oracle_tests`, Oracle y MongoDB reales en un proyecto Compose temporal | 200 aprobadas (181 anteriores y 19 nuevas): 96 en 148,8 s y 104 en 114,0 s. |
+| `node --test tests/manual-decimal.test.cjs tests/manual-interaction.test.cjs tests/atajos.test.cjs` | 18 aprobadas. |
+| `python scripts/check_compose.py --oracle-local` y con `--totp` | Ambos válidos. |
+| Quitar cada control por separado (12 variantes) y repetir `tests.test_control_acceso` | Las pruebas fallan en las 12. |
+| Guion en dos perfiles de Chrome 154 y Firefox 161, sin ventana | 54 comprobaciones aprobadas. |
+
+La suite Oracle se ejecutó en dos grupos simultáneos, cada uno con su esquema y
+tablespace temporales. En una primera ejecución falló una prueba nueva, que leía
+el log desde el registro raíz; se corrigió la prueba y se repitió la suite completa.
+
+Se adaptaron pruebas existentes por el cambio de comportamiento: sin cookie de
+sesión ahora se espera 403 en vez de 302; la sesión invalidada muestra el texto
+genérico; y las sesiones simuladas reciben la cookie del navegador
+(`tests/navegador.py`). Los ingresos por formulario usan la cookie real.
+
+Pendientes: QA de Dante, tablet física y HTTPS real. Ver [SEGURIDAD.md](SEGURIDAD.md#control-de-acceso).
+
 ## Actualización conservando Google Authenticator — 19/12/2026
 
 Rama `codex/conservar-totp-al-actualizar`, base main `581e800`. Resultados de esta
