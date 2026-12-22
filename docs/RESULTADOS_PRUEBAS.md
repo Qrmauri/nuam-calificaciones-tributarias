@@ -1,5 +1,29 @@
 # Resultados de pruebas del proyecto
 
+## Error 500 tras 30 segundos sin uso — rama `feature/control-acceso`, 22/12/2026
+
+El navegador puede abrir una conexión y dejarla sin usar. El trabajador `sync` de
+gunicorn le dedicaba un proceso entero y a los 30 s la cortaba con un 500, que el
+navegador podía mostrar en el clic siguiente. Se cambió a `gthread`, con 2 procesos
+de 8 hilos, en el `CMD` del `Dockerfile`. Ningún archivo Compose redefine ese comando.
+
+| Prueba, sin Oracle | `4f87330` | Con hilos |
+| --- | --- | --- |
+| Conexión abierta sin enviar datos | 500 a los 30 s | Se cierra a los 7 s, sin respuesta |
+| Peor espera de otros usuarios con 12 conexiones ociosas | Más de 45 s; con solo 2 ociosas, 33 s | 0,01 s |
+| 300 solicitudes, 30 a la vez | 300 correctas | 300 correctas |
+
+Con 4 hilos, las 12 conexiones ociosas demoraban 4,7 s a otros usuarios; por eso son 8.
+
+Revisión para usar hilos: Django abre una conexión Oracle por hilo y la cierra al
+terminar cada solicitud (`CONN_MAX_AGE = 0`); el cliente de MongoDB se crea y cierra
+en cada uso; el código no guarda estado global que cambie; los bloqueos de cuenta
+usan `select_for_update` en Oracle. El contenedor sigue siendo de solo lectura, con `/tmp`.
+
+Límites: gunicorn ya no corta una solicitud que tarde más de 30 s, y 16 conexiones que
+envíen un encabezado a medias pueden ocupar todos los hilos mientras sigan abiertas.
+Un navegador no hace eso; en producción lo resuelve el proxy que también da HTTPS.
+
 ## Control de acceso — rama `feature/control-acceso`, 22/12/2026
 
 Base `4f87330`. Sin migraciones, dependencias ni JavaScript nuevos.

@@ -14,4 +14,5 @@ RUN DJANGO_SECRET_KEY="collectstatic-solo-construccion-$(python -c 'import secre
     && chown -R 10001:10001 staticfiles
 USER 10001:10001
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "--error-logfile", "-"]
+# Con hilos, una conexión que el navegador abre y no usa se cierra sin ocupar un proceso ni devolver un 500.
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--worker-class", "gthread", "--threads", "8", "--access-logfile", "-", "--error-logfile", "-"]
