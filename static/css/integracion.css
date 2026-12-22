@@ -29,6 +29,9 @@ fieldset { border-color: var(--borde); border-radius: 6px; }
 .principal > footer { margin: auto 16px 20px; text-align: center; }
 .principal > main nav { background: var(--tabla-cab); border-radius: 5px; }
 .usuario > a { overflow-wrap: anywhere; }
+/* Un nombre de archivo sin espacios se corta: no se monta sobre otras columnas ni ensancha la página. */
+.nombre-archivo { overflow-wrap: anywhere; }
+th > .nombre-archivo, td > .nombre-archivo { display: block; min-width: 9rem; max-width: 15rem; }
 @media (max-width: 900px) {
   .lateral { overflow: visible; }
   .principal > main, .principal > main.wide { width: calc(100% - 32px); padding: 20px; margin: 16px; }

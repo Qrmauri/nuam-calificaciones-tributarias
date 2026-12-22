@@ -162,7 +162,7 @@
     grid-column: 1 / -1; position: static; min-width: 0; max-width: none; margin-bottom: 4px; padding: 0;
     background: var(--tabla-cab); box-shadow: none; overflow-wrap: anywhere;
   }
-  .tarjetas tbody th a { display: flex; justify-content: space-between; gap: 12px; padding: 4px 12px; font-size: 16px; }
+  .tarjetas tbody th a { display: flex; justify-content: space-between; max-width: none; gap: 12px; padding: 4px 12px; font-size: 16px; }
   .tarjetas tbody th a::after { content: "Ver detalle"; flex: none; font-size: 14px; text-decoration: underline; }
 
   /* Las demás tablas siguen desplazándose, con la columna fija más angosta. */

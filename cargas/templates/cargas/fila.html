@@ -4,7 +4,7 @@
 {% block main_class %}wide{% endblock %}
 {% block content %}
 <p><a href="{% url 'cargas:detalle' carga.pk %}">Volver a la carga</a></p>
-<h1>Fila {{ fila.fila }} · {{ fila.estado_texto }}</h1><p>{{ carga.nombre_archivo }} · {{ fila.datos_originales.instrumento }}</p>
+<h1>Fila {{ fila.fila }} · {{ fila.estado_texto }}</h1><p><span class="nombre-archivo">{{ carga.nombre_archivo }}</span> · {{ fila.datos_originales.instrumento }}</p>
 {% for error in fila.errores_visibles %}<p class="errors"><strong>{{ error.campo }}:</strong> {{ error.motivo }}</p>{% endfor %}
 {% if fila.por_reactivar %}<p class="notice">Esta calificación está anulada. Al confirmar la carga volverá a estar vigente con los datos del archivo.</p>{% endif %}
 {% if fila.limpio %}<p>Acción prevista al validar: {{ fila.accion_texto }}. {% if fila.limpio.base %}Base: {{ fila.limpio.base }}.{% else %}Ingreso de factores directos, sin base calculada.{% endif %}</p>
