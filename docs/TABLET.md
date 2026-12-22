@@ -27,8 +27,24 @@ en consola. Menú: abrir, Esc con retorno del foco, tocar fuera, botón de cierr
 Las capturas de escritorio (1440×900) de las 20 pantallas comparadas no cambiaron.
 Pruebas automáticas en `tests/test_tablet.py`.
 
+## Teléfono
+
+Rama `feature/telefono`, desde main `4f87330`. Solo plantillas y el bloque final de `tablet.css`.
+
+- **Vertical, hasta 600 px:** Calificaciones y Cargas CSV se ven como tarjetas, una por registro. Es
+  la misma tabla: cada celda muestra su `data-etiqueta` y los `role` conservan la semántica para
+  lectores de pantalla. Las columnas `en-detalle` se ocultan y la pantalla dice dónde verlas. La
+  cabecera ocupa dos filas, las demás tablas tienen la columna fija más angosta y los registros
+  completos de historial y auditoría se leen sin desplazarlos.
+- **Horizontal (táctil, hasta 950 × 500 px):** se mantienen las tablas, con más alto.
+- Ingreso manual, modificar y nueva carga recomiendan una pantalla más grande, sin bloquear.
+
+Al agregar una columna a esas dos tablas, poner la misma clase `en-detalle` en encabezado y celda, o
+una `data-etiqueta` igual al encabezado (lo comprueba `tests/test_tablet.py`).
+
 ## Pendiente
 
+- Probar en un teléfono físico, incluido el teclado en pantalla.
 - Probar en una tablet física (iPad y Android) y en Firefox y Safari.
 - El cambio de la propia contraseña (A2) no existe todavía: solo se adaptó el restablecimiento que
   hace ADMIN.

@@ -4,6 +4,7 @@
 {% block content %}
 <h1>Nueva carga CSV</h1>
 <p>Valida el archivo, revisa cada fila y confirma las que cumplen las reglas. Antes de confirmar no se incorporan calificaciones.</p>
+<p class="muted aviso-telefono">Para revisar archivos con muchas filas es más cómodo usar una tablet o un computador.</p>
 <p class="notice">Plantilla de desarrollo pendiente de validar con nuam. F8–F33 requieren valores explícitos; F34–F37 deben quedar vacíos.</p>
 <h2>Preparar el archivo</h2>
 <div class="actions"><a href="{% url 'cargas:plantilla' 'FACTORES' %}">Descargar plantilla de factores</a><a href="{% url 'cargas:plantilla' 'MONTOS' %}">Descargar plantilla de montos</a></div>
