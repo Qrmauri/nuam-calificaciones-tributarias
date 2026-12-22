@@ -6,7 +6,7 @@
 <p><a href="{% url 'auditoria:listado' %}">Volver a auditoría</a></p>
 <h1>{{ item.get_operacion_display }}</h1>
 <p>{{ item.fecha|date:'Y-m-d H:i:s' }} · {{ item.usuario.username }} · {{ item.corredor.nombre }}</p>
-{% if item.carga_id %}<p>Carga: {{ item.carga.nombre_archivo }} · Fila {{ item.fila_carga }} · Referencia <code>{{ item.carga_id }}</code>{% if request.user.rol != 'ADMIN' or corredor_admin.pk == item.corredor_id %} · <a href="{% url 'cargas:detalle' item.carga_id %}">Consultar carga</a>{% else %} · <a href="{% url 'cuentas:seleccionar-corredor' %}?destino=cargas:listado">Seleccionar corredor para consultar la carga</a>{% endif %}</p>{% endif %}
+{% if item.carga_id %}<p>Carga: <span class="nombre-archivo">{{ item.carga.nombre_archivo }}</span> · Fila {{ item.fila_carga }} · Referencia <code>{{ item.carga_id }}</code>{% if request.user.rol != 'ADMIN' or corredor_admin.pk == item.corredor_id %} · <a href="{% url 'cargas:detalle' item.carga_id %}">Consultar carga</a>{% else %} · <a href="{% url 'cuentas:seleccionar-corredor' %}?destino=cargas:listado">Seleccionar corredor para consultar la carga</a>{% endif %}</p>{% endif %}
 {% if item.corredor_id %}<p>{% if corredor_activo == item.corredor_id %}<a href="{% url 'calificaciones:historial' item.calificacion_id %}">Ver historial de la calificación</a>{% else %}<a href="{% url 'cuentas:seleccionar-corredor' %}?destino=calificaciones:listado">Seleccionar corredor para consultar el historial de la calificación</a>{% endif %}</p>{% endif %}
 <dl class="summary">
   <div><dt>Instrumento</dt><dd>{{ snapshot.campos.instrumento }}</dd></div><div><dt>Fecha de pago</dt><dd>{{ snapshot.campos.fecha_pago }}</dd></div><div><dt>Ejercicio</dt><dd>{{ snapshot.campos.ejercicio|unlocalize }}</dd></div>

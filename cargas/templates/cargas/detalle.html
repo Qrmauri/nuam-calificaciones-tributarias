@@ -4,7 +4,7 @@
 {% block main_class %}wide{% endblock %}
 {% block content %}
 <p><a href="{% url 'cargas:listado' %}">Volver a cargas</a></p>
-<h1>Revisión de carga CSV</h1><p>{{ carga.nombre_archivo }} · {{ carga.get_tipo_display }} · <strong>{{ carga.get_estado_display }}</strong></p>
+<h1>Revisión de carga CSV</h1><p><span class="nombre-archivo">{{ carga.nombre_archivo }}</span> · {{ carga.get_tipo_display }} · <strong>{{ carga.get_estado_display }}</strong></p>
 {% if repetido %}<p class="notice">Este mismo archivo ya fue subido en este corredor. Revisa las acciones previstas: una nueva carga puede actualizar registros existentes.</p>{% endif %}
 {% if carga.estado == 'LISTA' %}<p class="notice">Todavía no se incorporaron calificaciones. Revisa las filas antes de confirmar; las rechazadas no se procesarán.</p>{% endif %}
 {% if carga.estado == 'PAUSADA' or carga.estado == 'PROCESANDO' %}<p class="notice">Puede haber filas ya confirmadas. Las pendientes de cierre incluyen resultados que falta conciliar. Reanudar recupera las filas confirmadas sin repetir sus cambios.</p>{% endif %}
