@@ -1,5 +1,5 @@
 import json
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -17,6 +17,31 @@ ETIQUETAS = {"ejercicio": "Ejercicio", "mercado": "Mercado", "instrumento": "Ins
              "fecha_pago": "Fecha de pago", "valor_historico": "Valor histórico", "descripcion": "Descripción",
              "numero_dividendo": "Número de dividendo", "factor_actualizacion": "Factor de actualización",
              "acogido_isfut": "Acogido a ISFUT", "tipo_sociedad": "Tipo de sociedad"}
+CAMPOS_NUMERICOS = {"factor_actualizacion", "valor_historico"}
+
+
+def mismo_valor(campo, antes, despues):
+    """Solo para "Datos modificados": "1" y "1.00000000" son el mismo número.
+
+    Los demás campos, los vacíos y los valores no convertibles se comparan como antes."""
+    if campo in CAMPOS_NUMERICOS and not isinstance(antes, bool) and not isinstance(despues, bool) \
+            and antes is not None and despues is not None:
+        try:
+            numeros = Decimal(str(antes).strip()), Decimal(str(despues).strip())
+        except (InvalidOperation, ValueError):
+            pass
+        else:
+            if all(numero.is_finite() for numero in numeros):
+                return numeros[0] == numeros[1]
+    return antes == despues
+
+
+def cambios_calificacion(antes, despues):
+    """Filas de "Datos modificados"; no altera los snapshots guardados."""
+    anteriores = antes.get("campos", {}) if antes else {}
+    return [{"campo": ETIQUETAS.get(campo, campo), "antes": anteriores.get(campo), "despues": valor}
+            for campo, valor in despues.get("campos", {}).items()
+            if antes and not mismo_valor(campo, anteriores.get(campo), valor)]
 
 
 def logs_autorizados(request):
@@ -81,7 +106,5 @@ def detalle(request, pk):
         "comparar": bool(item.antes) and not item.solo_estado, "antes": json.dumps(item.antes, ensure_ascii=False, indent=2),
         "despues": json.dumps(item.despues, ensure_ascii=False, indent=2),
         "snapshot": item.despues, "factores": factores,
-        "cambios": [{"campo": ETIQUETAS.get(campo, campo), "antes": item.antes.get("campos", {}).get(campo), "despues": valor}
-                    for campo, valor in item.despues.get("campos", {}).items()
-                    if item.antes and item.antes.get("campos", {}).get(campo) != valor],
+        "cambios": cambios_calificacion(item.antes, item.despues),
     })
