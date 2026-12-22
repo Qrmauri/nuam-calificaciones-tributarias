@@ -158,14 +158,14 @@ class NavegadorTests(SimpleTestCase):
         client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
         return client
 
-    def assertCerrada(self, client, ruta="/cuenta/"):
+    def assertCerrada(self, client, ruta="/cuenta/", motivo="otro_navegador", metodo="get"):
         with self.assertLogs("nuam.seguridad") as registro:
-            response = client.get(ruta)
+            response = getattr(client, metodo)(ruta)
         self.assertNotIn(b"persona", response.content)
         self.assertEqual(len(registro.output), 1)
         self.assertEqual(response.cookies[settings.SESSION_COOKIE_NAME]["max-age"], 0)
         self.assertIn("usuario=persona", registro.output[0])
-        self.assertIn("motivo=otro_navegador", registro.output[0])
+        self.assertRegex(registro.output[0], f"motivo={motivo}$")
         return response
 
     def test_mismo_navegador_entra(self):
@@ -177,18 +177,38 @@ class NavegadorTests(SimpleTestCase):
             with self.subTest(secreto=secreto[:5]):
                 self.assertCerrada(self.cliente(secreto=secreto))
 
-    def test_otro_tipo_de_navegador_cierra_la_sesion(self):
-        self.assertCerrada(self.cliente(agente=FIREFOX))
+    def test_solo_cambia_el_agente_vuelve_al_ingreso_como_una_sesion_vencida(self):
+        for ruta, destino in (("/calificaciones/?page=2", "/calificaciones/%3Fpage%3D2"), ("/cuenta", "/cuenta"),
+                              ("/no-existe/", "/no-existe/")):
+            for metodo in ("get", "post"):
+                with self.subTest(ruta=ruta, metodo=metodo):
+                    client = self.cliente(agente=FIREFOX)
+                    response = self.assertCerrada(client, ruta, "cambio_agente", metodo)
+                    self.assertRedirects(response, f"/cuenta/ingresar/?next={destino}", fetch_redirect_response=False)
+                    self.assertEqual(response.cookies[COOKIE_NAVEGADOR]["max-age"], 0)
+                    with self.assertNoLogs("nuam.seguridad"):  # sin bucle: el ingreso ya no ve la sesión
+                        self.assertEqual(client.get(response.url).status_code, 200)
+
+    def test_al_cambiar_el_agente_next_no_sale_del_sitio(self):
+        client = self.cliente(agente=FIREFOX)
+        with self.assertLogs("nuam.seguridad"):
+            response = client.get("/x/", PATH_INFO="//otro.example/x/")
+        self.assertTrue(response.url.startswith("/cuenta/ingresar/?next="))
+        self.assertNotContains(client.get(response.url), "otro.example")  # el ingreso descarta un destino externo
+
+    def test_agente_distinto_sin_el_secreto_no_llega_al_ingreso(self):
+        for secreto in ("otro", ""):
+            self.assertEqual(self.assertCerrada(self.cliente(agente=FIREFOX, secreto=secreto)).status_code, 404)
 
     def test_cookie_copiada_responde_igual_que_una_direccion_inexistente(self):
-        for agente, secreto in ((FIREFOX, None), (CHROME, "otro"), (CHROME, "")):
+        for agente, secreto in ((FIREFOX, "otro"), (FIREFOX, ""), (CHROME, "otro"), (CHROME, "")):
             respuestas = {completa(self.assertCerrada(self.cliente(agente=agente, secreto=secreto), ruta))
                           for ruta in ("/no-existe/", "/no-existe", "/cuenta/", "/cuenta", "/calificaciones/1/", "/calificaciones/2/")}
             self.assertEqual(len(respuestas), 1)
             self.assertEqual(respuestas.pop()[:3], completa(Client().get("/no-existe/"))[:3])
 
     def test_cookie_copiada_en_una_ruta_publica_tambien_se_cierra(self):
-        response = self.assertCerrada(self.cliente(agente=FIREFOX), "/cuenta/verificar/")
+        response = self.assertCerrada(self.cliente(agente=FIREFOX, secreto=""), "/cuenta/verificar/")
         self.assertRedirects(response, "/cuenta/ingresar/", fetch_redirect_response=False)
 
     def test_sesion_anterior_a_la_actualizacion_vuelve_a_ingresar(self):
@@ -234,7 +254,7 @@ class CookieNavegadorTests(SimpleTestCase):
 
 class RegistroTests(SimpleTestCase):
     FORMATO = (r"^WARNING:nuam\.seguridad:acceso_denegado ref=[0-9A-F]{8} usuario=\S+ metodo=\S+ "
-               r"ruta=/\S* motivo=(sin_sesion|otro_navegador|sin_permiso|sesion_invalidada)$")
+               r"ruta=/\S* motivo=(sin_sesion|otro_navegador|cambio_agente|sin_permiso|sesion_invalidada)$")
 
     def test_una_linea_sin_datos_enviados_y_con_referencia_solo_interna(self):
         self.client.cookies["otra"] = "valor-de-cookie"

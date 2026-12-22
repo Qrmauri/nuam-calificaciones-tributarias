@@ -141,8 +141,26 @@ class ControlAccesoOracleTests(TestCase):
 
     def test_ambas_cookies_con_otro_tipo_de_navegador(self):
         client, _ = self.ingresar(self.op_a)
-        ambas = (settings.SESSION_COOKIE_NAME, COOKIE_NAVEGADOR)
-        self.assertRechazoYCierre(self.copiar(client, FIREFOX, ambas), client, self.op_a)
+        clave = client.cookies[settings.SESSION_COOKIE_NAME].value
+        copia = self.copiar(client, FIREFOX, (settings.SESSION_COOKIE_NAME, COOKIE_NAVEGADOR))
+        with self.assertLogs("nuam.seguridad") as registro:
+            response = copia.get(reverse("cuentas:cuenta"))
+        self.assertRedirects(response, "/cuenta/ingresar/?next=/cuenta/")
+        self.assertRegex(registro.output[0], f"usuario={self.op_a.username} .*motivo=cambio_agente$")
+        self.assertFalse(Session.objects.filter(session_key=clave).exists())
+
+    def test_cambiar_el_agente_despues_de_ingresar_permite_volver_a_entrar(self):
+        client, _ = self.ingresar(self.op_a)
+        clave = client.cookies[settings.SESSION_COOKIE_NAME].value
+        client.defaults["HTTP_USER_AGENT"] = FIREFOX
+        destino = reverse("calificaciones:listado")
+        with self.assertLogs("nuam.seguridad") as registro:
+            response = client.get(destino)
+        self.assertRedirects(response, f"/cuenta/ingresar/?next={destino}")
+        self.assertIn("motivo=cambio_agente", registro.output[0])
+        self.assertFalse(Session.objects.filter(session_key=clave).exists())
+        response = client.post(response.url, {"username": self.op_a.username, "password": self.password})
+        self.assertRedirects(response, destino)
 
     def test_limite_declarado_copiar_todo_en_el_mismo_tipo_de_navegador(self):
         client, _ = self.ingresar(self.op_a)

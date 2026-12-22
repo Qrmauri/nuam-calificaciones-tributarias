@@ -49,12 +49,14 @@ def ligar(session, agente):
 
 
 @sensitive_variables()
-def _mismo_navegador(request):
-    mismo_secreto = constant_time_compare(
+def _mismo_secreto(request):
+    return constant_time_compare(
         request.session.get(HUELLA_SECRETO, ""), _huella("secreto", request.COOKIES.get(COOKIE_NAVEGADOR, "")))
-    mismo_agente = constant_time_compare(
+
+
+def _mismo_agente(request):
+    return constant_time_compare(
         request.session.get(HUELLA_AGENTE, ""), _huella("agente", request.headers.get("User-Agent", "")))
-    return mismo_secreto and mismo_agente
 
 
 @receiver(user_logged_in, dispatch_uid="nuam.navegador.ligar")
@@ -120,8 +122,12 @@ class ControlAccesoMiddleware:
             if HUELLA_SECRETO not in request.session:
                 # Sesión anterior a este control: no se puede comprobar, así que se vuelve a ingresar.
                 logout(request)
-            elif _mismo_navegador(request):
-                return None
+            elif _mismo_secreto(request):
+                if _mismo_agente(request):
+                    return None
+                # Quien ingresó activó la vista de tablet o actualizó su navegador: vuelve a ingresar.
+                logout(request)
+                registrar(request, "cambio_agente", request.usuario_inicial)
             else:
                 copiada = True
                 logout(request)

@@ -24,6 +24,7 @@ nueva nace protegida aunque su vista olvide pedir sesión, y una prueba recorre
 | --- | --- |
 | Enlace interno abierto sin cookie de sesión (GET, POST u otro método) | 404, idéntico al de una dirección inexistente |
 | Cookie de sesión copiada a otro navegador | El mismo 404, y se cierra esa sesión en el servidor |
+| Mismo navegador, con su secreto, pero otro User-Agent | Se cierra la sesión y va al ingreso, con `next` |
 | Dirección que no existe, sin sesión | 404 |
 | Sesión vencida o cookie desconocida, en cualquier dirección no pública | Al ingreso, con `next` |
 | Registro de otro corredor o inexistente, con sesión | 404, igual en ambos casos |
@@ -64,7 +65,7 @@ referencia. En los 404 esa referencia es solo interna:
 2026-12-22 09:15:02,118 WARNING nuam.seguridad: acceso_denegado ref=7F3A09BC usuario=operador_a metodo=GET ruta=/calificaciones/12/ motivo=otro_navegador
 ```
 
-Los motivos son `sin_sesion`, `otro_navegador`, `sin_permiso` y
+Los motivos son `sin_sesion`, `otro_navegador`, `cambio_agente`, `sin_permiso` y
 `sesion_invalidada`. No se escriben parámetros, cookies, claves, códigos ni
 huellas. La ruta va codificada, así que un salto de línea no puede inventar un
 registro. Un formulario rechazado por CSRF conserva su página y lo registra
@@ -77,7 +78,8 @@ Django en `django.security.csrf`, sin referencia.
 - **No reemplaza a HTTPS.** Por HTTP, alguien en la misma red puede leer ambas cookies.
 - **Cambiar de User-Agent cierra la sesión.** Ocurre al activar la emulación de
   tablet o «Sitio de escritorio» después de ingresar, o al actualizar el navegador.
-  Hay que activarlo antes de ingresar.
+  Lleva al ingreso, como una sesión vencida; conviene activarlo antes de ingresar.
+  Quien copie las dos cookies a otro tipo de navegador también llega al ingreso, sin entrar.
 - Quien tenga una cookie de sesión copiada puede cerrar esa sesión, pero no usarla. La
   respuesta le permite saber que la cookie era válida: recibe 404 en vez de ir al ingreso.
 - Las rutas públicas (ingreso, códigos, salida y salud) sí se distinguen.
